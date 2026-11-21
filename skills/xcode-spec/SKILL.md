@@ -1,0 +1,76 @@
+---
+name: xcode-spec
+description: xcode Spec 开发技能包。用户要求安装、接入、启用 xcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
+---
+
+# xcode Spec 开发技能包
+
+本技能做两件事：把规范接入当前项目；项目接入后，指引按规范开工。
+
+## 一、已接入的项目
+
+项目里有 `.xcode/START.md` 时，已经接入。开工前读 `.xcode/START.md`，规则全文在 `.xcode/CONTRACT.md`。运行 `node .xcode/gate.mjs status` 查看阶段。不要重复安装。
+
+## 二、接入当前项目
+
+目标项目是用户当前打开的目录。
+
+### 规则
+
+- 只向目标项目写文件。不修改本安装包。
+- 不读取、不打印凭据。安装器不连接数据库。
+- 项目已有的文件不覆盖。冲突时停止并报告。
+- 不执行 `git commit`、`git push`。不改 Git 配置。
+- 每步命令失败时，停止并把原文输出报告给用户。不自行换方法重试。
+
+### 步骤
+
+1. 确认环境。运行 `node -v`。版本须为 22 或更新。不满足时停止，告诉用户升级 Node.js。
+2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则运行：
+
+   ```sh
+   git clone --depth 1 <仓库地址> "${TMPDIR:-/tmp}/23_agents"
+   ```
+
+   确认 `<安装包>/harness/dist/install.mjs` 存在。不存在时停止，告诉用户安装包缺少构建结果。
+3. 确定宿主。你自己就是目标宿主。对照下表取 `--agent` 的值。无法确定时问用户一次。
+
+   | 你是 | `--agent` |
+   |---|---|
+   | Codex | `codex` |
+   | Claude Code | `claude-code` |
+   | Cursor | `cursor` |
+   | Gemini CLI | `gemini` |
+   | GitHub Copilot | `copilot` |
+   | OpenCode | `opencode` |
+   | Grok | `grok` |
+
+4. 预检，不写文件。在目标项目根目录运行：
+
+   ```sh
+   sh <安装包>/install.sh . --agent <宿主> --check
+   ```
+
+   Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Check`。
+   把识别出的语言、框架、数据库、计划写入的文件和 `conflicts` 告诉用户。`conflicts` 不为空时停止，等用户处理。
+5. 用户确认后安装。去掉 `--check`，其他参数不变。用户明确要求 Git 提交校验时，加 `--git-hook`。
+6. 读安装报告。要点：
+   - `selfcheck` 必须为 `passed`。
+   - `hints` 逐条转告用户。
+   - 报告提示"已有 AGENTS.md（或 CLAUDE.md、GEMINI.md 等），安装器未修改"时，把提示里的那一行提议给用户。用户同意后再加入该文件。
+7. 授权 Hook。告诉用户在宿主里允许项目 Hook。各宿主的授权方式以宿主文档为准。
+8. 验证。运行：
+
+   ```sh
+   node .xcode/gate.mjs selfcheck
+   node .xcode/gate.mjs hooks
+   ```
+
+   授权后重开会话，再运行 `hooks`。输出里出现你的宿主名和 `start` 时间，才算 Hook 已触发。未出现时，如实告诉用户"未验证触发"。
+9. 回报用户：安装了哪些文件、提示了什么、Hook 是否已触发、下一步是读 `.xcode/START.md`。
+
+### 安装后
+
+- 开工前读 `.xcode/START.md`。规则全文在 `.xcode/CONTRACT.md`。
+- 需要开发时，在 `.xcode/task.json` 配置任务。示例见 `.xcode/task.example.json`。
+- 不要把 `.xcode/evidence/` 下的内容当作可手工编辑的文件。

@@ -1,0 +1,355 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import test from "node:test";
+
+const source = fileURLToPath(new URL("../", import.meta.url));
+const installer = join(source, "harness/dist/install.mjs");
+const gateFile = ".xcode/gate.mjs";
+
+function tempProject(context, git = false) {
+    const root = realpathSync(mkdtempSync(join(tmpdir(), "23-agents-test-")));
+    context.after(() => rmSync(root, { recursive: true, force: true }));
+    if (git) execute(root, "git", ["init", "-q"]);
+    return root;
+}
+
+function execute(root, command, args, { expected = 0, input } = {}) {
+    const env = { ...process.env };
+    // A subprocess starts its own test runner instead of joining this runner.
+    delete env.NODE_TEST_CONTEXT;
+    const result = spawnSync(command, args, { cwd: root, encoding: "utf8", input, timeout: 20_000, env });
+    assert.ifError(result.error);
+    if (expected === "failure") {
+        assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    } else {
+        assert.equal(result.status, expected, result.stdout + result.stderr);
+    }
+    return result;
+}
+
+function node(root, script, args = [], options) {
+    return execute(root, process.execPath, [script, ...args], options);
+}
+
+function gate(root, args, options) {
+    return node(root, gateFile, args, options);
+}
+
+function write(root, name, content) {
+    const path = join(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+}
+
+function writeJson(root, name, content) {
+    write(root, name, JSON.stringify(content));
+}
+
+function readJson(root, name) {
+    return JSON.parse(readFileSync(join(root, name), "utf8"));
+}
+
+function initTask(root, customize = () => {}) {
+    node(root, installer, [root, "--agent", "codex"]);
+    const config = readJson(root, ".xcode/task.example.json");
+    customize(config);
+    writeJson(root, ".xcode/task.json", config);
+    for (const [stage, artifacts] of Object.entries(config.artifacts)) {
+        const signoff = ["p5", "p7", "p10"].includes(stage);
+        for (const path of artifacts.slice(signoff ? 1 : 0)) {
+            write(root, path, "Example phase artifact\n");
+        }
+    }
+    return config;
+}
+
+function reviewDesign(root) {
+    for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
+    gate(root, ["attest", "p5", "--by", "reviewer"]);
+    gate(root, ["check", "p5"]);
+}
+
+function testTotal(root, ac, module, action) {
+    write(root, `test_${module}.mjs`, `
+import test from "node:test";
+import assert from "node:assert/strict";
+import { total } from "./${module}.mjs";
+test("${ac}", (context) => { ${action} });
+`);
+}
+
+test("AC-007 / AC-008. Preview does not write and a plain directory can install", (context) => {
+    const root = tempProject(context);
+    writeJson(root, "package.json", { dependencies: { next: "1", pg: "1" } });
+    writeJson(root, "tsconfig.json", {});
+    write(root, "pom.xml", "<project><parent><artifactId>spring-boot-starter-parent</artifactId></parent></project>");
+    write(root, "pyproject.toml", '[project]\nname = "example"\ndependencies = ["fastapi"]\n');
+    const preview = node(root, installer, [root, "--agent", "codex", "--check"]);
+    assert.equal(existsSync(join(root, ".xcode")), false);
+    assert.equal(JSON.parse(preview.stdout).selfcheck, "not-run");
+    const output = preview.stdout + preview.stderr;
+    for (const marker of [/node/i, /typescript|\bts\b/i, /next/i, /java/i, /spring/i, /python/i, /fastapi/i, /postgres|\bpg\b/i, /codex/i]) {
+        assert.match(output, marker);
+    }
+    const installed = execute(root, "sh", [join(source, "install.sh"), ".", "--agent", "codex"]);
+    assert.equal(JSON.parse(installed.stdout).selfcheck, "passed");
+    node(root, installer, [root, "--agent", "codex"]);
+    assert.equal(existsSync(join(root, ".git")), false);
+    for (const path of [".xcode/START.md", ".xcode/CONTRACT.md", gateFile,
+        ".xcode/roles/team-lead.md", ".xcode/test-reporter.mjs", ".xcode/install.json",
+        ".xcode/templates/test-config/java.md", ".xcode/templates/test-config/python.md",
+        ".xcode/templates/test-config/node.md", ".codex/hooks.json"]) {
+        assert.equal(existsSync(join(root, path)), true, path);
+    }
+    gate(root, ["selfcheck"]);
+    const hooks = readJson(root, ".codex/hooks.json");
+    const start = hooks.hooks.SessionStart[0].hooks[0].command;
+    const launched = execute(root, "sh", ["-c", start], {
+        input: JSON.stringify({ cwd: root, hook_event_name: "SessionStart", source: "startup" }),
+    });
+    assert.match(launched.stdout, /START\.md/);
+});
+
+test("AC-009. Config conflict preserves existing files before writing", (context) => {
+    const root = tempProject(context);
+    write(root, ".codex/hooks.json", "{}\n");
+    const result = node(root, installer, [root, "--agent", "codex"], { expected: "failure" });
+    assert.match(result.stdout + result.stderr, /\.codex\/hooks\.json/);
+    assert.equal(readFileSync(join(root, ".codex/hooks.json"), "utf8"), "{}\n");
+    assert.equal(existsSync(join(root, gateFile)), false);
+});
+
+test("AC-010. Explicit Git hook installs and keeps an existing incompatible hook", (context) => {
+    const root = tempProject(context, true);
+    const hook = ".git/hooks/pre-commit";
+    const previous = "#!/bin/sh\nexit 0\n";
+    write(root, hook, previous);
+    const conflict = node(root, installer, [root, "--git-hook"], { expected: "failure" });
+    assert.match(conflict.stdout + conflict.stderr, /pre-commit/);
+    assert.equal(readFileSync(join(root, hook), "utf8"), previous);
+    assert.equal(existsSync(join(root, gateFile)), false);
+
+    const clean = tempProject(context, true);
+    node(clean, installer, [clean, "--git-hook"]);
+    execute(clean, "git", ["hook", "run", "pre-commit"]);
+    const {observed} = JSON.parse(gate(clean, ["hooks"]).stdout);
+    assert.match(observed.git["pre-commit"], /^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("AC-008 / AC-010. Unknown project stack and Git remain optional", (context) => {
+    const root = tempProject(context);
+    const report = JSON.parse(node(root, installer, [root, "--git-hook"]).stdout);
+    assert.deepEqual(report.project.languages, []);
+    assert.deepEqual(report.project.frameworks, []);
+    assert.deepEqual(report.project.databases, []);
+    assert.equal(existsSync(join(root, ".git")), false);
+    assert.equal(existsSync(join(root, ".xcode", "gate.mjs")), true);
+    assert.equal(existsSync(join(root, ".codex", "hooks.json")), false);
+    assert.ok(report.hints.length);
+});
+
+test("AC-010. Claude Code registers a project hook that points to .xcode", (context) => {
+    const root = tempProject(context);
+    const report = JSON.parse(node(root, installer, [root, "--agent", "claude-code"]).stdout);
+    const handler = readJson(root, ".claude/settings.json").hooks.SessionStart[0].hooks[0];
+    const commandArgs = handler.args.map((arg) => arg.replace("${CLAUDE_PROJECT_DIR}", root));
+    assert.equal(report.hooks.agent.triggerVerified, false);
+    assert.match(execute(root, handler.command, commandArgs).stdout, /\.xcode\/START\.md/);
+    assert.equal(existsSync(join(root, ".codex")), false);
+});
+
+test("F-002 AC-001 / AC-004. Common hosts register project-local hooks without replacing user files", (context) => {
+    const registrations = [
+        ["cursor", ".cursor/hooks.json", "preToolUse"],
+        ["gemini", ".gemini/settings.json", "BeforeTool"],
+        ["copilot", ".github/hooks/xcode.json", "preToolUse"],
+        ["grok", ".grok/hooks/xcode.json", "PreToolUse"],
+        ["opencode", ".opencode/plugins/xcode/package.json"],
+    ];
+    for (const [host, path, event] of registrations) {
+        const project = tempProject(context);
+        const args = [project, "--agent", host];
+        const original = "{\"existing\":true}\n";
+        write(project, path, original);
+        const conflict = JSON.parse(node(project, installer, args, { expected: 1 }).stdout);
+        assert.ok(conflict.conflicts.includes(path), host);
+        assert.equal(readFileSync(join(project, path), "utf8"), original, host);
+        assert.equal(existsSync(join(project, gateFile)), false, host);
+
+        const fresh = tempProject(context);
+        const selected = [fresh, "--agent", host];
+        const installed = JSON.parse(node(fresh, installer, selected).stdout);
+        assert.equal(installed.hooks.agent.state, "configured", host);
+        assert.equal(installed.hooks.agent.triggerVerified, false, host);
+        if (event) assert.ok(readJson(fresh, path).hooks[event].length, host);
+        else {
+            assert.equal(existsSync(join(fresh, ".opencode/plugins/xcode/index.js")), true);
+            assert.equal(existsSync(join(fresh, ".xcode/opencode-plugin.mjs")), true);
+        }
+        assert.deepEqual(JSON.parse(node(fresh, installer, selected).stdout).files.created, [], host);
+    }
+});
+
+test("F-002 AC-006. Each host gets an entry file that points to the installed contract", (context) => {
+    const entries = {
+        codex: "AGENTS.md",
+        "claude-code": "CLAUDE.md",
+        cursor: ".cursor/rules/xcode.mdc",
+        gemini: "GEMINI.md",
+        copilot: ".github/copilot-instructions.md",
+        opencode: "AGENTS.md",
+        grok: "AGENTS.md",
+    };
+    for (const [host, path] of Object.entries(entries)) {
+        const fresh = tempProject(context);
+        const report = JSON.parse(node(fresh, installer, [fresh, "--agent", host]).stdout);
+        const text = readFileSync(join(fresh, path), "utf8");
+        assert.match(text, /\.xcode\/START\.md/, host);
+        assert.match(text, /\.xcode\/CONTRACT\.md/, host);
+        assert.ok(report.files.created.includes(path), host);
+        assert.deepEqual(JSON.parse(node(fresh, installer, [fresh, "--agent", host]).stdout).files.created, [], host);
+
+        // A project's own entry file is never replaced and never blocks the install.
+        const owned = tempProject(context);
+        const original = "# Project rules\n";
+        write(owned, path, original);
+        const kept = JSON.parse(node(owned, installer, [owned, "--agent", host]).stdout);
+        assert.equal(readFileSync(join(owned, path), "utf8"), original, host);
+        assert.equal(existsSync(join(owned, gateFile)), true, host);
+        assert.deepEqual(kept.conflicts, [], host);
+        assert.ok(kept.hints.some((hint) => hint.includes(path)), host);
+    }
+    const none = tempProject(context);
+    node(none, installer, [none, "--agent", "none"]);
+    assert.equal(existsSync(join(none, "AGENTS.md")), false);
+});
+
+test("F-002 AC-002. Host payloads agree on pre-write TDD enforcement", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    reviewDesign(root);
+    const patch = "*** Begin Patch\n*** Update File: example.mjs\n@@\n*** End Patch";
+    const cases = [
+        ["codex", {tool_name: "apply_patch", tool_input: {command: patch}}, /"deny"/],
+        ["claude-code", {tool_name: "Write", tool_input: {file_path: "example.mjs"}}, /"deny"/],
+        ["cursor", {tool_name: "Write", tool_input: {file_path: "example.mjs"}}, /"permission":"deny"/],
+        ["gemini", {tool_name: "write_file", tool_input: {file_path: "example.mjs"}}, /"decision":"deny"/],
+        ["copilot", {toolName: "edit", toolArgs: {path: "example.mjs"}}, /"permissionDecision":"deny"/],
+        ["grok", {toolName: "apply_patch", toolInput: {patch}}, /"decision":"deny"/],
+        ["opencode", {tool: "edit", args: {filePath: "example.mjs"}}, /"deny":true/],
+    ];
+    assert.deepEqual(JSON.parse(gate(root, ["hooks"]).stdout).observed, {});
+    for (const [host, payload, denial] of cases) {
+        assert.match(gate(root, ["hook", "before", "--host", host],
+            { input: JSON.stringify({ ...payload, cwd: root }) }).stdout, denial, host);
+    }
+    gate(root, ["red", "AC-001"]);
+    for (const [host, payload, denial] of cases) {
+        assert.doesNotMatch(gate(root, ["hook", "before", "--host", host],
+            { input: JSON.stringify({ ...payload, cwd: root }) }).stdout, denial, host);
+    }
+    const status = JSON.parse(gate(root, ["hooks"]).stdout);
+    for (const [host] of cases) assert.match(status.observed[host].before, /^\d{4}-\d{2}-\d{2}T/);
+});
+
+test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callbacks", async (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    node(root, installer, [root, "--agent", "opencode"]);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    reviewDesign(root);
+    const entry = join(root, ".opencode/plugins/xcode/index.js");
+    const {default: plugin} = await import(pathToFileURL(entry).href);
+    const callbacks = new Map();
+    await plugin.setup({
+        location: {directory: root},
+        tool: {async hook(name, callback) { callbacks.set(name, callback); }},
+    });
+    const before = callbacks.get("execute.before");
+    assert.equal(typeof before, "function");
+    const edit = {tool: "edit", input: {filePath: join(root, "example.mjs")}};
+    assert.throws(() => before(edit), /红测试证据/);
+    gate(root, ["red", "AC-001"]);
+    assert.doesNotThrow(() => before(edit));
+    assert.ok(JSON.parse(gate(root, ["hooks"]).stdout).observed.opencode.before);
+});
+
+test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale review", (context) => {
+    const root = tempProject(context);
+    const config = initTask(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    gate(root, ["red", "AC-001"], { expected: "failure" });
+    gate(root, ["check", "p5"], { expected: "failure" });
+    reviewDesign(root);
+    gate(root, ["check", "p6"], { expected: "failure" });
+
+    const patch = {
+        cwd: root, tool_name: "apply_patch",
+        tool_input: { command: "*** Begin Patch\n*** Update File: example.mjs\n@@\n*** End Patch" },
+    };
+    const options = { input: JSON.stringify(patch) };
+    assert.match(gate(root, ["hook", "before"], options).stdout, /"deny"/);
+    gate(root, ["red", "AC-001"]);
+    assert.equal(gate(root, ["hook", "before"], options).stdout, "");
+    assert.match(gate(root, ["hook", "after"], options).stdout, /绿测试/);
+    write(root, "example.mjs", "export const total = () => 1;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1); ");
+    gate(root, ["green", "AC-001"], { expected: "failure" });
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    gate(root, ["green", "AC-001"]);
+
+    gate(root, ["check", "p6"]);
+    gate(root, ["attest", "p7", "--by", "reviewer"]);
+    for (const stage of ["p7", "p8", "p9"]) gate(root, ["check", stage]);
+    gate(root, ["attest", "p10", "--by", "owner"]);
+    gate(root, ["check", "p10"]);
+    gate(root, ["verify", "p10"]);
+    assert.match(gate(root, ["hook", "stop"]).stdout, /P10/);
+    write(root, config.artifacts.p2[0], "Specification changed\n");
+    gate(root, ["verify", "p10"], { expected: "failure" });
+    for (const stage of ["p2", "p3", "p4"]) gate(root, ["check", stage]);
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /旧版本|版本|重新/);
+});
+
+test("AC-004. Skip, error and success do not count as red", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    reviewDesign(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    for (const action of ["context.skip();", "throw new Error();", "assert.equal(total(), 0);"]) {
+        testTotal(root, "AC-001", "example", action);
+        const result = gate(root, ["red", "AC-001"], { expected: "failure" });
+        assert.match(result.stderr, /预期断言失败/);
+    }
+    assert.equal(existsSync(join(root, ".xcode/evidence/p6/F-001-example/AC-001-red.json")), false);
+});
+
+test("AC-004. Each AC can progress independently and needs P8 coverage", (context) => {
+    const root = tempProject(context);
+    initTask(root, (config) => {
+        config.acceptance["AC-002"] = {
+            source: ["second.mjs"], tests: ["test_second.mjs"], case: "AC-002",
+            command: ["node", "--test", "--test-reporter=./.xcode/test-reporter.mjs", "test_second.mjs"],
+        };
+    });
+    reviewDesign(root);
+    for (const [ac, module] of [["AC-001", "example"], ["AC-002", "second"]]) {
+        write(root, `${module}.mjs`, "export const total = () => 0;\n");
+        testTotal(root, ac, module, "assert.equal(total(), 1);");
+        gate(root, ["red", ac]);
+        write(root, `${module}.mjs`, "export const total = () => 1;\n");
+        gate(root, ["green", ac]);
+    }
+    gate(root, ["check", "p6"]);
+    gate(root, ["attest", "p7", "--by", "reviewer"]);
+    gate(root, ["check", "p7"]);
+    assert.match(gate(root, ["check", "p8"], { expected: "failure" }).stderr, /AC/);
+});
