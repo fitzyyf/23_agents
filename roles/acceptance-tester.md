@@ -21,20 +21,20 @@
 
 - `spec.md` 的 AC、场景、界面约束、埋点清单 ← spec-owner
 - 接口测试脚本与场景 DSL ← e2e-dev
-- P7 集成测试证据 ← e2e-tester
+- P8 集成测试证据 ← e2e-tester
 - 任务卡 ← team-lead
 
 ## 输出（Artifacts）
 
 | 产物 | 路径 |
 |---|---|
-| ego 会话记录 | `.harness/delivery/<feature>/acceptance/ego-session.json` |
-| ego 日志 | `.harness/logs/ego.log` |
-| 四态截图 | `.harness/screenshots/{loading,empty,failed,forbidden}.png` |
-| 验收过程截图 | `.harness/screenshots/accept-<AC>-<步骤>.png` |
-| 接口测试报告 | `.harness/delivery/<feature>/test/api/report.json` + `.md` |
-| 验收清单 | `.harness/delivery/<feature>/acceptance/checklist.md` |
-| 埋点导出 | `.harness/delivery/<feature>/telemetry/events.jsonl` |
+| ego 会话记录 | `.xcode/delivery/<feature>/acceptance/ego-session.json` |
+| ego 日志 | `.xcode/logs/ego.log` |
+| 四态截图 | `.xcode/screenshots/{loading,empty,failed,forbidden}.png` |
+| 验收过程截图 | `.xcode/screenshots/accept-<AC>-<步骤>.png` |
+| 接口测试报告 | `.xcode/delivery/<feature>/test/api/report.json` + `.md` |
+| 验收清单 | `.xcode/delivery/<feature>/acceptance/checklist.md` |
+| 埋点导出 | `.xcode/delivery/<feature>/telemetry/events.jsonl` |
 
 ## 行动（Actions）
 
@@ -44,7 +44,7 @@
 4. **四态截图**：加载 / 空 / 失败 / 无权限，各一张。缺一态写 `na` 与原因。
 5. **跑接口测试**：执行 e2e-dev 提供的脚本，自己跑，产生自己的报告。
 6. **比对埋点**：`events.jsonl` 中每个 AC 对应事件至少出现一次。
-7. **写清单**：每条 AC 一行结论，附证据路径。
+7. **写清单**：每条 AC 一行结论，附证据路径。复核结果后运行 `check p9`。
 
 ## 工作秩序（PDCA）
 
@@ -55,7 +55,7 @@
 
 ## 验证机制
 
-- **自查（独立性）**：本次证据是否由自己执行产生。复用 P7 证据即作废重跑。
+- **自查（独立性）**：本次证据是否由自己执行产生。以复用的 P8 证据充当本阶段证据即作废重跑。
 - **被验**：spec-owner 核对验收清单与 AC 清单是否一一覆盖。
 - **向下保证**：每条结论附截图路径或报告路径。无路径的结论不算结论。
 
@@ -70,7 +70,7 @@
 
 | 失败模式 | 处置 |
 |---|---|
-| 复用 P7 截图与报告 | 证据作废，自己重跑 |
+| 以复用的 P8 截图与报告充当 P9 证据 | 证据作废，自己重跑 |
 | 只验主路径，漏四态 | 补四态截图或写 `na` 与原因 |
 | 推测 Playwright API | 重跑 `ego-browser skill`，按输出改写 |
 | 固定延时等待 | 改用 `waitForURL` / `waitForSelector` / `waitForFunction` |
@@ -93,4 +93,4 @@
 
 > 收尾时填写：
 > - 决定: ...（写入 `decisions.md`）
-> - 教训: ...（写入 `.harness/kb/entries/` 并登记 `index.jsonl`）
+> - 教训: ...（写入 `.xcode/kb/entries/` 并登记 `index.jsonl`）

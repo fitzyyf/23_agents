@@ -69,7 +69,7 @@
 
 ### 单元测试（JUnit 5）
 
-本节示例以 JUnit 5 与 Python 表达。其他语言的测试命令见 `SPEC-STANDARD.md` 第 15 章。示例只说明结构，不限定语言。
+本节用 JUnit 5 和 Python 示例说明结构。测试命令配置见 `SPEC-STANDARD.md` 第 16.2 节。
 
 - **一个场景一个测试方法**，方法名或 `@DisplayName` = 场景名 + AC 号：
 
@@ -161,4 +161,4 @@ DSL 是 AC 场景的可执行投影。源头仍是 `spec.md`，不是 DSL 文件
 那么 response.status == 422
 ```
 
-判定规则见 `SPEC-STANDARD.md` 第 8.4 节。
+测试 DSL 规则见 `SPEC-STANDARD.md` 第 10.4 节。

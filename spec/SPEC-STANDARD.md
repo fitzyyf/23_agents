@@ -1,9 +1,9 @@
 # SPEC 开发规范
 
 > 状态：正式 · 版本：v1.0 · 日期：2026-10-07
-> 性质：强制规范。适用于任何引入本包的 git 项目。
-> 对象：人（23.yyf）与 Coding Agent（Claude Code / Codex / Cursor / Grok / Opencode）。
-> 依据：`~/.claude/CLAUDE.md` §5.1 标准优先；`SPEC-protocol.md` 规格驱动；`gherkin.md` 场景格式。
+> 性质：强制规范。适用于引入本包的开发项目，Git 可选。
+> 对象：项目成员、项目负责人和所用 Coding Agent。
+> 依据：`SPEC-protocol.md` 的规格原则和 `gherkin.md` 的场景规则。接入项目按 `.xcode/START.md` 读取已安装规则。
 
 ---
 
@@ -16,10 +16,10 @@
 | # | 规则 | 作用 |
 |---|---|---|
 | 1 | 每个阶段必须留下证据记录。证据由脚本写入，Agent 无权写。 | 堵「说完成了但没做」 |
-| 2 | 每个阶段必须有 Coding Agent 生命周期 Hook。Hook 只认证据，不认声明。 | 堵幻觉 |
+| 2 | 每个阶段必须通过可重复运行的校验。Hook 可以触发校验。 | 堵幻觉 |
 | 3 | 每个阶段必须形成 PDCA 闭环。不闭环不许进入下一阶段。 | 堵带病流转 |
 
-四个端点：人、Agent、Hook 脚本、Spec。见第 1.4 节。
+四个端点为人、Agent、校验脚本和 Spec。见第 1.4 节。
 
 强制力等级：
 
@@ -37,10 +37,10 @@
 
 | 项 | 内容 |
 |---|---|
-| 适用 | 引入本包的 git 项目 |
+| 适用 | 引入本包的开发项目 |
 | 适用者 | 项目人、Coding Agent、评审者、验收者 |
-| 不适用 | 无 git 的项目；无功能开发的纯文档项目 |
-| 优先级 | 本规范与项目 `AGENTS.md` 冲突时，本规范优先。与 `~/.claude/CLAUDE.md` 冲突时，CLAUDE.md 优先 |
+| 不适用 | 无功能开发的纯文档项目 |
+| 优先级 | 按所在工具的指令优先级和项目授权执行。项目约定相互冲突时，记录原文并交有权限的人裁决 |
 
 ### 1.2 术语
 
@@ -49,14 +49,15 @@
 | Spec | 功能规格。含 AC-001..AC-00n |
 | AC | 验收标准。一条可判定的行为陈述，带唯一编号 |
 | 阶段 | 本规范第 4 章定义的环上节点。不含 INIT 与 TEAM |
+| 总管 | 负责意图判定、派工和阶段流转的 AI。机器角色标识为 `team-lead` |
 | 轮次 | 一次完整循环。编号 `R-001` 递增。一轮处理一批 AC |
 | 返工环 | 同一轮内的失败重做。不增加轮次 |
 | 交付环 | 一轮 AC 从需求池走到签字再回到需求池 |
 | 知识环 | 跨轮。上轮经验注入下轮 P1、P2、P3 |
 | 证据 | 由脚本写入的 JSON 记录，证明某校验已执行 |
 | 闭环 | P 入口打勾 → D 产出物落盘 → C 校验写证据 → A 判定放行 |
-| Hook | 绑定 Agent 生命周期事件的校验 |
-| Harness | 部署在 `.harness/` 的规范工具链 |
+| Hook | 由 Agent 生命周期事件或 Git 操作触发的脚本 |
+| Harness | 部署在 `.xcode/` 的规范工具链 |
 | 埋点 | 业务运行时事件，带 `trace_id` |
 | 交付包 | 功能验收后的产物集合 |
 
@@ -71,7 +72,7 @@
 | M-1.3.5 | 禁止实现者复核自己的产出 | MUST |
 | M-1.3.6 | 禁止测试侧自创 AC 编号 | MUST |
 | M-1.3.7 | 禁止跳过阶段进入下一阶段 | MUST |
-| M-1.3.8 | 禁止工具缺失时造假通过。标 `na` 并写原因 | MUST |
+| M-1.3.8 | 必做检查缺工具、缺证据或未执行时，记录阻塞。确实超出范围的检查按第 4.4.2 节登记 `na` | MUST |
 
 ### 1.4 四端闭环
 
@@ -79,22 +80,22 @@
 
 | 端 | 角色 | 输入 | 输出 | 断开的后果 |
 |---|---|---|---|---|
-| 人 | 23.yyf | 业务意图、口径、验收签字 | 需求、裁决、反馈、签字 | 无最终拍板人 |
+| 人 | 有权限的项目责任人 | 业务意图、口径、验收签字 | 需求、裁决、反馈、签字 | 无最终拍板人 |
 | Agent | Coding Agent | Spec、设计、任务卡 | 代码、测试、产出物 | 无实现者 |
-| Hook 脚本 | `.harness/hooks/` | 生命周期事件、证据记录 | 退出码判定、证据 | 无强制力，声明即完成 |
+| 校验脚本 | `.xcode/gate.mjs` | 阶段产物、测试结果、前置证据 | 判定、证据 | 无法复跑和检查判定 |
 | Spec | `spec.md` 等 | 需求与口径 | AC、设计、任务、场景 | 无判据，各自解释 |
 
 闭环路径：
 
 ```text
-人写 Spec → Agent 按 Spec 写代码与测试 → Hook 跑脚本写证据 → 人看证据签字 → 下一轮
+人确认规格 → Agent 按规格写测试和实现 → 脚本校验并记证据 → 人验收签字 → 下一轮
 ```
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-1.4.1 | 任一阶段的四个端点必须齐全。缺一端不许开工 | MUST |
 | M-1.4.2 | Spec 是唯一判据源。人与 Agent 的解释冲突时以 Spec 为准 | MUST |
-| M-1.4.3 | Hook 的证据是唯一完成凭据。声明与证据冲突时以证据为准 | MUST |
+| M-1.4.3 | 脚本证据是阶段放行的必要条件。人工评审和签字按对应阶段执行 | MUST |
 
 ### 1.5 文档要求
 
@@ -108,7 +109,7 @@
 | M-1.5.4 | 每条事实可追溯到源头：代码、规格、标准或人确认 | MUST | 有来源引用 |
 | M-1.5.5 | 标准引用写编号。如 ISO 8601、OpenTelemetry Semantic Conventions | MUST | 有编号 |
 | M-1.5.6 | 未追溯的论断必须标「经验判断」 | MUST | 有无标记 |
-| M-1.5.7 | 变更先改文档，再改代码。禁止只改代码不改文档 | MUST | `git diff` 比对 |
+| M-1.5.7 | 变更先有有效规格、设计和任务依据。行为或设计变化时，先更新受影响的文档 | MUST | 对照变更前后的文档和代码 |
 | M-1.5.8 | 文档不含密钥、口令、个人数据明文 | MUST | 扫描 |
 
 变更入口：
@@ -151,7 +152,7 @@
 | 迭代记录 | `docs/05-iterations/` | team-lead |
 | 发布记录 | `docs/06-releases/` | team-lead |
 | 运维手册 | `docs/07-operations/runbook.md` | team-lead |
-| 知识库 | `.harness/kb/` | knowledge-manager |
+| 知识库 | `.xcode/kb/` | knowledge-manager |
 
 ### 1.6 AI 协作纪律
 
@@ -159,11 +160,25 @@
 |---|---|---|
 | M-1.6.1 | 先读再动。读 `AGENTS.md`、`term.md`、当前功能三件套、相关模块设计 | MUST |
 | M-1.6.2 | 不扩范围。执行当前任务，不顺手重构 | MUST |
-| M-1.6.3 | 暴露冲突。规格、设计、代码冲突时说明影响，不静默改一方 | MUST |
-| M-1.6.4 | 尊重领域。业务口径、验收标准、架构约束由人确认 | MUST |
+| M-1.6.3 | 主动纠偏。发现错误前提、目标冲突或逻辑缺口时，按第 4.9 节举证，并提出能验证的最小方案 | MUST |
+| M-1.6.4 | 遵守裁决权限。未授权的业务口径和高风险契约变更由有权限的人裁决 | MUST |
 | M-1.6.5 | 决定回写。聊天确认的结论写入对应文档 | MUST |
 | M-1.6.6 | 证据完成。完成声明不代替测试证据 | MUST |
 | M-1.6.7 | 不弱化契约。不降验收标准、不弱化断言、不隐藏失败 | MUST |
+| M-1.6.8 | 用专业判断实现用户目标。在已授权范围内，直接推进明确、可逆的工程决定。记录依据和验证结果 | MUST |
+
+### 1.7 意图判定
+
+成员可以用自然语言说明目标并提供已有证据。总管 结合当前对话、任务和项目规则，判断用户要的结果、本轮是否需要采取行动，以及用户是否在调整当前任务。
+
+| 意图 | 总管 的处理方式 |
+|---|---|
+| 问原因、检查或仅评审 | 读取现状和证据。报告结论。保留项目内容 |
+| 修复违反既定规格的问题 | 复用已有业务口径。定位需要复查的阶段和验收条件。按第 4 章及各阶段规则继续 |
+| 新增或改变业务行为 | 核对原始业务证据和影响范围。按第 5 章进入需求分析，再按阶段推进 |
+| 调整当前任务 | 把新要求纳入当前任务。核对受影响的规格、测试和证据。按第 4 章决定返工阶段 |
+
+能够从现有证据确定意图时，总管 应直接处理。不同解释会实质改变行动或范围且证据不足时，只确认一个关键问题。业务口径冲突和高风险授权仍按第 4.9 节处理。阶段命令由承担任务的 Agent 运行。
 
 ---
 
@@ -171,82 +186,71 @@
 
 ### 2.1 目的
 
-把规范工具链部署到目标项目。使人和 Agent 在同一套约束下工作。
+把规范工具链部署到指定项目目录。使人和 Agent 在同一套约束下工作。
 
 ### 2.2 必须动作
 
-| # | 动作 | 等级 | 判定 |
-|---|---|---|---|
-| M-2.2.1 | 执行 `init.sh`（Unix）或 `init.bat`（Windows） | MUST | 退出码 0 |
-| M-2.2.2 | 生成 `.harness/` 目录树 | MUST | 目录存在 |
-| M-2.2.3 | 生成 Agent 规则文件。只生成检测到的 Agent | MUST | 规则文件存在 |
-| M-2.2.4 | 部署 git hook | MUST | `.git/hooks/pre-commit` 可执行 |
-| M-2.2.5 | 执行工具自查，写 `toolcheck.json` | MUST | JSON 合规 |
-| M-2.2.6 | 检测项目语言，生成对应规则 | MUST | 至少一种语言 |
-| M-2.2.7 | 生成示例功能骨架 `F-000-sample` | MUST | 骨架文件存在 |
-| M-2.2.8 | 跑一次示例骨架的阶段校验，验证闭环 | MUST | 证据记录生成 |
+1. 选择目标项目目录。确认 Node.js 为 22 或更新版本，目录可写。
+2. 在 macOS 或 Linux 运行 `sh /path/to/23_agents/install.sh . --check`。在 Windows 运行 `& 'C:\path\to\23_agents\install.ps1' . -Check`。`.` 表示当前目录。
+3. 查看项目语言、框架、数据库类型和 Coding Agent 的识别结果。按需指定 Agent。Git 项目可以请求安装 Git Hook。
+4. 确认无冲突后，去掉预检参数，执行安装。查看自检结果和 Hook 状态。
+5. 成员按 `.xcode/START.md` 与 Agent 开始工作。意图需要进入开发流程时，总管 按实际任务准备 `.xcode/task.json`。
 
-### 2.3 部署产物
+### 2.3 项目目录规范
 
-```text
-<项目根>/
-├── .claude/CLAUDE.md            Claude Code 规则
-├── .codex/config.toml           Codex 配置
-├── .codex/rules/*.rules         Codex 规则
-├── .cursor/rules/*.mdc          Cursor 规则
-├── .grok/config.toml            Grok 配置
-├── AGENTS.md                    Codex / Opencode / Grok 共享规则
-└── .harness/
-    ├── CONTRACT.md              本规范副本
-    ├── config.toml              项目配置（语言、测试命令）
-    ├── toolcheck.json           工具自查结果
-    ├── evidence/                证据记录
-    ├── templates/               产物模板
-    ├── hooks/                   校验脚本
-    ├── logs/                    执行日志
-    ├── screenshots/             截图
-    ├── telemetry/               埋点导出
-    └── delivery/                交付包
-```
+目标项目把工具链文件直接放入 `.xcode/`。`.xcode/START.md` 是成员和 Agent 的入口。项目源码、业务规格和测试文件沿用项目既有目录。
+
+| 文件 | 职责 |
+|---|---|
+| `.xcode/START.md` | 项目 Agent 开工说明 |
+| `.xcode/CONTRACT.md` | 项目侧的完整规范副本 |
+| `.xcode/SPEC-protocol.md` | 规格与领域设计原则 |
+| `.xcode/dev-team.md` | 组队、派工和复核规则 |
+| `.xcode/gherkin.md` | 规格及场景的 Gherkin 规则 |
+| `.xcode/roles/` | 角色定义 |
+| `.xcode/agent-template.md` | 角色模板 |
+| `.xcode/issue.md` | 问题讨论模板 |
+| `.xcode/install.json` | 安装版本 |
+| `.xcode/gate.mjs` | 阶段校验、TDD 校验和 Hook 适配 |
+| `.xcode/test-reporter.mjs` | Node.js 原生测试报告入口 |
+| `.xcode/templates/test-config/` | 按已识别语言部署的测试接入模板。支持 Java、Python 和 JavaScript/TypeScript |
+| `.xcode/task.example.json` | 项目任务配置示例 |
+| `.xcode/task.json` | 当前任务配置。总管 在需要开发时准备 |
+| `.xcode/team.md` | 总管 登记执行角色和独立复核关系 |
+| `.xcode/board.md`、`.xcode/board.log` | 总管 维护的看板和阶段日志。各角色按阶段登记事件 |
+| `.xcode/pre-commit` | Git pre-commit 入口 |
+| `.xcode/evidence/` | 校验脚本生成的阶段和测试证据 |
+| `.xcode/logs/`、`.xcode/screenshots/` | 按阶段规则生成的日志和截图 |
+| `.xcode/delivery/`、`.xcode/kb/` | 阶段交付和经验记录 |
+
+宿主入口文件让 Agent 开工前读 `.xcode/START.md`。路径为 `AGENTS.md`（Codex、OpenCode、Grok）、`CLAUDE.md`、`GEMINI.md`、`.github/copilot-instructions.md`、`.cursor/rules/xcode.mdc`。项目已有同名文件时，安装器不修改，只在报告中提示要加入的内容。
+
+宿主要求的 Hook 注册文件留在该宿主规定的项目路径。Codex 使用 `.codex/hooks.json`。Claude Code 使用 `.claude/settings.json`。Git 使用该项目的 Hook 目录。注册文件将校验交给 `.xcode/` 中的脚本。
+
+总管 按语言模板接入项目已有的测试命令。模板不替换项目测试入口或安装运行依赖。
 
 ### 2.4 禁令
 
-| # | 禁令 | 等级 |
-|---|---|---|
-| M-2.4.1 | 禁止写用户全局配置（`~/.claude`、`~/.codex`、`~/.grok`） | MUST |
-| M-2.4.2 | 禁止为未检测到的 Agent 生成规则 | MUST |
-| M-2.4.3 | 禁止在工具缺失时静默通过 | MUST |
-| M-2.4.4 | 禁止覆盖项目已有的规则文件。改为追加或提示冲突 | MUST |
+- 预检只读。重复安装时复用内容一致的文件。内容冲突时，在写入前报告路径。
+- 安装器只写入目标项目。不得修改用户级配置或 Git 配置。全局设置由成员自行决定。
+- 数据库检测只记录类型和项目文件依据。不得连接数据库或读取凭据。
+- 项目必须保留原有 Hook。项目负责人负责合并接入并复测。
 
 ### 2.5 工具自查
 
-自查项写入 `toolcheck.json`。字段：`tool`、`available`、`version`、`blocking`、`time`。
-
-| 工具 | 检查命令 | 缺失处置 |
-|---|---|---|
-| git | `git --version` | 阻断初始化 |
-| git hooks 可写 | `test -w .git/hooks` | 阻断 |
-| Coding Agent | 探测 `claude` / `codex` / `cursor` / `grok` / `opencode` | 记录清单。零个则警告 |
-| 语言运行时 | `python3` / `node` / `java`，按检测语言 | 阻断该语言 |
-| 测试工具 | `pytest` / `vitest` / `jest` / `mvn` / `gradle` | 阻断集成测试阶段 |
-| ego | `ego-browser skill` | 阻断功能验收阶段。无则降级人工，标 `na` |
-| 截图工具 | ego 内置或 `playwright` | 阻断功能验收阶段 |
+- 缺少受支持的 Node.js 或目标目录不可写时，提示后停止。
+- 语言、框架、数据库或 Agent 缺少证据时，报告未识别。基础安装可以继续。
+- 需要 Agent Hook 时，选择安装器实际支持的适配器。无法判定 Agent 时，提示成员明确指定。
+- `--git-hook` 仅用于 Git 项目。使用其他项目类型时，直接运行阶段校验或使用 Agent Hook。
+- 缺项目测试工具时，报告缺失项。对应阶段暂停。
 
 ### 2.6 Hook 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| SessionStart | 校验 `.harness/` 完整；读 `CONTRACT.md`；输出工具清单 | 阻断 |
-| Stop | 校验 `toolcheck.json` 无 `blocking=true` 的 `available=false` 项 | 阻断 |
+按第 15 章验证已启用的 Hook。区分文件已配置、宿主授权待确认和触发已验证。只有在宿主或 Git 中实际触发后，才报告该 Hook 已验证。Hook 不可用时，使用直接校验入口。
 
 ### 2.7 闭环条件
 
-| 环节 | 条件 |
-|---|---|
-| P | 目标项目为 git 仓库，`.git/hooks` 可写 |
-| D | 第 2.3 节全部文件存在 |
-| C | `toolcheck.json` 生成，无阻断项 |
-| A | 示例骨架跑通一次阶段校验，证据记录 `verdict=pass` |
+项目内的 `.xcode/START.md` 可读，校验入口自检通过。预检与安装结果说明检测依据、保留的文件、冲突和所选 Hook 状态。实际任务从意图判定开始，按对应阶段运行校验。
 
 ---
 
@@ -256,7 +260,7 @@
 
 确定本次开发由哪些角色参与，谁做实现，谁做复核。保证复核隔离。
 
-本节是摘要。完整规则见 `dev-team.md`（派工、会话管理、复核隔离矩阵、待裁决上报、收工流程）。
+本节是摘要。完整规则见 `dev-team.md`（派工与派工通道、会话管理、复核隔离矩阵、待裁决上报、收工流程）。派工通道按 rex、tmux、询问用户、子代理的顺序选择，见 `dev-team.md` 第 4.1 节。
 
 ### 3.2 角色清单
 
@@ -289,7 +293,7 @@
 
 ### 3.3 必须产出
 
-`team.md`。字段：
+`.xcode/team.md`。字段：
 
 | 字段 | 类型 | 必填 | 含义 |
 |---|---|---|---|
@@ -301,11 +305,11 @@
 
 ### 3.4 复核隔离与最少配置
 
-复核隔离矩阵与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定 `team.md` 的判定入口。
+复核隔离矩阵与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定 `.xcode/team.md` 的判定入口。
 
 | # | 规则 | 等级 | 判定 |
 |---|---|---|---|
-| M-3.4.1 | `team.md` 的 `review_matrix` 覆盖全部产出物 | MUST | 无空行 |
+| M-3.4.1 | `.xcode/team.md` 的 `review_matrix` 覆盖全部产出物 | MUST | 无空行 |
 | M-3.4.2 | `review_matrix` 无自指。实现者 ≠ 复核者 | MUST | 逐行比对 |
 | M-3.4.3 | 最少配置满足复核隔离矩阵 | MUST | 与 `dev-team.md` 第 6 章比对 |
 
@@ -314,24 +318,21 @@
 | # | 禁令 | 等级 |
 |---|---|---|
 | M-3.5.1 | 禁止一个 Agent 兼任实现与复核同一产出物 | MUST |
-| M-3.5.2 | 禁止未列在 `team.md` 的角色产出物进入阶段 | MUST |
-| M-3.5.3 | 禁止用 tmux 会话数作为组队依据。会话只反映运行实例 | MUST |
+| M-3.5.2 | 禁止未列在 `.xcode/team.md` 的角色产出物进入阶段 | MUST |
+| M-3.5.3 | 禁止用会话数作为组队依据。会话只反映运行实例 | MUST |
 
-### 3.6 Hook 校验
+### 3.6 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | `team.md` 存在；`isolation_check=true`；`review_matrix` 全覆盖 | 阻断 |
-| UserPromptSubmit | 指令指定的角色在 `team.md` 中 | 警告 |
+总管核对 `.xcode/team.md` 中的角色与复核矩阵。发现冲突时，暂停派工并修正。
 
 ### 3.7 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | 功能清单已定 |
-| D | `team.md` 落盘 |
+| D | `.xcode/team.md` 落盘 |
 | C | 复核矩阵无自审，覆盖全部产出物 |
-| A | `team.md` 证据 `verdict=pass` |
+| A | `.xcode/team.md` 证据 `verdict=pass` |
 
 ---
 
@@ -375,7 +376,7 @@ flowchart TD
 
 | 环 | 范围 | 触发 | 回到 | 结果 |
 |---|---|---|---|---|
-| 返工环 | 单个节点 | Hook `verdict=fail` | 最近产出节点，不跨两级 | 同一轮内重做 |
+| 返工环 | 单个节点 | 校验失败或独立复核发现问题 | 根因所在节点 | 同一轮内重做 |
 | 交付环 | 一轮 AC | P10 签字 | 需求池，取下一批 | 轮次 +1 |
 | 知识环 | 跨轮 | 每轮失败根因与裁决 | 下一轮 P1、P2、P3 检索注入 | `refs` 计数 |
 
@@ -395,7 +396,7 @@ flowchart TD
 |---|---|---|
 | M-4.3.1 | 一轮只能有一个功能增量。跨功能的 AC 分批 | MUST |
 | M-4.3.2 | 上一轮未签字时不得开新轮 | MUST |
-| M-4.3.3 | 轮次号写入 `board.log` 说明段 | MUST |
+| M-4.3.3 | 轮次号写入 `.xcode/board.log` 说明段 | MUST |
 | M-4.3.4 | 返工不增加轮次。返工属同一轮 | MUST |
 
 ### 4.4 节点总表
@@ -404,17 +405,17 @@ flowchart TD
 
 | 节点 | 名称 | 主责 | 入口条件 | 关键产物 | 出口条件 |
 |---|---|---|---|---|---|
-| INIT | 初始化 harness | team-lead | 项目含本包 | `.harness/` + `toolcheck.json` | 无阻断项 |
-| TEAM | 组队 | team-lead | 功能清单 | `team.md` | 复核矩阵无冲突 |
+| INIT | 初始化 harness | team-lead | 已选择项目目录，Node.js 可用 | 项目内的 `.xcode/` | 有可运行的校验入口 |
+| TEAM | 组队 | team-lead | 功能清单 | `.xcode/team.md` | 复核矩阵无冲突 |
 | P1 | 需求分析 | spec-owner + domain-expert | PRD / 业务口径 | `need.md` | 无未决问题进入 AC |
 | P2 | 功能规格设计 | spec-owner | `need.md` | `spec.md` | 每条 AC 有验证方式 |
-| P3 | 数据模型设计 | system-architect | `spec.md` | `model.md` | 表与状态机完整 |
-| P4 | 技术设计 | system-architect + frontend-dev | P3 证据 pass | `design.md`、`api.md`、`ui-prototype.html`、`tasks.md` | 设计齐全，任务有优先级 |
+| P3 | 数据模型设计 | system-architect | P2 证据有效且通过 | `model.md` | 模型完整。适用范围以第 7 章为准 |
+| P4 | 技术设计 | system-architect。涉及界面时，由 frontend-dev 参与 | P3 证据有效且通过 | `design.md`、`tasks.md`。接口和原型按第 8 章产出 | 设计齐全，任务有优先级 |
 | P5 | 设计评审 | design-reviewer + domain-expert | P4 证据 pass | `review-design.md` | 差异全部裁决 |
-| P6 | TDD 开发 | frontend / backend / unit-tester | P5 证据 pass | 代码 + 测试 | 单测绿，无 skip |
-| P7 | 开发评审 | code-reviewer | 代码 + 测试 | `review-code.md` | 无未处理高优问题 |
-| P8 | 集成测试 | e2e-dev + e2e-tester | P6 绿 | 报告 + 截图 + 日志 | 每条 AC 有结果 |
-| P9 | 功能验收 | acceptance-tester | P8 绿 | 验收报告 + 接口报告 + 截图 | 全部 AC 通过 |
+| P6 | TDD 开发 | unit-tester 与承担实现的 backend-dev 或 frontend-dev | P5 证据有效且通过 | 代码、测试和红绿证据 | 全部 AC 有有效绿证据 |
+| P7 | 开发评审 | code-reviewer | P6 证据有效且通过 | `review-code.md` | 无未处理高优问题 |
+| P8 | 集成测试 | e2e-dev + e2e-tester | P7 证据有效且通过 | 真实链路测试报告及适用产物 | 每条 AC 的配置用例通过 |
+| P9 | 功能验收 | acceptance-tester | P8 证据有效且通过 | 验收报告及适用的接口或界面证据 | 全部 AC 通过 |
 | P10 | 交付验收 | 人 | P9 绿 | 反馈表 + 交付包 | 人签字 |
 
 #### 4.4.1 角色缩写
@@ -435,27 +436,15 @@ flowchart TD
 | AT | acceptance-tester | `at` |
 | KM | knowledge-manager | `km` |
 
-#### 4.4.2 节点 Agent 分工
+#### 4.4.2 阶段放行
 
-| 节点 | 执行 Agent | 复核 Agent | Hook 事件 | 证据写入者 |
-|---|---|---|---|---|
-| P1 | SO | DE | `turn.stop` | `stage-check` |
-| P2 | SO | DE、ET（可测性） | `turn.stop` | `stage-check` |
-| P3 | SA | DE（业务口径） | `turn.stop` | `stage-check` |
-| P4 | SA、FD | DE（业务口径） | `turn.stop` | `stage-check` |
-| P5 | DR、DE | SA（技术）、DE（业务） | `turn.stop` | `stage-check` |
-| P6 | BD、FD、UT | — | `tool.before`、`tool.after`、`turn.stop` | `stage-check` |
-| P7 | CR | TL | `turn.stop` | `stage-check` |
-| P8 | ED、ET | TL | `turn.stop` | `run-tests` |
-| P9 | AT | SO | `turn.stop` | `run-tests` |
-| P10 | 人 | — | `git.precommit` | `manifest` |
-| KB | KM | SA、SO | `git.precommit` | `kb-index` |
+团队按第 4.4 节安排执行和复核。执行者与复核者必须来自不同会话。总管在各阶段核对产物、适用的检查项、实质复核结论和脚本证据。独立复核人记录 P5 和 P7 的评审结论。项目负责人签署 P10。
 
-| # | 规则 | 等级 |
-|---|---|---|
-| M-4.4.1 | 每个节点的执行 Agent 与复核 Agent 不同会话 | MUST |
-| M-4.4.2 | 派工、关口放行、收工只能由 TL 做。TL 不产出交付物 | MUST |
-| M-4.4.3 | 证据只由表中最右列的脚本写入。Agent 不写证据 | MUST |
+项目按固定顺序取得 P1 至 P10 的有效放行证据。修复已有缺陷时可以复用仍有效的前置产物和证据。任何阶段都不能用 `na` 跳过。校验入口和可执行范围见第 15 章。
+
+无数据库、HTTP 接口、界面或适用埋点时，责任角色在当前阶段产物中列明不适用项及原因。复核人核对其范围和依据。有适用条件的产物按章节生成并登记为阶段输入。必备文档和阶段仍然保留。例：无界面的命令行功能在设计与验收记录中说明无界面，按 CLI 输入、退出码和真实输出完成测试。
+
+`na` 只用于确实不适用的检查或产物。缺少工具、未执行、失败或覆盖缺口均不能以 `na` 获得放行。配置的必做测试必须真实通过。
 
 ### 4.5 每节点固定四段
 
@@ -466,7 +455,7 @@ flowchart TD
 | 目的 | 该节点为什么存在 |
 | 必须产出 | 产物路径 + 判定方式 + 责任角色 |
 | 禁令 | 该节点不许做的事 |
-| Hook 校验 + 闭环条件 | 事件、命令、阻断力、PDCA 判定 |
+| 校验与闭环条件 | 校验动作、放行条件和失败处置 |
 
 ### 4.6 节点闭环
 
@@ -474,33 +463,33 @@ flowchart TD
 |---|---|
 | P（Plan） | 入口条件逐项打勾。缺项不许开工 |
 | D（Do） | 产出物写入固定路径。路径在规范中写明 |
-| C（Check） | Hook 跑校验，写证据记录。证据 `verdict` 为 pass / fail / not_run / na |
-| A（Act） | `pass` → 沿环前进。`fail` → 进入返工环。`na` → 需人确认原因 |
+| C（Check） | 运行校验脚本并核对证据。人工复核按本阶段规则执行 |
+| A（Act） | 独立复核符合要求且阶段证据为 `pass` 时进入下一阶段。失败或缺证据则暂停并返工。分项 `na` 按第 4.4.2 节处理 |
 
 ### 4.7 返工规则（返工环）
 
 | 失败点 | 返工目标 |
 |---|---|
-| P2 AC 不可判定 | P1 |
-| P3 表与状态机不完整 | P2 |
-| P4 设计缺段或任务无优先级 | P3 |
+| P2 AC 不可判定 | P2。业务口径缺失时回 P1 |
+| P3 表与状态机不完整 | P3。规格遗漏时回 P2 |
+| P4 设计缺段或任务无优先级 | P4。上游模型错误时回 P3 |
 | P5 设计评审不通过 | P4 或 P3 |
 | P6 红转绿失败 | P6，不跨节点 |
-| P7 发现设计缺陷 | P4 或 P6，按缺陷性质 |
-| P8 AC 未覆盖 | P2 |
-| P9 验收不通过 | P6 或 P4，按缺陷性质 |
+| P7 发现问题 | 设计问题回 P3 或 P4。实现问题回 P6 |
+| P8 AC 未覆盖 | 场景或用例遗漏回 P8。AC 本身遗漏时回 P2 |
+| P9 验收不通过 | 验收执行问题回 P9。实现或设计错误回对应阶段 |
 | P10 人工不通过 | P9 |
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-4.7.1 | 返工不跨两级 | MUST |
+| M-4.7.1 | 按根因回到影响最早的节点 | MUST |
 | M-4.7.2 | 返工必须写原因与缺陷编号 | MUST |
-| M-4.7.3 | 返工后必须重跑该节点 Hook | MUST |
+| M-4.7.3 | 返工后必须从受影响节点重新校验 | MUST |
 | M-4.7.4 | 同一节点返工 2 次仍失败时，停。上报 team-lead，重定方案 | MUST |
 
 ### 4.8 评审与验收 Agent
 
-评审与验收由 Agent 执行。不是人工步骤，也不是实现者的自查。
+P5、P7 的评审和 P9 的功能验收由独立 Agent 执行。P10 的交付确认由项目负责人执行。
 
 | # | 规则 | 等级 |
 |---|---|---|
@@ -517,7 +506,7 @@ flowchart TD
 |---|---|---|---|
 | P5 | design-reviewer + domain-expert | 设计文档本身 | P3、P4 设计 |
 | P7 | code-reviewer | 代码、测试、与设计的一致性 | P6 实现 |
-| P9 | acceptance-tester | 真实链路与界面 | P6 实现、接口脚本编写 |
+| P9 | acceptance-tester | 真实链路及适用的界面或接口 | P6 实现、接口脚本编写 |
 
 独立复跑的含义：
 
@@ -526,6 +515,29 @@ flowchart TD
 | 读实现者的证据，写「已核对」 | 自己执行一次测试命令，产生自己的证据 |
 | 抄实现者的截图路径 | 自己跑一次，产生自己的截图 |
 | 接受实现者的「已完成」声明 | 用 `verdict` 字段与 `exit_code` 判定 |
+
+### 4.9 问题讨论
+
+一次只讨论一个问题。本仓库的模板位于 `templates/issue.md`。接入项目用 `.xcode/issue.md` 登记四段。
+
+1. **问题现状**。先写真实业务、界面或单据和操作结果，再引用脱敏数据证据。引用规则原文，列出系统实际读取的字段和判定。
+2. **问题原因**。定位第一处偏差，给出支持原因的证据。原因未查明时，写「未知」。推测标为「经验判断」。
+3. **解决方案**。写明预期行为、改动范围和受影响的验收标准。给出输入、操作和预期结果。
+4. **价值决策（奥卡姆剃刀）**。先排除违反业务规则、标准或验收条件的方案。比较可行方案的收益和改动、维护、恢复成本。选择依赖和假设最少的可行方案。记录决定、理由、裁决人和日期。
+
+```text
+发现缺口 → 记录现状 → 核对原因
+  ├─ [原因未知] → 补证据 → 核对原因
+  └─ [原因已证实] → 写方案 → 作价值裁决
+      ├─ [暂缓或维持现状] → 记录理由与影响
+      └─ [采用] → 更新受影响的规格或设计 → 返工 → 复验
+```
+
+### 4.10 发布与复盘
+
+P10 签字后，有上线要求的交付先准备发布记录、验证步骤和恢复方案。项目负责人确认后，由有权限的人员发布。发布后执行预先约定的业务核查。核查失败时，按批准方案处置或恢复。保留发布结果。
+
+复盘时登记已验证的根因、裁决和结果。待办事项回到需求池。没有上线要求时，P10 后直接归档并复盘。
 
 ## 5. P1 需求分析
 
@@ -539,7 +551,7 @@ flowchart TD
 
 | 段 | 必填内容 |
 |---|---|
-| 目标 | 该功能解决什么问题 |
+| 目标 | 该功能解决什么问题。引用已确认的业务口径或原始证据 |
 | 角色 | 谁使用，什么权限 |
 | 场景 | 用户视角的典型路径 |
 | 范围 | 做什么 |
@@ -551,8 +563,8 @@ flowchart TD
 
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
-| M-5.3.1 | 七段齐全 | `grep -c '^## ' need.md` ≥ 7 | MUST |
-| M-5.3.2 | 非目标段非空 | `sed -n '/## 非目标/,/^## /p' need.md` 有内容 | MUST |
+| M-5.3.1 | 七段齐全 | 按第 5.2 节逐段核对 | MUST |
+| M-5.3.2 | 非目标段有可读内容 | 核对正文 | MUST |
 | M-5.3.3 | 疑点清单为空或已全部关闭 | 每项有「已定」标记与结论 | MUST |
 | M-5.3.4 | 新术语已入 `docs/01-product/term.md` | `grep <term> term.md` | MUST |
 
@@ -564,19 +576,16 @@ flowchart TD
 | M-5.4.2 | 禁止把未决问题带进 P2 | MUST |
 | M-5.4.3 | 禁止在此阶段写实现方案 | MUST |
 
-### 5.5 Hook 校验
+### 5.5 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 5.3 全部判定；写证据 | 阻断 |
-| SessionEnd | 疑点清单有未关闭项时，写 `board.log` 事件 `blocked` | 无 |
+规格负责人按第 5.3 节核对产物。运行 `check p1` 生成阶段证据。未关闭问题由责任人记录为阻塞。
 
 ### 5.6 闭环条件
 
 | 环节 | 条件 |
 |---|---|
-| P | PRD 与业务口径已到位 |
-| D | `need.md` 六段齐全 |
+| P | 已有业务要求或原始证据 |
+| D | `need.md` 七段齐全 |
 | C | 5.3 全部 MUST 判定通过；证据 `verdict=pass` |
 | A | 疑点全部关闭；spec-owner 交付 team-lead，流转 P2 |
 
@@ -590,7 +599,7 @@ flowchart TD
 
 ### 6.2 必须产出
 
-`docs/03-features/<feature>/spec.md`。责任角色：spec-owner。AC 编号所有权唯一属于 spec-owner。
+`docs/03-features/<feature>/spec.md`。责任角色：spec-owner。AC 的业务断言和编号以该文件为唯一来源。测试及其他文档引用相同 AC 编号。
 
 | 段 | 必填内容 |
 |---|---|
@@ -600,8 +609,8 @@ flowchart TD
 | 输入输出 | 字段、类型、约束 |
 | 异常边界 | 每个异常有处置 |
 | 验收标准 | `AC-001..AC-00n`，Gherkin 格式 |
-| 界面约束 | 有界面功能必填。见第 17 章 |
-| 埋点清单 | 每条 AC 标注是否需要埋点、事件名 |
+| 界面约束 | 有界面功能按第 17 章写内容。无界面时记录不适用原因 |
+| 埋点清单 | 每条 AC 标注是否需要埋点。适用时列事件名 |
 
 ### 6.3 AC 格式
 
@@ -615,7 +624,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
   并且 落库行数保持 1
 ```
 
-每条 AC 必须标注验证方式：`单测` / `e2e` / `人工`。
+每条 AC 必须说明验证方式。P6 至 P9 的可执行映射见第 10、12、13 章。人工操作可以补充验收证据。
 
 ### 6.4 AC 三问
 
@@ -631,12 +640,12 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
-| M-6.5.1 | AC 编号连续无跳跃 | `grep -oE 'AC-[0-9]+' spec.md \| sort -uV \| awk 'NR>1 && $0!=prev+1{print}'` 无输出 | MUST |
-| M-6.5.2 | 每条 AC 有 Gherkin 场景 | 每个 AC 号在 `场景:` 行出现一次 | MUST |
-| M-6.5.3 | 每条 AC 有验证方式 | 每个 AC 号后有 `单测`/`e2e`/`人工` | MUST |
-| M-6.5.4 | Then 段不含实现方式 | 人工审。禁止出现技术名词 | MUST |
-| M-6.5.5 | 有界面功能含界面约束段 | `grep -c '### 界面约束' spec.md` ≥ 1 | MUST |
-| M-6.5.6 | 每条 AC 标注埋点需求 | `grep -c 'AC-.*埋点' spec.md` 与 AC 数一致 | MUST |
+| M-6.5.1 | 同一功能内 AC 编号唯一，按新增顺序编号。已有编号保持稳定 | 对照场景与存量引用 | MUST |
+| M-6.5.2 | 每条 AC 有一条 Gherkin 场景或场景大纲 | 每个 AC 号在场景标题中出现一次 | MUST |
+| M-6.5.3 | 每条 AC 有验证方式 | 复核验证方式是否能检查 Then | MUST |
+| M-6.5.4 | Then 写可观察结果 | 核对业务结果及可观察的接口、界面或命令输出 | MUST |
+| M-6.5.5 | 界面约束段有内容或不适用说明 | 核对第 6.2 节 | MUST |
+| M-6.5.6 | 每条 AC 标注埋点适用性 | 按 AC 编号逐条核对 | MUST |
 
 ### 6.6 禁令
 
@@ -647,20 +656,16 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | M-6.6.3 | 禁止其他角色修改 AC 编号或新增 AC | MUST |
 | M-6.6.4 | 禁止 AC 缺少验证方式 | MUST |
 
-### 6.7 Hook 校验
+### 6.7 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 6.5 全部 MUST 判定；写证据 | 阻断 |
-| PreToolUse | 非 spec-owner 角色改 `spec.md` 的 AC 段时拒绝 | 阻断 |
-| UserPromptSubmit | 指令中引用的 AC 号在 `spec.md` 中存在 | 警告 |
+独立复核人按第 6.5 节核对验收标准。运行 `check p2` 生成阶段证据。
 
 ### 6.8 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | `need.md` 疑点已关闭 |
-| D | `spec.md` 八段齐全 |
+| D | `spec.md` 八段齐全。条件项有实际内容或不适用说明 |
 | C | 6.5 全部 MUST 通过；证据 `verdict=pass` |
 | A | domain-expert 复核口径；测试侧复核可测性；流转 P3 |
 
@@ -676,18 +681,18 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 `docs/03-features/<feature>/model.md`。责任角色：system-architect。
 
-四块缺一不过关。
+四块均保留。没有持久化、状态迁移或聚合事务时，在对应块写明范围和原因。仍须说明输入、输出、数据约束和关联 AC。无数据库的功能可注明数据只在内存中转换。
 
 | 块 | 必填内容 | 判定条件 |
 |---|---|---|
-| 流程 | 状态机图，Mermaid `stateDiagram-v2` | 每个状态有进入条件与退出条件 |
-| 数据库表 | 表名、字段、类型、可空、默认、约束、索引 | 每个 AC 用到的字段能定位到表与列 |
-| 领域模型 | 聚合根、实体、值对象、不变量 | 事务不跨聚合边界 |
-| 状态设计 | 状态枚举、迁移表、触发事件、非法迁移处置 | 非法迁移有明确拒绝行为 |
+| 流程 | 输入、处理、输出。存在状态迁移时附 Mermaid `stateDiagram-v2` | 全部结果可定位到 AC。每个适用状态有进入条件与退出条件 |
+| 数据库表 | 涉及持久化时列出表、字段、约束和索引 | 可定位 AC 使用的持久化字段 |
+| 领域模型 | 适用的数据形态和不变量 | 适用事务不跨聚合边界 |
+| 状态设计 | 有状态迁移时列状态枚举、迁移表、触发事件、非法迁移处置 | 非法迁移有明确拒绝行为 |
 
 ### 7.3 状态设计格式
 
-迁移表固定七列。
+有状态迁移时，迁移表使用以下七列。
 
 | 源状态 | 目标状态 | 触发事件 | 前置条件 | 后置效果 | 非法处置 | 关联 AC |
 |---|---|---|---|---|---|---|
@@ -698,12 +703,12 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
-| M-7.4.1 | 状态机图存在 | `grep -c 'stateDiagram-v2' model.md` ≥ 1 | MUST |
-| M-7.4.2 | 迁移表存在且列齐全 | `grep -c '^\| 源状态' model.md` ≥ 1 | MUST |
-| M-7.4.3 | 表定义存在 | `grep -c '^\| 表名' model.md` ≥ 1 | MUST |
-| M-7.4.4 | 每个 AC 能定位到表与列 | AC 号在 `model.md` 出现一次以上 | MUST |
-| M-7.4.5 | 非法迁移有处置 | 迁移表「非法处置」列非空 | MUST |
-| M-7.4.6 | 无跨聚合事务 | 人工审。聚合边界外无写操作 | MUST |
+| M-7.4.1 | 有状态迁移时，状态机图存在 | 逐状态核对 | MUST |
+| M-7.4.2 | 有状态迁移时，迁移表列齐全 | 按第 7.3 节核对 | MUST |
+| M-7.4.3 | 涉及数据库时，表定义存在 | 核对字段和约束 | MUST |
+| M-7.4.4 | 每个 AC 能定位到相关输入、结果和约束 | 按 AC 号核对 | MUST |
+| M-7.4.5 | 适用的非法迁移有处置 | 核对迁移表「非法处置」 | MUST |
+| M-7.4.6 | 适用事务不跨聚合边界 | 核对写操作与边界 | MUST |
 
 ### 7.5 禁令
 
@@ -714,11 +719,9 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | M-7.5.3 | 禁止事务跨聚合边界 | MUST |
 | M-7.5.4 | 禁止字段无类型或无可空约束 | MUST |
 
-### 7.6 Hook 校验
+### 7.6 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 7.4 全部 MUST 判定；写证据 | 阻断 |
+独立复核人按第 7.4 节核对数据模型。运行 `check p3` 生成阶段证据。
 
 ### 7.7 闭环条件
 
@@ -727,7 +730,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | P | `spec.md` 证据 `verdict=pass` |
 | D | `model.md` 四块齐全 |
 | C | 7.4 全部 MUST 通过 |
-| A | system-architect 自审通过；流转 P6 |
+| A | 独立复核确认适用检查项通过；流转 P4 |
 
 ---
 
@@ -742,13 +745,13 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | 产物 | 路径 | 责任角色 |
 |---|---|---|
 | 技术设计 | `docs/03-features/<feature>/design.md` | system-architect |
-| 接口契约 | `docs/03-features/<feature>/api.md` | system-architect |
-| UI 原型 | `docs/03-features/<feature>/ui-prototype.html` | frontend-dev |
+| HTTP 接口契约。涉及 HTTP 接口时必需 | `docs/03-features/<feature>/api.md` | system-architect |
+| UI 原型。有界面行为时必需 | `docs/03-features/<feature>/ui-prototype.html` | frontend-dev |
 | 任务清单 | `docs/03-features/<feature>/tasks.md` | system-architect |
 
 ### 8.3 design.md 六段
 
-设计文档固定六段。缺一段不过关。
+设计文档固定六段。适用内容缺失时退回。无 HTTP 接口或界面时，在影响范围中写明依据。无事务时，在事务与并发段写明不适用原因。保留 `design.md` 和 `tasks.md`。
 
 | 段 | 内容 |
 |---|---|
@@ -757,7 +760,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | 处理逻辑 | 主流程、分支、幂等与重复提交 |
 | 事务与并发 | 事务边界、锁、并发冲突处置 |
 | 权限与异常 | 每个异常的返回与日志 |
-| 验证方法 | 每条 AC 的验证方式：单测 / e2e / 人工 |
+| 验证方法 | 每条 AC 的测试入口和可观察断言。适用时补充人工验收 |
 
 公共结构变更必须同步模块设计或系统设计。
 
@@ -769,19 +772,19 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 ### 8.4 api.md 四段
 
-每条接口固定四段。缺一不过关。
+涉及 HTTP 接口时，每条接口固定四段。
 
 | 段 | 内容 |
 |---|---|
 | 请求方式 | HTTP 方法加路径。路径只写 context-path 之后 |
 | 请求参数 | 位置、类型、必填、默认、取值范围 |
 | 响应结果 | `data` 字段、类型、含义。派生字段注明不落库 |
-| 状态码 | 只写代码实际存在的值 |
+| 状态码 | 写明确认后的状态码及触发条件。已有接口以复核后的契约为准 |
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-8.4.1 | 每条接口四段齐全 | MUST |
-| M-8.4.2 | 状态码只写代码实际存在的值 | MUST |
+| M-8.4.2 | 各状态码与已确认的业务异常或成功条件关联。实现评审时核对实际返回 | MUST |
 | M-8.4.3 | 路径不含 context-path | MUST |
 
 ### 8.5 UI 原型要求
@@ -807,7 +810,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | 字段 | 类型 | 必填 | 含义 |
 |---|---|---|---|
 | `id` | string | 是 | `T-001` 递增 |
-| `ac` | string[] | 是 | 关联的 AC 编号 |
+| `ac` | string[] | 条件 | 优先级 `1`、`2` 关联直接覆盖的 AC 或下游相关 AC |
 | `deps` | string[] | 是 | 依赖的任务编号 |
 | `scope` | string | 是 | 修改范围（文件或模块） |
 | `done_when` | string | 是 | 完成条件，可判定 |
@@ -824,7 +827,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-8.6.1 | 每个任务关联至少一条 AC | MUST |
+| M-8.6.1 | 优先级 `1`、`2` 的任务关联至少一条 AC。无 AC 关联的增强项只能列为优先级 `3` | MUST |
 | M-8.6.2 | 每个任务有优先级 | MUST |
 | M-8.6.3 | 优先级 `1`、`2` 的任务全完成后功能才允许闭环 | MUST |
 | M-8.6.4 | 优先级 `3` 可延后，但必须登记并写明原因 | MUST |
@@ -835,10 +838,10 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
 | M-8.7.1 | `design.md` 六段齐全 | 六段标题齐全 | MUST |
-| M-8.7.2 | `api.md` 每条接口四段齐全 | 逐接口比对 | MUST |
+| M-8.7.2 | 涉及 HTTP 接口时，`api.md` 每条接口四段齐全 | 逐接口比对 | MUST |
 | M-8.7.3 | 有界面功能有原型 | `test -f ui-prototype.html` | MUST |
-| M-8.7.4 | 原型展示四态 | 四态各自有元素 | MUST |
-| M-8.7.5 | 每个任务有 AC 与优先级 | 逐任务比对 | MUST |
+| M-8.7.4 | 适用的界面原型展示各状态 | 按第 17 章核对状态或不适用原因 | MUST |
+| M-8.7.5 | 各任务有优先级，必需任务有关联 AC | 按第 8.6 节核对 | MUST |
 
 ### 8.8 禁令
 
@@ -849,19 +852,16 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | M-8.8.3 | 禁止任务写成「完成前端」这类不可判定表述 | MUST |
 | M-8.8.4 | 禁止设计评审未通过就开工写代码 | MUST |
 
-### 8.9 Hook 校验
+### 8.9 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| `tool.before` | 写实现代码前，`review-design.md` 必须存在且 `verdict=pass` | 阻断 |
-| `turn.stop` | 跑 8.7 全部 MUST；写证据 | 阻断 |
+独立复核人按第 8.7 节核对设计。运行 `check p4` 生成阶段证据。P5 通过后才能开始 P6。
 
 ### 8.10 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | P3 证据 pass |
-| D | 8.2 全部产物落盘 |
+| D | 第 8.2 节所列适用产物落盘 |
 | C | 8.7 全部 MUST 通过 |
 | A | 交 design-reviewer；流转 P5 设计评审 |
 
@@ -879,8 +879,8 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 | 段 | 必填内容 |
 |---|---|
-| 评审范围 | `model.md`、`design.md`、`api.md`、`tasks.md` 的版本与 commit |
-| 逐条结论 | 每个检查项一条结论：通过 / 需改 / 驳回 |
+| 评审范围 | `spec.md`、`model.md`、`design.md`、`tasks.md` 和适用接口、原型的路径与已核对版本。有 Git 提交时可附 SHA |
+| 逐条结论 | 每个检查项一条结论，注明通过、需改、驳回或不适用依据 |
 | 问题清单 | 编号、位置、严重度、处置、责任人 |
 | 结论 | 通过 / 需改 / 驳回。通过才允许开工 |
 
@@ -890,12 +890,12 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 |---|---|---|
 | M-9.3.1 | 每条 AC 在设计中有落点 | MUST |
 | M-9.3.2 | `design.md` 六段齐全 | MUST |
-| M-9.3.3 | `api.md` 每条接口四段齐全，状态码真实存在 | MUST |
-| M-9.3.4 | 状态机每个状态有进入与退出条件，非法迁移有处置 | MUST |
-| M-9.3.5 | 事务不跨聚合边界 | MUST |
+| M-9.3.3 | 适用的 `api.md` 每条接口四段齐全，状态码与确认的业务响应一致 | MUST |
+| M-9.3.4 | 适用的状态机有进入与退出条件，非法迁移有处置 | MUST |
+| M-9.3.5 | 适用的事务不跨聚合边界 | MUST |
 | M-9.3.6 | 每个异常有返回与日志 | MUST |
-| M-9.3.7 | 埋点位置已写明，事件名已在 `spec.md` 登记 | MUST |
-| M-9.3.8 | 每个任务关联 AC，有优先级与可判定完成条件 | MUST |
+| M-9.3.7 | 适用的埋点位置已写明，事件名已在 `spec.md` 登记 | MUST |
+| M-9.3.8 | 任务有优先级与可判定完成条件。关联 AC 的要求见第 8.6 节 | MUST |
 | M-9.3.9 | 设计不含未定义术语 | MUST |
 | M-9.3.10 | 设计与 `spec.md` 无冲突 | MUST |
 
@@ -917,20 +917,16 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | M-9.5.3 | 禁止设计者自审自己的设计 | MUST |
 | M-9.5.4 | 禁止把「需改」当「通过」放行 | MUST |
 
-### 9.6 Hook 校验
+### 9.6 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| `turn.stop` | `review-design.md` 四段齐全；结论字段存在；评审者与设计者比对 | 阻断 |
-| `tool.before` | 写实现代码前，`review-design.md` 必须存在且结论为「通过」 | 阻断 |
-| `session.end` | 未处理问题写 `board.log` 事件 `blocked` | 无 |
+design-reviewer 独立核对内容，记录评审依据和结论。通过后由登记的复核标识运行 `attest p5 --by <评审人>`，再运行 `check p5`。评审文档作为确认文件之后的阶段附件。
 
 ### 9.7 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | P4 证据 pass |
-| D | `review-design.md` 落盘 |
+| D | `review-design.md` 与版本确认文件落盘 |
 | C | 9.4 全部 MUST 通过 |
 | A | 结论为「通过」；问题已回写设计文档；流转 P6 TDD 开发 |
 
@@ -947,41 +943,41 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 | 产物 | 路径 | 责任角色 |
 |---|---|---|
 | 单元测试 | `tests/` 或项目约定路径 | unit-tester |
-| 单元场景 DSL | `docs/04-tests/unit/<feature>.feature` | unit-tester |
-| 后端实现 | 项目源码目录 | backend-dev |
-| 前端实现 | 项目源码目录 | frontend-dev |
-| 埋点代码 | 前端交互入口、后端聚合出口、异常分支、外部调用 | backend-dev / frontend-dev |
+| 单元场景投影。项目使用 Gherkin 生成器时生成 | `docs/04-tests/unit/<feature>.feature` | unit-tester |
+| 后端实现。范围涉及后端时产出 | 项目源码目录 | backend-dev |
+| 前端实现。范围涉及前端时产出 | 项目源码目录 | frontend-dev |
+| 埋点代码。规格要求埋点时产出 | 第 10.5 节列出的适用位置 | backend-dev / frontend-dev |
 
 ### 10.3 TDD 十条
 
 | # | 规则 | 等级 | 判定 |
 |---|---|---|---|
-| M-10.3.1 | 一个场景一个测试方法，方法名含 AC 号 | MUST | `grep -c 'AC-[0-9]+' tests/` 与 AC 数一致 |
-| M-10.3.2 | 三段注释存在，顺序固定（假如/当/那么） | MUST | 顺序 grep |
-| M-10.3.3 | 红阶段冻结脚本。转绿不许改测试文件 | MUST | `git diff` 命中测试路径即失败 |
-| M-10.3.4 | 断言不弱化 | MUST | 禁止 `assert True`、`pass`、无原因 `skip` |
-| M-10.3.5 | 场景数据加 `T-` 前缀，结束清理 | MUST | `grep 'T-'` 与清理钩子存在 |
-| M-10.3.6 | 异常不掩盖。捕获必须重抛或记录 | MUST | `grep 'except.*pass'` 无输出 |
-| M-10.3.7 | 未执行测试不写通过 | MUST | 证据 `verdict=not_run` |
-| M-10.3.8 | 未覆盖必须写原因 | MUST | 报告含 `reason` |
-| M-10.3.9 | 失败必须输出可追溯日志 | MUST | `log_path` 存在 |
-| M-10.3.10 | 埋点先有失败测试再实现 | MUST | 事件名在测试文件存在 |
+| M-10.3.1 | 每个 AC 有可追踪的单测，配置报告 ID 与实际用例一致 | MUST | 按 AC 号、用例声明、`acceptance.<AC>.case` 和报告复核 |
+| M-10.3.2 | 测试按前置、动作、断言组织 | MUST | 对照 Gherkin 三段与测试流程 |
+| M-10.3.3 | 红阶段冻结测试、规格和运行配置。转绿必须使用同一输入 | MUST | 校验脚本核对文件摘要和运行命令 |
+| M-10.3.4 | 断言必须检查规格的实际结果。禁止空断言或弱化断言 | MUST | 独立复核实际断言与 Then |
+| M-10.3.5 | 新增可持久化测试数据用 `T-` 前缀或项目约定的隔离标识，结束清理 | MUST | 核对隔离与清理结果 |
+| M-10.3.6 | 异常不掩盖。按规格透传、转换或记录 | MUST | 复核异常分支与测试 |
+| M-10.3.7 | 未执行测试不写通过 | MUST | 记录缺口。必做用例未执行时无通过证据 |
+| M-10.3.8 | 未覆盖必须写原因 | MUST | 记录缺口并补齐必需用例 |
+| M-10.3.9 | 失败可追溯到真实用例、运行结果与原因 | MUST | 核对受保护的日志或测试运行记录 |
+| M-10.3.10 | 适用埋点先有失败测试再实现 | MUST | 事件名和预期结果可追溯 |
 
 ### 10.4 测试 DSL
 
-测试不直接写框架代码。先写 DSL 场景，再翻译成测试代码。
+以 `spec.md` 中的 Gherkin 场景为准。项目可以直接从 AC 编写现有测试框架用例。项目使用生成器时，从同一规格生成 `.feature` 文件。生成器缺失时，使用可追踪的框架测试。
 
-DSL 语法用 Gherkin。语法见 `gherkin.md`。DSL 文件与 spec 的 AC 逐字对应。
+Gherkin 语法见 `gherkin.md`。生成文件中的场景与 `spec.md` 的原文对应。
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-10.4.1 | DSL 场景 = spec 的 AC。一对一同名同号 | MUST |
-| M-10.4.2 | 一个场景编译为一个测试方法。方法名含 AC 号 | MUST |
+| M-10.4.1 | 每个投影场景保留规格的 AC 号和场景名 | MUST |
+| M-10.4.2 | 测试声明或测试映射保留 AC 号。场景大纲可以映射到多个参数用例 | MUST |
 | M-10.4.3 | DSL 用业务词汇，不用 DOM 选择器、CSS、XPath | MUST |
 | M-10.4.4 | Then 段断言可观察结果。不写实现方式 | MUST |
-| M-10.4.5 | DSL 文件是事实源。测试代码由它生成或逐字对应。冲突时改 DSL | MUST |
+| M-10.4.5 | `spec.md` 的 AC 是事实源。DSL 和测试代码必须与 AC 对应 | MUST |
 
-DSL 文件位置：
+项目生成 DSL 时，使用以下位置：
 
 | 类型 | 路径 |
 |---|---|
@@ -1003,7 +999,7 @@ DSL 文件位置：
 
 ### 10.5 埋点位置四类
 
-| 类 | 位置 | 必埋 |
+| 类 | 适用位置 | 规格要求时执行 |
 |---|---|---|
 | 用户动作 | 前端交互入口 | 是 |
 | 领域事件 | 后端聚合方法出口 | 是 |
@@ -1016,13 +1012,13 @@ DSL 文件位置：
 
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
-| M-10.6.1 | 单测全绿 | `run-tests.sh --ac <AC>` 退出码 0 | MUST |
+| M-10.6.1 | 单测全绿 | 每条 AC 执行 `green <AC>` 并记录通过证据 | MUST |
 | M-10.6.2 | 无 skip 混入通过 | 报告解析 skip 计数为 0 | MUST |
-| M-10.6.3 | 测试文件未被改动 | `git diff --name-only` 不含测试路径 | MUST |
-| M-10.6.4 | `api.md` 四段齐全 | 每条接口四段 | MUST |
+| M-10.6.3 | 红绿使用同一测试输入 | 校验脚本核对测试和运行配置摘要 | MUST |
+| M-10.6.4 | 适用的 `api.md` 四段齐全 | 每条接口四段 | MUST |
 | M-10.6.5 | 有界面功能有原型 | `test -f ui-prototype.html` | MUST |
-| M-10.6.6 | 原型展示四态 | 四态各自有元素 | MUST |
-| M-10.6.7 | 埋点事件在测试中存在 | `grep <event> tests/` | MUST |
+| M-10.6.6 | 界面原型展示所有适用状态 | 核对各状态与不适用说明 | MUST |
+| M-10.6.7 | 适用埋点有测试 | 按实际测试断言核对 | MUST |
 
 ### 10.7 禁令
 
@@ -1031,26 +1027,27 @@ DSL 文件位置：
 | M-10.7.1 | 禁止先写实现再补测试 | MUST |
 | M-10.7.2 | 禁止改测试文件使测试转绿 | MUST |
 | M-10.7.3 | 禁止用 mock 掩盖未实现 | MUST |
-| M-10.7.4 | 禁止提交含 skip 的测试且不写原因 | MUST |
+| M-10.7.4 | 禁止把任何跳过用例作为必做测试的通过证据 | MUST |
 | M-10.7.5 | 禁止埋点携带个人数据明文 | MUST |
 
-### 10.8 Hook 校验
+### 10.8 TDD 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| PreToolUse | 写实现代码前，对应 AC 的红测试必须存在 | 阻断 |
-| PostToolUse | 改动路径在允许范围；语法检查 | 阻断 |
-| Stop | 跑 8.6 全部 MUST；写证据 | 阻断 |
-| PreCompact | 把当前证据落盘 | 警告 |
+1. 运行 `verify p5`。确认设计评审通过且证据有效。
+2. 为当前 AC 写匹配的测试。运行 `red <AC>`。用例必须触发预期断言失败。
+3. 实现该 AC。保留规格、测试文件和执行命令。
+4. 运行 `green <AC>`。指定用例和报告内的其余用例必须通过。
+5. 全部 AC 转绿后，运行 `check p6`。
+
+红只接受指定 AC 在 Then 的预期断言失败。依赖缺失、导入失败、语法错误、无报告、未执行、跳过和超时均不能作为红证据。按第 15.4 节配置测试报告。转绿或重构后都要核对当前实现的绿证据。修正测试时，先提供证据并复核，再在有该缺陷的版本重新记录红证据。Hook 的覆盖范围见第 15 章。
 
 ### 10.9 闭环条件
 
 | 环节 | 条件 |
 |---|---|
-| P | `model.md` 与 `design.md` 证据 pass |
-| D | 8.2 全部产物落盘 |
+| P | P5 设计评审证据有效且通过 |
+| D | 第 10.2 节适用产物落盘 |
 | C | 单测绿，无 skip，测试文件未改 |
-| A | system-architect 收工确认；流转 P7 |
+| A | 总管核对阶段证据；交 code-reviewer 进入 P7 |
 
 ---
 
@@ -1066,7 +1063,7 @@ DSL 文件位置：
 
 | 段 | 必填内容 |
 |---|---|
-| 评审范围 | 提交 sha 范围、文件清单 |
+| 评审范围 | 已复核的文件清单和版本。有 Git 提交时可附 SHA 范围 |
 | 逐条结论 | 每个检查项一条结论：通过 / 不通过 / 需改 |
 | 问题清单 | 编号、位置、严重度、处置 |
 | 复核者声明 | 复核者与实现者不同人 |
@@ -1076,11 +1073,11 @@ DSL 文件位置：
 | # | 检查项 | 等级 |
 |---|---|---|
 | M-11.3.1 | 每条 AC 有对应测试 | MUST |
-| M-11.3.2 | 埋点覆盖 `spec.md` 列出全部事件，且每个事件在代码中有且仅一处发出 | MUST |
+| M-11.3.2 | 每个适用事件的实际触发符合 `spec.md`，同一业务事件不重复发出 | MUST |
 | M-11.3.3 | 无吞掉异常 | MUST |
 | M-11.3.4 | 无未定义术语 | MUST |
 | M-11.3.5 | 无越出任务的改动 | SHOULD |
-| M-11.3.6 | 实现与 `design.md`、`api.md` 一致。不一致时以文档为准 | MUST |
+| M-11.3.6 | 实现与 `design.md` 和适用的 `api.md` 一致。发现冲突时按第 4.7 节返工 | MUST |
 | M-11.3.7 | 任务状态与 `tasks.md` 一致。优先级 `1`、`2` 全部 done | MUST |
 
 ### 11.4 判定方式
@@ -1089,7 +1086,7 @@ DSL 文件位置：
 |---|---|---|
 | M-11.4.1 | `review-code.md` 存在且四段齐全 | MUST |
 | M-11.4.2 | 每个检查项有结论 | MUST |
-| M-11.4.3 | 高优问题全部关闭或转 P3/P6 | MUST |
+| M-11.4.3 | 高优问题全部关闭。仍有问题时回根因阶段，暂停 P7 放行 | MUST |
 | M-11.4.4 | 复核者 ≠ 实现者 | MUST |
 
 ### 11.5 禁令
@@ -1098,22 +1095,19 @@ DSL 文件位置：
 |---|---|---|
 | M-11.5.1 | 禁止实现者复核自己的产出 | MUST |
 | M-11.5.2 | 禁止评审无结论 | MUST |
-| M-11.5.3 | 禁止把高优问题带进 P5 | MUST |
+| M-11.5.3 | 禁止带着未关闭的高优问题进入 P8 | MUST |
 
-### 11.6 Hook 校验
+### 11.6 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | `review-code.md` 四段齐全；复核者与实现者比对；code-reviewer 已独立复跑测试 | 阻断 |
-| Git pre-commit | 提交范围与 `review-code.md` 的 sha 范围一致 | 警告 |
+code-reviewer 独立复查设计、实现和测试。通过后由登记的复核标识运行 `attest p7 --by <评审人>`，再运行 `check p7`。评审文档作为确认文件之后的阶段附件。
 
 ### 11.7 闭环条件
 | 环节 | 条件 |
 |---|---|
 | P | P6 证据 pass |
-| D | `review-code.md` 落盘 |
+| D | `review-code.md` 与版本确认文件落盘 |
 | C | 高优问题清零 |
-| A | 高优问题根因已登记 `index.jsonl`；流转 P5 |
+| A | 已有高优问题的根因按第 20 章登记；流转 P8 |
 
 ---
 
@@ -1130,12 +1124,12 @@ DSL 文件位置：
 | e2e 场景文档 | `docs/04-tests/e2e/<feature>.md` | e2e-dev |
 | e2e 场景 DSL | `docs/04-tests/e2e/<feature>.feature` | e2e-dev |
 | e2e 脚本 | `docs/04-tests/e2e/<feature>.py` | e2e-dev |
-| 单测报告 | `.harness/delivery/<feature>/test/unit/report.xml` | unit-tester |
-| 覆盖率 | `.harness/delivery/<feature>/test/unit/coverage.txt` | unit-tester |
-| e2e 报告 | `.harness/delivery/<feature>/test/e2e/report.json` + `.md` | e2e-tester |
-| 截图 | `.harness/screenshots/` | e2e-tester |
-| 日志 | `.harness/logs/e2e.log` | e2e-tester |
-| 汇总 | `.harness/delivery/<feature>/test/summary.md` | e2e-tester |
+| 单测报告 | `.xcode/delivery/<feature>/test/unit/report.xml` | unit-tester |
+| 覆盖率 | `.xcode/delivery/<feature>/test/unit/coverage.txt` | unit-tester |
+| e2e 报告 | `.xcode/delivery/<feature>/test/e2e/report.json` + `.md` | e2e-tester |
+| 截图 | `.xcode/screenshots/` | e2e-tester |
+| 日志 | `.xcode/logs/e2e.log` | e2e-tester |
+| 汇总 | `.xcode/delivery/<feature>/test/summary.md` | e2e-tester |
 
 ### 12.3 e2e 文档四块
 
@@ -1181,19 +1175,16 @@ DSL 文件位置：
 | M-12.6.3 | 禁止口令写进文档或报告 | MUST |
 | M-12.6.4 | 禁止未覆盖项不写原因 | MUST |
 
-### 12.7 Hook 校验
+### 12.7 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 11.4 全部 MUST；写证据含 `log_path`、`screenshot_path` | 阻断 |
-| PreToolUse | 写测试文件前，对应 AC 在 `spec.md` 存在 | 阻断 |
+测试人检查场景覆盖、实际报告和数据清理。运行 `check p8` 执行集成测试命令并生成阶段证据。
 
 ### 12.8 闭环条件
 | 环节 | 条件 |
 |---|---|
-| P | P5 证据 pass |
-| D | 11.2 全部产物落盘 |
-| C | 11.4 全部 MUST 通过 |
+| P | P7 证据有效且通过 |
+| D | 第 12.2 节适用产物落盘 |
+| C | 第 12.4 节必做检查通过 |
 | A | 失败场景根因已登记 `index.jsonl`；流转 P9 |
 
 ---
@@ -1208,15 +1199,15 @@ DSL 文件位置：
 
 | 产物 | 路径 | 责任角色 |
 |---|---|---|
-| ego 会话记录 | `.harness/delivery/<feature>/acceptance/ego-session.json` | acceptance-tester |
-| ego 日志 | `.harness/logs/ego.log` | acceptance-tester |
-| 四态截图 | `.harness/screenshots/{loading,empty,failed,forbidden}.png` | acceptance-tester |
-| 验收过程截图 | `.harness/screenshots/accept-*.png` | acceptance-tester |
+| ego 会话记录 | `.xcode/delivery/<feature>/acceptance/ego-session.json` | acceptance-tester |
+| ego 日志 | `.xcode/logs/ego.log` | acceptance-tester |
+| 四态截图 | `.xcode/screenshots/{loading,empty,failed,forbidden}.png` | acceptance-tester |
+| 验收过程截图 | `.xcode/screenshots/accept-*.png` | acceptance-tester |
 | 接口测试脚本 | `docs/04-tests/api/<feature>.py` | e2e-dev |
 | 接口场景 DSL | `docs/04-tests/api/<feature>.feature` | e2e-dev |
-| 接口测试报告 | `.harness/delivery/<feature>/test/api/report.json` + `.md` | acceptance-tester |
-| 验收清单 | `.harness/delivery/<feature>/acceptance/checklist.md` | acceptance-tester |
-| 埋点导出 | `.harness/delivery/<feature>/telemetry/events.jsonl` | acceptance-tester |
+| 接口测试报告 | `.xcode/delivery/<feature>/test/api/report.json` + `.md` | acceptance-tester |
+| 验收清单 | `.xcode/delivery/<feature>/acceptance/checklist.md` | acceptance-tester |
+| 埋点导出 | `.xcode/delivery/<feature>/telemetry/events.jsonl` | acceptance-tester |
 
 ### 13.3 ego 使用规则
 
@@ -1279,20 +1270,16 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | M-13.6.3 | 禁止接口测试断言弱于 `api.md` | MUST |
 | M-13.6.4 | 禁止 ego 会话记录手写 | MUST |
 
-### 13.7 Hook 校验
+### 13.7 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 12.5 全部 MUST；写证据含 `screenshot_path` | 阻断 |
-| PreToolUse | 接口测试引用的字段在 `api.md` 存在 | 阻断 |
-| PostToolUse | 截图写入 `.harness/screenshots/`，路径在允许范围 | 阻断 |
+验收人检查真实操作、接口结果和验收产物。运行 `check p9` 执行配置的验收测试并生成阶段证据。
 
 ### 13.8 闭环条件
 | 环节 | 条件 |
 |---|---|
 | P | P8 证据 pass |
-| D | 12.2 全部产物落盘 |
-| C | 12.5 全部 MUST 通过 |
+| D | 第 13.2 节适用产物落盘 |
+| C | 第 13.5 节必做检查通过 |
 | A | 验收不通过项已登记 `index.jsonl`；生成交付包，流转 P10 |
 
 ---
@@ -1307,7 +1294,7 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 
 | 产物 | 路径 | 责任 |
 |---|---|---|
-| 交付包 | `.harness/delivery/<feature>/` | 脚本生成 |
+| 交付包 | `.xcode/delivery/<feature>/` | 脚本生成 |
 | `manifest.json` | 交付包根 | 脚本生成 |
 | 人工验收清单 | `acceptance/checklist.md` | acceptance-tester 起草，人确认 |
 | 人工反馈 | `acceptance/feedback.md` | 人填写 |
@@ -1316,7 +1303,7 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 ### 14.3 交付包结构
 
 ```text
-.harness/delivery/<feature>/
+.xcode/delivery/<feature>/
 ├── manifest.json              交付清单（唯一入口）
 ├── code/
 │   ├── commits.txt            提交范围（sha 列表）
@@ -1380,200 +1367,82 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | M-14.6.3 | 禁止交付包内路径指向包外 | MUST |
 | M-14.6.4 | 禁止把 `not_run` 计入交付完成 | MUST |
 
-### 14.7 Hook 校验
+### 14.7 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| Stop | 跑 13.5 全部 MUST | 阻断 |
-| Git pre-commit | 交付包在版本控制内时，`manifest` 与文件一致 | 阻断 |
-| SessionEnd | 未闭环项写 `board.log` | 无 |
+负责人核对交付清单和交付包。通过后由负责人运行 `attest p10 --by <项目负责人>`。总管 核对签字并运行 `check p10`。
 
 ### 14.8 闭环条件
 | 环节 | 条件 |
 |---|---|
 | P | P9 证据 pass |
 | D | 交付包与 `manifest.json` 落盘 |
-| C | 13.5 全部 MUST 通过 |
+| C | 第 14.5 节必做检查通过 |
 | A | 人工反馈问题已登记 `index.jsonl`；人签字；功能关闭 |
 
 ---
 
-## 15. 生命周期 Hook 绑定
+## 15. 生命周期 Hook 与校验入口
 
-### 15.1 Hook 的实质
+### 15.1 放行规则
 
-一条 hook 不是写进 `AGENTS.md` 的文字约束。它是工具配置文件里登记的一条可执行命令，绑定一个生命周期事件。
+阶段流转使用同一校验入口。Hook 可以在工具事件发生时调用入口。没有 Hook 时，阶段流转仍须运行校验。每次校验必须对应明确的功能、阶段和文件版本。
 
-运行方式：
+### 15.2 已实现的注册方式
 
-| 步 | 内容 |
-|---|---|
-| 1 | 工具在事件发生时调用该命令 |
-| 2 | 命令从 stdin 收到 JSON。含事件名、工具名、工具参数、会话信息 |
-| 3 | 命令做校验，把判定写入证据 |
-| 4 | 命令用退出码返回结果。工具按退出码放行或阻断 |
-
-退出码契约：
-
-| 退出码 | 含义 | 工具行为 |
+| 事件 | 入口 | 作用 |
 |---|---|---|
-| 0 | 通过 | 放行 |
-| 2 | 阻断 | 拒绝本次动作。stderr 回传给 Agent |
-| 1 及其他非 0 | 失败 | 本规范要求同样阻断。不许当作警告 |
+| Codex `SessionStart` | `.codex/hooks.json` | 提示项目校验入口 |
+| Codex `PreToolUse` | `.codex/hooks.json` | 已识别的 `apply_patch` 实现写入须有前置评审和红证据 |
+| Codex `PostToolUse` | `.codex/hooks.json` | 在 `apply_patch` 后提示复查改动范围和执行绿测试 |
+| Codex `Stop` | `.codex/hooks.json` | 只读核验并提示最新有效阶段 |
+| Claude Code `SessionStart` | `.claude/settings.json` | 提示项目校验入口 |
+| Claude Code `PreToolUse` | `.claude/settings.json` | 配置中的实现文件经 `Write` 或 `Edit` 修改前须有前置评审和红证据 |
+| Claude Code `PostToolUse` | `.claude/settings.json` | 在 `Write` 或 `Edit` 后提示复查改动范围和执行绿测试 |
+| Claude Code `Stop` | `.claude/settings.json` | 只读核验并提示最新有效阶段 |
+| Cursor `sessionStart`、`preToolUse`、`postToolUse`、`stop` | `.cursor/hooks.json` | 同上。写入工具为 `Write`、`Edit`、`Delete` |
+| Gemini CLI `SessionStart`、`BeforeTool`、`AfterTool` | `.gemini/settings.json` | 同上。写入工具为 `write_file`、`replace`。无 Stop 事件 |
+| GitHub Copilot `sessionStart`、`preToolUse`、`postToolUse`、`sessionEnd` | `.github/hooks/xcode.json` | 同上。写入工具为 `create`、`edit`、`str_replace_editor`、`apply_patch` |
+| OpenCode 插件回调 | `.opencode/plugins/xcode/` | 同上。插件加载 `.xcode/opencode-plugin.mjs` |
+| Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/xcode.json` | 同上。写入工具为 `apply_patch` |
+| Git `pre-commit` | `.xcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
 
-### 15.2 各工具的注册机制
+Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)
 
-项目级配置，不写用户全局目录。
+### 15.3 直接运行
 
-| 工具 | 注册文件 | 格式 | 项目层生效条件 |
-|---|---|---|---|
-| Claude Code | `.claude/settings.json` | JSON。三层嵌套：事件 → matcher 组 → handler | 直接生效 |
-| Cursor | `.cursor/hooks.json`（用户级或项目级） | JSON。子进程经 stdio 双向传 JSON | 直接生效 |
-| Codex | `.codex/hooks.json` 或 `.codex/config.toml` 的 `[hooks]` | JSON 或 TOML | 需 trust 项目 `.codex/`。未授权时仅用户级与系统级 hook 生效 |
-| Grok | `.grok/hooks/*.json` | JSON。格式与 Claude Code 同 | 需 trust：`/hooks-trust` 或 `--trust`。记录在 `~/.grok/trusted_folders.toml`。同一信任覆盖项目 MCP 与 LSP |
-| Opencode | `.opencode/plugins/*.ts` | TypeScript 插件。V1 返回字符串键 hook；V2 用 `setup(ctx)` 加 `ctx.tool.hook(...)` | 直接生效 |
+总管 组织阶段流转。承担阶段任务的 Agent 在项目根目录运行校验。入口为 `node .xcode/gate.mjs check <阶段>`。用 `status` 查看最新有效阶段和下一阶段角色。用 `verify <阶段>` 只读检查既有证据。P6 的红绿命令见第 10.8 节。
 
-四条由该表推出的规则：
+Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核对证据后继续推进已授权的阶段。业务裁决、高风险授权和正式交付签字交给有权限的人。
 
-| # | 规则 | 等级 | 依据 |
-|---|---|---|---|
-| M-15.2.1 | Grok 与 Cursor 都读 `.claude/settings.json`。Grok 还读 `.cursor/hooks.json`，含 Cursor 的 camelCase 事件名。不许为三个工具各维护一份校验逻辑 | MUST | Grok 与 Cursor 的第三方兼容 |
-| M-15.2.2 | Codex 与 Grok 的项目层配置需 trust。Codex 未授权时只跑用户级与系统级 hook；Grok 未授权时项目 hook 不加载。init 必须提示：Codex 把 `.codex/` 提交到仓库；Grok 执行 `/hooks-trust` 或加 `--trust` | MUST | Codex 与 Grok 的信任机制 |
-| M-15.2.3 | Opencode 只支持 TypeScript 插件，且 V1 与 V2 插件接口不兼容。必须选定一个版本。插件内必须调用 `.harness/hooks/` 下同一批脚本 | MUST | Opencode 插件机制 |
-| M-15.2.4 | Opencode 的 `tool.execute.before` 不能改写工具参数。仅能阻断或观察。禁止依赖参数改写 | MUST | Opencode 已知缺陷 |
+### 15.4 证据与报告
 
-来源：
+- 校验脚本以文件摘要核对任务、产物和测试输入。输入变化后，原证据失效。
+- 项目测试脚本使用环境变量 `HARNESS_REPORT` 提供的路径写报告。报告为 JSON，含 `cases` 数组。每个用例含 `id` 与 `outcome`。状态为 `pass`、`fail`、`error` 或 `skip`。
+- P8 和 P9 在任务配置中声明每条 AC 对应的测试 ID。校验脚本检查报告中每个已登记用例及其实际结果。
+- 评审人与签字人核对文件和业务结果后，本人用 `attest` 生成结论。P5、P7、P10 的首项产物配置为对应的结论 JSON。结论绑定前置阶段证据。前置证据变化时须重新复核和签发。项目团队确认签发人的实际身份。
+- 阶段证据只由校验脚本生成。不要把人工编辑的内容当作运行记录。证据中不得含明文机密或个人数据。
 
-| 工具 | 来源 |
-|---|---|
-| Codex | `developers.openai.com/codex/hooks` |
-| Cursor | `cursor.com/docs/hooks`；`cursor.com/docs/reference/third-party-hooks` |
-| Grok | `docs.x.ai/build/features/hooks` |
-| Opencode | `opencode.ai/docs/plugins/` |
+### 15.5 失败处置
 
-### 15.3 中立事件名
+校验脚本、测试报告或阶段证据缺失时，停止流转并报告缺失项。超时或执行错误时，保留失败信息并停在当前阶段。Hook 未加载时，用直接命令检查同一条件。
 
-各工具事件名不同。本规范定义一套中立事件名，作为脚本名与证据字段。映射表由 init 生成。
+### 15.6 执行边界
 
-| 中立事件 | 触发时机 | 校验动作 | 阻断力 |
-|---|---|---|---|
-| `session.start` | Agent 新会话 | 读 `CONTRACT.md`；校验 `.harness/` 完整；检索知识库；输出工具清单 | 阻断 |
-| `prompt.submit` | 用户发指令 | 指令指向的阶段与 AC 编号必须存在 | 警告 |
-| `tool.before` | 工具执行前 | 阶段前置条件必须满足。P6 写实现前红测试必须存在 | 阻断 |
-| `tool.after` | 工具执行后 | 语法检查；改动路径在允许范围 | 阻断 |
-| `turn.stop` | Agent 声明完成 | 跑当前阶段校验，写证据 | 阻断 |
-| `context.precompact` | 上下文压缩前 | 把当前证据落盘 | 警告 |
-| `session.end` | 会话结束 | 汇总未闭环项，写 `board.log` | 无 |
-| `git.precommit` | `git commit` | 重跑已登记证据的校验；缺证据即拒绝 | 阻断 |
-
-工具事件到中立事件的映射：
-
-| 中立事件 | Claude Code / Codex / Grok | Cursor | Opencode |
-|---|---|---|---|
-| `session.start` | `SessionStart` | 无 | `chat.message` 首次 |
-| `prompt.submit` | `UserPromptSubmit` | 无 | `chat.message` |
-| `tool.before` | `PreToolUse` | `beforeShellExecution` / `beforeReadFile` / `beforeMCPExecution` | `tool.execute.before` |
-| `tool.after` | `PostToolUse` | `afterFileEdit` | `tool.execute.after` |
-| `turn.stop` | `Stop` | `stop` | 无 |
-| `context.precompact` | `PreCompact` | 无 | 无 |
-| `session.end` | `SessionEnd` | 无 | 无 |
-| `git.precommit` | 不经工具。由 git 直接调用 | 同左 | 同左 |
-
-### 15.4 交付物形态
-
-| 产物 | 路径 | 说明 |
-|---|---|---|
-| 校验脚本 | `.harness/hooks/<中立事件>.sh` | 单一逻辑源 |
-| 校验脚本 Windows 版 | `.harness/hooks/<中立事件>.bat` | 功能对等 |
-| Claude Code 注册 | `.claude/settings.json` | 由 init 生成，handler 指向脚本 |
-| Cursor 注册 | `.cursor/hooks.json` | 由 init 生成 |
-| Codex 注册 | `.codex/config.toml` | 由 init 生成 |
-| Grok 注册 | `.grok/hooks/harness.json` | 由 init 生成 |
-| Opencode 插件 | `.opencode/plugins/harness.ts` | 由 init 生成。内部调用 `.sh` 或 `.bat` |
-| Git hook | `.git/hooks/pre-commit` | 由 init 生成 |
-
-### 15.5 降级规则
-
-| 情形 | 处置 | 等级 |
-|---|---|---|
-| 工具无 hook 能力 | 该工具只受 `git.precommit` 与主 orchestrator 约束。写入 `toolcheck.json` | MUST |
-| 项目层需 trust 且未授权 | 记录 `hook_loaded=false`。Agent 声明完成时由主 orchestrator 复跑校验 | MUST |
-| 脚本执行超时 | 视为阻断。不许当作通过 | MUST |
-| 脚本不存在 | 视为阻断。`toolcheck.json` 标 `hook_script_missing` | MUST |
-
-### 15.6 三条铁律
-
-| # | 规则 | 等级 |
-|---|---|---|
-| M-15.6.1 | 声明不等于证据。Hook 只读证据记录 | MUST |
-| M-15.6.2 | 证据不可手写。证据路径由脚本独占 | MUST |
-| M-15.6.3 | 无证据即退回。`verdict` 缺失或为 `not_run` 时阶段判未完成 | MUST |
-
-### 15.7 证据记录格式
-
-路径：`.harness/evidence/<stage>/<feature>/<ac>.json`。
-
-| 字段 | 类型 | 必填 | 含义 |
-|---|---|---|---|
-| `stage` | string | 是 | `init` / `team` / `p1`..`p9` |
-| `feature` | string | 是 | 功能编号 |
-| `ac` | string | 否 | AC 编号 |
-| `artifact` | string | 是 | 产出物相对路径 |
-| `command` | string | 是 | 执行的校验命令 |
-| `exit_code` | int | 是 | 命令退出码 |
-| `log_path` | string | 是 | 日志路径，必须存在 |
-| `screenshot_path` | string | 否 | 截图路径。P8、P9 必填 |
-| `verdict` | enum | 是 | `pass` / `fail` / `not_run` / `na` |
-| `reason` | string | 否 | `verdict=na` 时必填 |
-| `time` | string | 是 | ISO 8601 UTC |
-| `trace_id` | string | 否 | 埋点链路标识 |
-
-约束：
-
-| # | 规则 | 等级 |
-|---|---|---|
-| M-15.7.1 | `verdict` 只允许四个值 | MUST |
-| M-15.7.2 | `exit_code != 0` 时 `verdict` 必须为 `fail` | MUST |
-| M-15.7.3 | `verdict=na` 时 `reason` 必填 | MUST |
-| M-15.7.4 | 同一 `<stage>/<feature>/<ac>` 只保留最新一条 | MUST |
+工具前置检查只覆盖第 15.2 节列出的写入工具事件。通用 Shell、其他编辑工具和手工操作仍须遵守阶段校验。Git 本地 Hook 可以被跳过。项目需要强制合入控制时，受保护的合入流程应执行同一校验策略。同一身份能修改源码和校验器时，文件摘要用于检测正常变更。独立复核仍需确认真实性。
 
 ---
 
 ## 16. 语言规则
 
-### 16.1 清单
+### 16.1 项目规则
 
-`init.sh` 检测后按清单生成规则。
+项目负责人确认使用的语言、框架和运行环境。校验工具可执行项目已选的测试入口。项目按现有语言和框架约定组织代码与测试。
 
-| 语言 | 检测条件 | 测试命令 | 规则模板 |
-|---|---|---|---|
-| Python | `src/**/*.py` 或 `tests/**/*.py` | `pytest -k "<AC>"` | `templates/lang/python.md` |
-| Java | `src/**/*.java` 或 `pom.xml` / `build.gradle` | `mvn test -Dtest=*<AC>*` | `templates/lang/java.md` |
-| JS | `src/**/*.js` 或 `package.json`，无框架特征 | `npm test -- --testNamePattern="<AC>"` | `templates/lang/js.md` |
-| TS | `src/**/*.ts` 或 `tsconfig.json` | `npx vitest run -t "<AC>"` | `templates/lang/ts.md` |
-| React | `src/**/*.tsx` 或 `src/**/*.jsx` | `npx vitest run -t "<AC>"` | `templates/lang/react.md` |
-| Vue | `src/**/*.vue` | `npx vitest run -t "<AC>"` | `templates/lang/vue.md` |
+### 16.2 测试命令配置
 
-### 16.2 未识别处置
-
-| 情形 | 处置 | 等级 |
-|---|---|---|
-| 无匹配 | 阻断 P6。要求在 `.harness/config.toml` 写 `test_command` | MUST |
-| 多语言共存 | 生成多条规则。测试命令按功能目录判定 | MUST |
-| 配置与检测冲突 | 配置优先。冲突写入 `toolcheck.json` | SHOULD |
-
-配置格式：
-
-```toml
-[languages]
-detected = ["python", "ts"]
-
-[test]
-command = "pytest -k '{ac}'"
-working_dir = "."
-```
-
-无默认值。缺失时失败。
+- 在 `.xcode/task.json` 中按 AC 配置测试命令。P8 和 P9 另配该阶段的测试命令、输入和用例。
+- 运行命令使用参数数组。测试入口按第 15.4 节生成报告。
+- 项目使用多种语言时，按当前 AC 和阶段选用命令。缺少命令或运行工具时，暂停对应阶段。
 
 ---
 
@@ -1652,11 +1521,11 @@ working_dir = "."
 
 | 层次 | 问题 | 数据源 |
 |---|---|---|
-| 状态可见 | 谁在忙什么，功能卡在哪 | `board.md` |
-| 变更可溯 | 为什么状态变化 | `board.log` + git |
-| 证据可达 | AC 是否有证据 | `.harness/evidence/` |
+| 状态可见 | 谁在忙什么，功能卡在哪 | `.xcode/board.md` |
+| 变更可溯 | 为什么状态变化 | `.xcode/board.log`。使用 Git 时也可核对提交记录 |
+| 证据可达 | AC 是否有证据 | `.xcode/evidence/` |
 
-### 19.2 board.log 格式
+### 19.2 看板日志格式
 
 七段，`|` 分隔：时间、事件、功能、阶段、角色、会话、说明。
 
@@ -1670,8 +1539,8 @@ working_dir = "."
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-19.3.1 | 每次派工与收工写 `board.log` | MUST |
-| M-19.3.2 | `board.md` 由 `board.log` 重算生成，不手写 | SHOULD |
+| M-19.3.1 | 每次派工与收工写 `.xcode/board.log` | MUST |
+| M-19.3.2 | 有生成工具时，由 `.xcode/board.log` 生成 `.xcode/board.md`。工具缺失时，总管 按日志维护看板 | SHOULD |
 | M-19.3.3 | 阻塞项必须带原因与上报对象 | MUST |
 
 ---
@@ -1687,7 +1556,7 @@ working_dir = "."
 ### 20.2 存储位置
 
 ```text
-.harness/kb/
+.xcode/kb/
 ├── index.jsonl                索引。一行一条
 ├── entries/
 │   └── <id>.md                条目正文
@@ -1724,7 +1593,7 @@ working_dir = "."
 | 做法 | 以后怎么做 |
 | 验证方式 | 怎么确认做法有效 |
 | 反例 | 什么情况下不适用 |
-| 来源证据 | 指向 `.harness/evidence/` 的记录路径，或评审文件路径 |
+| 来源证据 | 指向 `.xcode/evidence/` 的记录路径，或评审文件路径 |
 | 适用范围 | 本功能 / 本项目 / 通用 |
 | 标签 | 便于检索。至少一个 |
 
@@ -1795,13 +1664,9 @@ working_dir = "."
 | M-20.10.4 | 禁止把聊天记录原文粘贴为条目 | MUST |
 | M-20.10.5 | 禁止条目携带个人数据或密钥明文 | MUST |
 
-### 20.11 Hook 校验
+### 20.11 校验
 
-| 事件 | 校验动作 | 阻断力 |
-|---|---|---|
-| `session.start` | 检索命中条目，注入上下文摘要 | 阻断 |
-| `turn.stop` | 本阶段有失败项时，检查 `index.jsonl` 是否新增条目 | 阻断 |
-| `git.precommit` | 新增条目 schema 合规；`source` 路径存在 | 阻断 |
+开工前检索相关条目。复盘时核对条目来源、根因和裁决。把已验证的来源登记到索引。
 
 ### 20.12 闭环条件
 
@@ -1810,7 +1675,7 @@ working_dir = "."
 | P | 已检索同类条目，命中项已注入 |
 | D | 新经验写入 `entries/`，登记 `index.jsonl` |
 | C | 条目 schema 合规；来源证据存在 |
-| A | WIKI 已重新生成；下一轮 `session.start` 能检索到 |
+| A | 知识索引已更新，供下一轮开工时检索 |
 
 ---
 
@@ -1818,15 +1683,15 @@ working_dir = "."
 
 | # | 违规 | 检出 | 处置 |
 |---|---|---|---|
-| V1 | Agent 跳过校验声明完成 | Stop 无证据 | 阻断收工，退回该阶段 |
-| V2 | Agent 手写证据 JSON | 证据路径不在白名单 | 证据作废，退回 |
-| V3 | 红→绿过程改测试文件 | `git diff` 命中测试路径 | 阻断，退回 P6 |
+| V1 | Agent 跳过校验声明完成 | 阶段证据缺失 | 暂停流转，退回该阶段 |
+| V2 | Agent 手写证据 JSON | 独立复核时复跑校验 | 证据作废，退回 |
+| V3 | 红→绿过程改测试文件 | 测试文件摘要与红证据不符 | 阻断，退回 P6 |
 | V4 | `verdict=pass` 但 `exit_code!=0` | schema 校验 | 阻断 |
 | V5 | 截图缺失 | `manifest` 路径检查 | 阻断 P9 |
 | V6 | 埋点事件未发出 | `events.jsonl` 比对 | 阻断 |
-| V7 | 语言未识别 | `toolcheck.json` | 阻断 P6 |
-| V8 | ego 不可用 | `toolcheck.json` | P9 降级，标 `na` |
-| V9 | Agent 规则目录不可写 | init `test -w` | 跳过该 Agent，报告 |
+| V7 | 项目缺少测试命令或工具 | 运行测试校验 | 暂停对应阶段 |
+| V8 | ego 不可用 | 验收人确认工具可用性 | 按第 13.3 节处置 |
+| V9 | 项目安装路径冲突或不可写 | 安装命令 | 停止安装并报告路径 |
 | V10 | 证据 JSON 损坏 | JSON 解析失败 | 视为无证据 |
 | V11 | 实现者自审 | `review_matrix` 自指 | 阻断 |
 | V12 | AC 编号被非 spec-owner 改动 | `spec.md` AC 段 diff | 阻断 |
@@ -1846,7 +1711,7 @@ working_dir = "."
 | D2 | 看板实时推送不按期次安排，登记为待办任务 | 本体系不用分期，只用任务与优先级 |
 | D3 | 接口测试断言来源为 `api.md` | 双事实源会导致不一致 |
 | D7 | 阶段编号保持 `P1..P10` | `P` = Phase，与 `INIT`、`TEAM` 并列 |
-| D8 | 角色名同步改：`roles/*.md` 内容与文件名、`board.md`、`README.md` | 统一语言。双名会让 Hook 与看板对不上 |
+| D8 | 角色名同步改：`roles/*.md` 内容与文件名、本仓库示例 `templates/board.md`、`README.md` | 统一语言。双名会让 Hook 与看板对不上 |
 | D9 | 知识库 `entries/` 提交 git。私有信息脱敏后引用内网链接 | 复用要跨会话可见。git 是可追溯的唯一载体 |
 | D10 | 写 DSL 生成器。先用一条用例手写验证语法 | 抽象只在第二次真实用例后。手写逐字对应会在第二个用例漂移 |
 | D11 | `spec.md` 内嵌场景为源，`.feature` 由脚本抽取生成 | `gherkin.md` 已定「源头在 spec，测试只做翻译」。仓库既有约定优先 |
@@ -1861,15 +1726,15 @@ working_dir = "."
 | W-002 | `SPEC-protocol.md` 拆为理念层 | 1 | — | 无流程步骤、无路径清单 | done |
 | W-003 | 角色名同步改名 | 1 | — | 全仓无旧名残留 | done |
 | W-004 | 调研 ego 命令集与截图能力 | 1 | — | 结论写回第 13.3 节 | done |
-| W-005 | 调研 Codex hooks 与 Grok trust 机制 | 1 | — | 结论写回第 15.2 节 | done |
-| W-006 | 补关口编号与 `P1..P10` 的映射 | 1 | — | `roles/*.md` 的关口号对上阶段 | todo |
+| W-005 | 调研 Codex hooks 与 Grok trust 机制 | 1 | — | Codex 绑定和验证方法见第 15.2 节 | done |
+| W-006 | 对齐角色与 `P1..P10` | 1 | — | 角色和看板引用统一阶段编号 | done |
 | W-007 | 写 `.feature` 抽取脚本 | 2 | D11 | 从 `spec.md` 生成 `.feature` | todo |
-| W-008 | 写 `init.sh` / `init.bat` | 2 | W-004、W-005 | 在空项目跑通 | todo |
-| W-009 | 写 `init.md` 初始化任务清单 | 2 | W-008 | — | todo |
-| W-010 | 写 hook 模板（sh / bat + 5 工具注册） | 2 | W-005 | 5 工具均能阻断 | todo |
+| W-008 | 提供项目级 Shell 和 PowerShell 安装入口 | 2 | W-004、W-005 | 通过预检并安装到 Git 项目或普通目录 | 见 F-001 验证 |
+| W-009 | 编写初始化说明 | 2 | W-008 | README 包含接入和验证命令 | 见 F-001 验证 |
+| W-010 | 接入 Codex 和 Git Hook | 2 | W-005 | 与直接校验使用同一入口 | 见 F-001 验证 |
 | W-011 | 写语言规则模板 6 种 | 2 | — | python / java / js / ts / react / vue | todo |
 | W-012 | 写 DSL 生成器（`.feature` → 测试代码） | 3 | W-007 | 一条用例生成可跑测试 | todo |
-| W-013 | 看板实时推送 | 3 | — | 由 `board.log` 生成 `board.md` | todo |
+| W-013 | 看板实时推送 | 3 | — | 由 `.xcode/board.log` 生成 `.xcode/board.md` | todo |
 | W-014 | `roles/*.md` 补齐知识库职责 | 2 | — | knowledge-manager 条目职责入角色文件 | todo |
 
 ---
@@ -1882,6 +1747,6 @@ working_dir = "."
 | `gherkin.md` | 本规范第 6 章引用其 AC 格式；第 10.4 节引用其测试 DSL 语法。不重复表述 |
 | `roles/*.md` | 本规范第 3 章引用其角色定义与复核关系。角色名与缩写见 3.2 |
 | `dev-team.md` | 本规范第 3 章的展开。组队、派工、复核隔离、收工流程 |
-| `board.md` | 本规范第 19 章定义其数据源 |
-| `.harness/kb/` | 本规范第 20 章定义其结构与复用规则 |
+| `templates/board.md` | 本仓库的示例看板。项目看板路径为 `.xcode/board.md`。数据源见第 19 章 |
+| `.xcode/kb/` | 本规范第 20 章定义其结构与复用规则 |
 | `README.md` | 本规范定稿后同步进度 |
