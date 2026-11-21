@@ -125,11 +125,13 @@ sequenceDiagram
     UC-->>CLI: 含六个 docs 文件项
     loop 每个文件项
         CLI->>FS: 读取当前内容
-        alt 内容与安装包一致
+        alt 文件不存在
+            CLI->>R: 跳过，不记入报告
+        else 内容与安装包一致
             CLI->>FS: 删除文件
             FS-->>CLI: deleted
-        else 内容已改动或文件不存在
-            CLI->>R: skipped，原因 changed / absent
+        else 文件已改动
+            CLI->>R: skipped，原因 changed
         end
     end
     CLI-->>Maintainer: 输出报告与退出码
@@ -137,12 +139,12 @@ sequenceDiagram
 
 1. `projectFiles()` 在文件清单末尾追加六项：一个说明文件与五个 `.gitkeep`。
 2. 模板读取复用 `projectDoc()` 机制；`.gitkeep` 内容为空 Buffer。
-3. 预检 `--check` 只报告 `planned`，不写文件。
+3. 预检 `--check` 只报告 `planned` 与 `conflicts`，不写文件；`conflicts` 为空时退出码 0，非空时退出码 1。沿用安装器现有行为，规格输入输出段不再另列检查报告。
 4. 安装 `--agent` 无冲突时写入；已有文件按 `inspectFile()` 现有规则判定 reused 或 conflict。
 5. 卸载 `--uninstall` 时，`uninstallCandidates()` 包含六项；只删除内容一致者，用户改动保留。
 6. `task.example.json` 两处副本统一替换 P1–P9 路径。
 
-幂等：重复安装内容一致时报告 reused，不写入、不报错。重复卸载无匹配文件时报告「未删除任何文件」。
+幂等：重复安装内容一致时报告 reused，不写入、不报错。重复卸载无匹配文件时，终端输出「未删除任何文件」，报告的三个数组为空。文件不存在时不记入 `skipped`，原因值只有 `changed`。
 
 ## 事务与并发
 
