@@ -1,2 +1,9 @@
 .DS_Store
 *.swp
+
+__pycache__/
+
+node_modules/
+
+# gate.mjs 运行时证据，不入库
+.xcode/evidence/
