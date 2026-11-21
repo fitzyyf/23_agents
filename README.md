@@ -15,12 +15,12 @@ Agent 用专业判断发现并纠正错误前提、逻辑缺口和目标冲突�
 | `harness/` | 校验与安装工具：`src/` 为 TypeScript 源码，`dist/` 为构建结果，另有 Hook 注册源和入口文件模板 |
 | `orchestrator/` | 辅助脚本：`main.sh` 查看阶段，`terminal.sh` 判定 rex 或 tmux |
 | `tests/` | 安装、Hook 与阶段校验测试 |
-| `docs/03-features/` | 本仓库自身的功能规格、设计、任务和任务卡 |
+| `.fxcode/features/` | 本仓库自身的功能规格、设计、任务和任务卡 |
 | `install.sh`、`install.ps1` | 安装入口 |
 | `skills/xcode-spec/` | Agent 技能包。含接入步骤，安装后由 Agent 按需加载 |
-| `.xcode/`、`.claude/`、`CLAUDE.md` | 本仓库自用的安装产物，由安装器生成 |
+| `.fxcode/`、`.claude/`、`CLAUDE.md` | 本仓库自用的安装产物，由安装器生成 |
 
-安装器把 `spec/`、`roles/`、`templates/` 中的文件平铺复制到目标项目的 `.xcode/`。
+安装器把 `spec/`、`roles/`、`templates/` 中的文件平铺复制到目标项目的 `.fxcode/`。
 
 ## 1. 接入项目
 
@@ -39,13 +39,13 @@ sh /path/to/23_agents/install.sh . --agent codex
 
 `.` 表示当前目录。`--check` 或 `-Check` 只读取项目。预检在终端列出语言、框架、数据库类型、Coding Agent、计划写入的文件和冲突。识别依据来自项目清单和已知配置。无法识别时查看提示。数据库检查只记录类型和依据，安装过程不连接数据库或读取凭据。
 
-有冲突时先按报告处理。安装器保留已有文件，重复安装时复用内容一致的文件。版本保存在 `.xcode/install.json`。升级遇到内容差异时，请按冲突路径合并。所有写入都在目标项目内。全局建议是让 Node.js 和可选的 Git 在成员的命令行及 CI 环境中可用。成员自行维护 AI 工具的信任与权限。
+有冲突时先按报告处理。安装器保留已有文件，重复安装时复用内容一致的文件。版本保存在 `.fxcode/install.json`。升级遇到内容差异时，请按冲突路径合并。所有写入都在目标项目内。全局建议是让 Node.js 和可选的 Git 在成员的命令行及 CI 环境中可用。成员自行维护 AI 工具的信任与权限。
 
-安装器把规范、角色、模板和校验工具直接写入 `.xcode/`。阶段证据也保存在该目录下。宿主规定的 Hook 注册文件留在宿主路径，由它调用 `.xcode/` 中的入口。项目源码和业务规格沿用项目既有目录。 [目录规范](spec/SPEC-STANDARD.md#23-项目目录规范)
+安装器把规范、角色、模板和校验工具直接写入 `.fxcode/`。阶段证据也保存在该目录下。宿主规定的 Hook 注册文件留在宿主路径，由它调用 `.fxcode/` 中的入口。项目源码和业务规格沿用项目既有目录。 [目录规范](spec/SPEC-STANDARD.md#23-项目目录规范)
 
-识别出 Java、Python 或 JavaScript/TypeScript 时，安装器将对应的测试接入模板放入 `.xcode/templates/test-config/`。Agent 用模板接入项目已有的测试入口。
+识别出 Java、Python 或 JavaScript/TypeScript 时，安装器将对应的测试接入模板放入 `.fxcode/templates/test-config/`。Agent 用模板接入项目已有的测试入口。
 
-安装报告包含自检结果。需要复查时，在目标项目运行 `node .xcode/gate.mjs selfcheck`。
+安装报告包含自检结果。需要复查时，在目标项目运行 `node .fxcode/gate.mjs selfcheck`。
 
 ### 安装技能包（推荐）
 
@@ -55,7 +55,7 @@ sh /path/to/23_agents/install.sh . --agent codex
 
 Agent 取得仓库，把 `skills/xcode-spec/` 放进自己的技能目录。常见位置：Claude Code 为 `~/.claude/skills/`，其他宿主多为 `~/.agents/skills/`（经验判断，以宿主文档为准）。
 
-之后在任一项目里说"用 xcode Spec 接入当前项目"，Agent 加载 [SKILL.md](skills/xcode-spec/SKILL.md)，检查环境、预检、等你确认后安装，并如实报告 Hook 是否已触发。已有的 `AGENTS.md` 等文件不会被修改，Agent 会先问你再加一行。项目接入后，同一技能指引 Agent 读 `.xcode/START.md` 开工。
+之后在任一项目里说"用 xcode Spec 接入当前项目"，Agent 加载 [SKILL.md](skills/xcode-spec/SKILL.md)，检查环境、预检、等你确认后安装，并如实报告 Hook 是否已触发。已有的 `AGENTS.md` 等文件不会被修改，Agent 会先问你再加一行。项目接入后，同一技能指引 Agent 读 `.fxcode/START.md` 开工。
 
 ## 2. 成员如何开始
 
@@ -63,46 +63,46 @@ Agent 取得仓库，把 `skills/xcode-spec/` 放进自己的技能目录。常�
 
 > 帮我修一下重复提交的问题。附件是两个复现样本。
 
-Agent 从 `.xcode/START.md` 进入。总管 判断意图后，按现有 SPEC 选择处理入口。执行 Agent 跑测试和校验。独立复核 Agent 确认 P5 和 P7。业务裁决、高风险授权和 P10 交付签字由有权限的人负责。 [意图判定](spec/SPEC-STANDARD.md#17-意图判定)
+Agent 从 `.fxcode/START.md` 进入。总管 判断意图后，按现有 SPEC 选择处理入口。执行 Agent 跑测试和校验。独立复核 Agent 确认 P5 和 P7。业务裁决、高风险授权和 P10 交付签字由有权限的人负责。 [意图判定](spec/SPEC-STANDARD.md#17-意图判定)
 
 需要开发时，总管 在目标项目准备任务配置。首次可以复制示例。已有任务配置时，按当前任务修改。
 
 ```sh
-cp .xcode/task.example.json .xcode/task.json
+cp .fxcode/task.example.json .fxcode/task.json
 ```
 
-在 `.xcode/task.json` 中填写以下内容。路径相对项目根目录。
+在 `.fxcode/task.json` 中填写以下内容。路径相对项目根目录。
 
 - `feature` 是功能编号。`roles.implementer` 和 `roles.reviewer` 是不同人员或会话的标识。复核人须独立于被评审的设计和实现。
 - `artifacts` 列出各阶段的产物。P5、P7、P10 的首项是由 `attest` 生成的结论 JSON。后续项列出需绑定的评审记录、交付清单等文件。复核人或负责人核对内容后亲自运行该命令。
 - `acceptance` 按 AC 编号登记测试。每项列出 `tests`、`source`、`command` 和 `case`。把会改变测试行为的辅助文件列入 `tests`。把会改变当前 AC 行为的实现文件列入 `source`。多条 AC 共用实现文件时，先取得各自的红证据。
 - `checks.p8` 和 `checks.p9` 分别登记集成测试和功能验收命令。每项列出 `command`、`inputs` 和 `cases`。`cases` 用 AC 作键。每个值是该 AC 的测试 ID 数组。两个阶段都必须覆盖本任务的全部 AC。
 
-项目包包含开发规范、设计原则、协作规则、Gherkin 约定、角色和模板。用 `.xcode/issue.md` 记录问题。 [完整规范](spec/SPEC-STANDARD.md)
+项目包包含开发规范、设计原则、协作规则、Gherkin 约定、角色和模板。用 `.fxcode/issue.md` 记录问题。 [完整规范](spec/SPEC-STANDARD.md)
 
 ## 3. Agent 如何走完一轮
 
 以下命令是 Agent 的执行约定。总管 组织需求、规格、数据设计和技术设计。各阶段的执行 Agent 产出文件后运行对应校验。总管 核对证据后继续。
 
 ```sh
-node .xcode/gate.mjs check p1
-node .xcode/gate.mjs check p2
-node .xcode/gate.mjs check p3
-node .xcode/gate.mjs check p4
+node .fxcode/gate.mjs check p1
+node .fxcode/gate.mjs check p2
+node .fxcode/gate.mjs check p3
+node .fxcode/gate.mjs check p4
 # 独立复核 Agent 确认设计评审通过后运行。
-node .xcode/gate.mjs attest p5 --by '<评审人>'
-node .xcode/gate.mjs check p5
+node .fxcode/gate.mjs attest p5 --by '<评审人>'
+node .fxcode/gate.mjs check p5
 ```
 
 独立复核 Agent 确认设计评审后，开发 Agent 对每条 AC 执行一次红绿循环。
 
 ```sh
 # 写好场景测试后，在修改实现前执行。
-node .xcode/gate.mjs red AC-001
+node .fxcode/gate.mjs red AC-001
 # 实现 AC-001 后执行。
-node .xcode/gate.mjs green AC-001
+node .fxcode/gate.mjs green AC-001
 # 所有 AC 通过后执行。
-node .xcode/gate.mjs check p6
+node .fxcode/gate.mjs check p6
 ```
 
 红必须是指定用例的断言失败。用例报错、跳过或未执行时，校验拒绝记录红证据。红与绿之间保留测试和运行条件。证据失效时，根据缺口返工。修正测试断言前必须先给出证据并复核。
@@ -111,25 +111,25 @@ node .xcode/gate.mjs check p6
 
 ```sh
 # 独立复核 Agent 确认代码评审通过后运行。
-node .xcode/gate.mjs attest p7 --by '<评审人>'
-node .xcode/gate.mjs check p7
-node .xcode/gate.mjs check p8
-node .xcode/gate.mjs check p9
+node .fxcode/gate.mjs attest p7 --by '<评审人>'
+node .fxcode/gate.mjs check p7
+node .fxcode/gate.mjs check p8
+node .fxcode/gate.mjs check p9
 # 负责人核对交付物并完成实际验收后亲自运行。
-node .xcode/gate.mjs attest p10 --by '<项目负责人>'
+node .fxcode/gate.mjs attest p10 --by '<项目负责人>'
 # 总管 核对签字并完成阶段校验。
-node .xcode/gate.mjs check p10
+node .fxcode/gate.mjs check p10
 ```
 
 `attest` 把结论绑定到前置阶段证据和本阶段所列的附件。前置证据或附件发生变化时，由实际复核人或负责人重新核对并签发。工具核对配置和证据版本。项目团队确认命令执行人的实际身份。
 
-在目标项目运行 `node .xcode/gate.mjs status`。也可以在本仓库运行 `orchestrator/main.sh /path/to/project`。这两个入口列出有效阶段和下一阶段的相关角色。只查特定阶段时，运行 `node .xcode/gate.mjs verify p5`。
+在目标项目运行 `node .fxcode/gate.mjs status`。也可以在本仓库运行 `orchestrator/main.sh /path/to/project`。这两个入口列出有效阶段和下一阶段的相关角色。只查特定阶段时，运行 `node .fxcode/gate.mjs verify p5`。
 
 用 [问题模板](templates/issue.md) 记录单个缺口。按问题原因回到受影响阶段，复跑下游校验。
 
 ## 4. 接入测试脚本
 
-`command` 是参数数组。用 Node.js 原生测试时，配置 `["node", "--test", "--test-reporter=./.xcode/test-reporter.mjs", "test_example.mjs"]`。用测试名称作为 `case`，例如 `AC-001`。一次运行中的测试名称应唯一。
+`command` 是参数数组。用 Node.js 原生测试时，配置 `["node", "--test", "--test-reporter=./.fxcode/test-reporter.mjs", "test_example.mjs"]`。用测试名称作为 `case`，例如 `AC-001`。一次运行中的测试名称应唯一。
 
 接入其他测试框架时，测试脚本从 `HARNESS_REPORT` 取得报告路径，并在该路径写入 JSON。每条记录包含用例名 `id` 和实际结果 `outcome`。合法结果为 `pass`、`fail`、`error` 和 `skip`。
 
@@ -142,10 +142,10 @@ node .xcode/gate.mjs check p10
 ## 5. 启用 Hook 并确认权限
 
 - **Coding Agent。** 用 `--agent <宿主>` 安装项目级 Hook。可选宿主和注册文件：`codex`（`.codex/hooks.json`）、`claude-code`（`.claude/settings.json`）、`cursor`（`.cursor/hooks.json`）、`gemini`（`.gemini/settings.json`）、`copilot`（`.github/hooks/xcode.json`）、`opencode`（`.opencode/plugins/xcode/`）、`grok`（`.grok/hooks/xcode.json`）。PowerShell 用 `-Agent`。用 `none` 跳过 Agent Hook。报告提示配置和授权状态。授权后，用测试任务验证事件实际触发。
-- **Git。** Git 项目可选择 `--git-hook` 或 `-GitHook`。找不到项目内的 Git Hook 路径时，安装器提示并继续基础安装。项目维护人可以把 `.xcode/pre-commit` 接入已有流程。从项目根执行 `node .xcode/gate.mjs git` 可以检查暂存内容。
+- **Git。** Git 项目可选择 `--git-hook` 或 `-GitHook`。找不到项目内的 Git Hook 路径时，安装器提示并继续基础安装。项目维护人可以把 `.fxcode/pre-commit` 接入已有流程。从项目根执行 `node .fxcode/gate.mjs git` 可以检查暂存内容。
 - **直接校验。** 其他智能体宿主或 Hook 未加载时，Agent 直接运行上面的阶段命令。覆盖范围和失败方式见 [Hook 规范](spec/SPEC-STANDARD.md#15-生命周期-hook-与校验入口)。
 
-维护人可以从本仓库选择安装 Git Hook。安装器只向目标项目内的 Hook 路径写文件。发现已有不同内容时，维护人应合并现有 Hook 和 `.xcode/pre-commit`，再验证触发。
+维护人可以从本仓库选择安装 Git Hook。安装器只向目标项目内的 Hook 路径写文件。发现已有不同内容时，维护人应合并现有 Hook 和 `.fxcode/pre-commit`，再验证触发。
 
 ```sh
 sh /path/to/23_agents/install.sh . --agent codex --git-hook
@@ -165,11 +165,11 @@ sh /path/to/23_agents/install.sh . --agent codex --git-hook
 
 | 层 | 文件 | 职责 |
 |---|---|---|
-| 宿主注册 | `.claude/settings.json` 等（见第 5 节） | 在宿主事件发生时调用 `.xcode/gate.mjs hook <事件> --host <宿主>` |
-| 协议适配 | `.xcode/hook-protocol.mjs` | 把各宿主的载荷转成统一的文件路径，把结论转成该宿主的拒绝或提示格式 |
-| 阶段校验 | `.xcode/gate.mjs` + `.xcode/task.json` | 按任务配置里登记的文件，判断是否放行 |
+| 宿主注册 | `.claude/settings.json` 等（见第 5 节） | 在宿主事件发生时调用 `.fxcode/gate.mjs hook <事件> --host <宿主>` |
+| 协议适配 | `.fxcode/hook-protocol.mjs` | 把各宿主的载荷转成统一的文件路径，把结论转成该宿主的拒绝或提示格式 |
+| 阶段校验 | `.fxcode/gate.mjs` + `.fxcode/task.json` | 按任务配置里登记的文件，判断是否放行 |
 
-Hook 本身不记录阶段。阶段由 `.xcode/task.json` 登记的实现文件、测试文件和各阶段产物决定。没有 `task.json` 时，`before` 和 `after` 事件放行。
+Hook 本身不记录阶段。阶段由 `.fxcode/task.json` 登记的实现文件、测试文件和各阶段产物决定。没有 `task.json` 时，`before` 和 `after` 事件放行。
 
 ### 6.2 事件时序（泳道图）
 
@@ -182,7 +182,7 @@ sequenceDiagram
     participant A as 宿主 Agent
     participant H as 宿主 Hook
     participant G as gate.mjs
-    participant F as 项目文件<br/>(.xcode/)
+    participant F as 项目文件<br/>(.fxcode/)
 
     rect rgb(240,245,255)
     Note over U,F: 会话开始（start）
@@ -190,7 +190,7 @@ sequenceDiagram
     A->>H: SessionStart
     H->>G: hook start --host X
     G->>F: 写 evidence/hooks/X/start.json（宿主、事件、时间）
-    G-->>A: 提示：从 .xcode/START.md 开始
+    G-->>A: 提示：从 .fxcode/START.md 开始
     end
 
     rect rgb(255,245,240)
@@ -294,25 +294,27 @@ sequenceDiagram
 |---|---|---|
 | 预检，不写文件 | `sh install.sh . --agent <宿主> --check` | 维护人 |
 | 安装 | `sh install.sh . --agent <宿主>`，可加 `--git-hook` | 维护人 |
+| 卸载预检 | `sh install.sh . --uninstall --check` | 维护人 |
+| 卸载 | `sh install.sh . --uninstall` | 维护人 |
 | 开启任务中心上报 | 安装时加 `--center <url> [--center-project <id>]` | 维护人 |
 | 跳过 Agent Hook | `--agent none` | 维护人 |
-| 自检 | `node .xcode/gate.mjs selfcheck` | 任何人 |
-| 看当前阶段和下一步 | `node .xcode/gate.mjs status` | 任何人 |
-| 登记并校验阶段 | `node .xcode/gate.mjs check p1`…`p10` | 执行 Agent |
-| 只读核对阶段证据 | `node .xcode/gate.mjs verify p<N>` | 任何人 |
-| 复核结论签发 | `node .xcode/gate.mjs attest p5\|p7\|p10 --by '<姓名>'` | 复核人、项目负责人本人 |
-| 记红 | `node .xcode/gate.mjs red AC-001` | 开发 Agent |
-| 记绿 | `node .xcode/gate.mjs green AC-001` | 开发 Agent |
-| 看 Hook 是否触发过 | `node .xcode/gate.mjs hooks` | 任何人 |
-| 检查暂存内容 | `node .xcode/gate.mjs git` | 任何人 |
+| 自检 | `node .fxcode/gate.mjs selfcheck` | 任何人 |
+| 看当前阶段和下一步 | `node .fxcode/gate.mjs status` | 任何人 |
+| 登记并校验阶段 | `node .fxcode/gate.mjs check p1`…`p10` | 执行 Agent |
+| 只读核对阶段证据 | `node .fxcode/gate.mjs verify p<N>` | 任何人 |
+| 复核结论签发 | `node .fxcode/gate.mjs attest p5\|p7\|p10 --by '<姓名>'` | 复核人、项目负责人本人 |
+| 记红 | `node .fxcode/gate.mjs red AC-001` | 开发 Agent |
+| 记绿 | `node .fxcode/gate.mjs green AC-001` | 开发 Agent |
+| 看 Hook 是否触发过 | `node .fxcode/gate.mjs hooks` | 任何人 |
+| 检查暂存内容 | `node .fxcode/gate.mjs git` | 任何人 |
 
 ### 7.2 首次使用流程
 
 1. 预检：`install.sh . --agent <宿主> --check`，读冲突和提示。
 2. 安装：去掉 `--check` 再运行。报告里"配置"、"授权"、"触发验证"分开显示。
 3. 授权：在宿主里允许项目 Hook。各宿主的授权方式以宿主文档为准。
-4. 准备任务：复制 `.xcode/task.example.json` 为 `.xcode/task.json`，改功能号、AC、实现和测试文件、阶段产物、测试命令。
-5. 验证触发：让 Agent 做一次编辑，运行 `node .xcode/gate.mjs hooks`，看到对应宿主的 `before` 时间即触发成功。
+4. 准备任务：复制 `.fxcode/task.example.json` 为 `.fxcode/task.json`，改功能号、AC、实现和测试文件、阶段产物、测试命令。
+5. 验证触发：让 Agent 做一次编辑，运行 `node .fxcode/gate.mjs hooks`，看到对应宿主的 `before` 时间即触发成功。
 6. 按第 3 节推进 P1 至 P10。
 
 ### 7.3 常见问题
@@ -322,11 +324,11 @@ sequenceDiagram
 | `hooks` 输出为空 | Hook 未授权、未加载，或宿主未重启 | 核对授权，重开会话后再试 |
 | 编辑被拒：缺少红证据 | 该 AC 实现文件还没有有效红证据 | 先写测试，运行 `red AC-xxx` |
 | 编辑被拒：实现与测试必须分开修改 | 一次编辑同时改了两类文件 | 分两次编辑 |
-| 编辑被拒：证据由校验脚本写入 | 直接改了 `.xcode/evidence/` | 撤销，改用命令 |
+| 编辑被拒：证据由校验脚本写入 | 直接改了 `.fxcode/evidence/` | 撤销，改用命令 |
 | `check` 报输入已变化 | 测试运行期间文件被改 | 停止修改后重跑 |
 | 旧评审结论失效 | 规格或设计变更 | 重新 `attest` 并 `check` |
 | 安装报冲突 | 目标已有不同内容的同名文件 | 手工合并，原文件不会被覆盖 |
-| `校验未通过：缺少文件：.xcode/task.json` | 还没有任务配置 | 见 7.2 第 4 步 |
+| `校验未通过：缺少文件：.fxcode/task.json` | 还没有任务配置 | 见 7.2 第 4 步 |
 
 ### 7.4 角色与权限
 
@@ -349,7 +351,19 @@ sequenceDiagram
 | 3 | 询问用户 | 宿主有提问工具且用户在线。总管给出卡路径，用户转交并回复 |
 | 4 | 子代理 | 以上都不满足。每张卡一个子代理，卡文件是唯一上下文 |
 
-四种通道的任务卡、回报格式和复核隔离相同。回报写在 `.xcode/cards/<卡名>-report.md`，末行为 `done:` 或 `blocked:`。
+四种通道的任务卡、回报格式和复核隔离相同。回报写在 `.fxcode/cards/<卡名>-report.md`，末行为 `done:` 或 `blocked:`。
+
+### 7.6 卸载
+
+按 term.md「卸载」定义：安装器只删除本安装器创建且内容未变的文件，并输出 JSON 清单。用户数据、已有改动与项目原有文件保留。
+
+| 目的 | 命令 |
+|---|---|
+| 预览将删除什么（不删除） | `sh install.sh . --uninstall --check` |
+| 卸载 | `sh install.sh . --uninstall` |
+| 卸载（Windows） | `powershell -File install.ps1 -Uninstall`，预览加 `-Check` |
+
+卸载报告的 `files` 含三个清单：`deleted`（已删除）、`skipped`（保留并写明原因 `changed`／`user-data`／`project-original`）、`retained`（`.fxcode/` 下其余保留文件）。安装器创建的空目录一并移除；非空目录与项目根目录保留。`.fxcode/evidence/`、`.fxcode/center.json`、`.fxcode/task.json` 不删除。
 
 ## 维护验证
 

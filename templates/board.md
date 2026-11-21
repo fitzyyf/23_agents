@@ -1,7 +1,7 @@
 # SDPP 智能体团队看板
 
 > 总管每次派工或收工后更新本表。各角色回报时附状态变化。
-> 阶段状态以目标项目的 `node .xcode/gate.mjs status` 和实际证据为准。
+> 阶段状态以目标项目的 `node .fxcode/gate.mjs status` 和实际证据为准。
 
 ## 更新约定
 
@@ -13,8 +13,8 @@
 
 | 功能 | 阶段 | 主责 | 状态 | 产出或证据 | 更新时间 |
 |---|---|---|---|---|---|
-| F-001-harness | P6 TDD 开发 | team-lead | 完成 ✅ | docs/03-features/F-001-harness/cards/implementation-report.md | 2026-11-21 |
-| F-002-hook-coverage | P6 TDD 开发 | team-lead | 完成 ✅ | docs/03-features/F-002-hook-coverage/cards/implementation-report.md | 2026-11-21 |
+| F-001-harness | P6 TDD 开发 | team-lead | 完成 ✅ | .fxcode/features/F-001-harness/cards/implementation-report.md | 2026-11-21 |
+| F-002-hook-coverage | P6 TDD 开发 | team-lead | 完成 ✅ | .fxcode/features/F-002-hook-coverage/cards/implementation-report.md | 2026-11-21 |
 
 ## 角色状态看板
 

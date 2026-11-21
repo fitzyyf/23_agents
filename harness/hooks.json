@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.xcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook start"
+            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook start"
           }
         ]
       }
@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.xcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook before"
+            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook before"
           }
         ]
       }
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.xcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook after"
+            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook after"
           }
         ]
       }
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.xcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook stop"
+            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook stop"
           }
         ]
       }

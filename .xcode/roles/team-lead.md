@@ -22,7 +22,7 @@
 
 - 交付目标 / 口径裁决 ← 项目责任人（人）
 - 角色身份文件（`roles/*.md`，文件即枚举） ← 机制本体
-- 有效阶段和下一阶段角色 ← `node .xcode/gate.mjs status`
+- 有效阶段和下一阶段角色 ← `node .fxcode/gate.mjs status`
 - 角色与可用会话 ← 项目团队
 - 各角色回报 ← 全体角色
 
@@ -102,4 +102,4 @@
 
 > 收尾时填写：
 > - 决定: ...（写入 功能目录的 `decisions.md`）
-> - 教训: ...（写入 `.xcode/kb/entries/`）
+> - 教训: ...（写入 `.fxcode/kb/entries/`）

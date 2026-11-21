@@ -9,7 +9,7 @@ description: xcode Spec 开发技能包。用户要求安装、接入、启用 x
 
 ## 一、已接入的项目
 
-项目里有 `.xcode/START.md` 时，已经接入。开工前读 `.xcode/START.md`，规则全文在 `.xcode/CONTRACT.md`。运行 `node .xcode/gate.mjs status` 查看阶段。不要重复安装。
+项目里有 `.fxcode/START.md` 时，已经接入。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
 
 ## 二、接入当前项目
 
@@ -62,15 +62,15 @@ description: xcode Spec 开发技能包。用户要求安装、接入、启用 x
 8. 验证。运行：
 
    ```sh
-   node .xcode/gate.mjs selfcheck
-   node .xcode/gate.mjs hooks
+   node .fxcode/gate.mjs selfcheck
+   node .fxcode/gate.mjs hooks
    ```
 
    授权后重开会话，再运行 `hooks`。输出里出现你的宿主名和 `start` 时间，才算 Hook 已触发。未出现时，如实告诉用户"未验证触发"。
-9. 回报用户：安装了哪些文件、提示了什么、Hook 是否已触发、下一步是读 `.xcode/START.md`。
+9. 回报用户：安装了哪些文件、提示了什么、Hook 是否已触发、下一步是读 `.fxcode/START.md`。
 
 ### 安装后
 
-- 开工前读 `.xcode/START.md`。规则全文在 `.xcode/CONTRACT.md`。
-- 需要开发时，在 `.xcode/task.json` 配置任务。示例见 `.xcode/task.example.json`。
-- 不要把 `.xcode/evidence/` 下的内容当作可手工编辑的文件。
+- 开工前读 `.fxcode/START.md`。规则全文在 `.fxcode/CONTRACT.md`。
+- 需要开发时，在 `.fxcode/task.json` 配置任务。示例见 `.fxcode/task.example.json`。
+- 不要把 `.fxcode/evidence/` 下的内容当作可手工编辑的文件。

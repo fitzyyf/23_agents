@@ -28,13 +28,13 @@
 
 | 产物 | 路径 |
 |---|---|
-| ego 会话记录 | `.xcode/delivery/<feature>/acceptance/ego-session.json` |
-| ego 日志 | `.xcode/logs/ego.log` |
-| 四态截图 | `.xcode/screenshots/{loading,empty,failed,forbidden}.png` |
-| 验收过程截图 | `.xcode/screenshots/accept-<AC>-<步骤>.png` |
-| 接口测试报告 | `.xcode/delivery/<feature>/test/api/report.json` + `.md` |
-| 验收清单 | `.xcode/delivery/<feature>/acceptance/checklist.md` |
-| 埋点导出 | `.xcode/delivery/<feature>/telemetry/events.jsonl` |
+| ego 会话记录 | `.fxcode/delivery/<feature>/acceptance/ego-session.json` |
+| ego 日志 | `.fxcode/logs/ego.log` |
+| 四态截图 | `.fxcode/screenshots/{loading,empty,failed,forbidden}.png` |
+| 验收过程截图 | `.fxcode/screenshots/accept-<AC>-<步骤>.png` |
+| 接口测试报告 | `.fxcode/delivery/<feature>/test/api/report.json` + `.md` |
+| 验收清单 | `.fxcode/delivery/<feature>/acceptance/checklist.md` |
+| 埋点导出 | `.fxcode/delivery/<feature>/telemetry/events.jsonl` |
 
 ## 行动（Actions）
 
@@ -93,4 +93,4 @@
 
 > 收尾时填写：
 > - 决定: ...（写入 `decisions.md`）
-> - 教训: ...（写入 `.xcode/kb/entries/` 并登记 `index.jsonl`）
+> - 教训: ...（写入 `.fxcode/kb/entries/` 并登记 `index.jsonl`）

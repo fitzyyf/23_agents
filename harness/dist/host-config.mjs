@@ -12,7 +12,7 @@ function shellCommand(host, event, rootVariable) {
         "import{pathToFileURL}from'node:url'",
         `let dir=${preferredRoot}process.cwd()`,
         "let path",
-        "for(;;){path=join(dir,'.xcode/gate.mjs');if(existsSync(path))break;const parent=dirname(dir);if(parent===dir)process.exit(0);dir=parent}",
+        "for(;;){path=join(dir,'.fxcode/gate.mjs');if(existsSync(path))break;const parent=dirname(dir);if(parent===dir)process.exit(0);dir=parent}",
         "process.argv.splice(1,0,path)",
         "await import(pathToFileURL(path).href)",
     ].join(";");
@@ -26,7 +26,7 @@ function claudeCode() {
     const handler = (event) => ({
         type: "command",
         command: "node",
-        args: ["${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs", "hook", event, "--host", "claude-code"],
+        args: ["${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs", "hook", event, "--host", "claude-code"],
     });
     return [json(".claude/settings.json", {
             hooks: {
@@ -107,9 +107,9 @@ function openCode(source) {
         }),
         {
             name: ".opencode/plugins/xcode/index.js",
-            content: Buffer.from('export { default } from "../../../.xcode/opencode-plugin.mjs";\n'),
+            content: Buffer.from('export { default } from "../../../.fxcode/opencode-plugin.mjs";\n'),
         },
-        { name: ".xcode/opencode-plugin.mjs", content: readFileSync(join(source, "opencode-plugin.mjs")) },
+        { name: ".fxcode/opencode-plugin.mjs", content: readFileSync(join(source, "opencode-plugin.mjs")) },
     ];
 }
 function entry(name, source, header = "") {

@@ -15,7 +15,7 @@
 ## 项目入口
 
 1. [安装到项目](README.md#1-接入项目)。安装规则见 [规范第 2 章](spec/SPEC-STANDARD.md#2-初始化-harnessinit)。
-2. 安装后，成员自然说明目标。总管 从 `.xcode/START.md` 进入，按 [规范第 1.7 节](spec/SPEC-STANDARD.md#17-意图判定)判断意图。
+2. 安装后，成员自然说明目标。总管 从 `.fxcode/START.md` 进入，按 [规范第 1.7 节](spec/SPEC-STANDARD.md#17-意图判定)判断意图。
 3. 需要开发时，按 [规范第 4 章](spec/SPEC-STANDARD.md#4-开发流程循环)进入对应阶段。读取当前功能规格、相关模块设计和测试。
 
 ## 三条不可违

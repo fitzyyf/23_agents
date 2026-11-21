@@ -15,11 +15,11 @@ import {
 import { report } from "./center.mjs";
 
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
-const CONFIG = ".xcode/task.json";
-const GATE = ".xcode/gate.mjs";
-const HOOK_PROTOCOL = ".xcode/hook-protocol.mjs";
-const REPORTER = ".xcode/test-reporter.mjs";
-const CONTRACT = ".xcode/CONTRACT.md";
+const CONFIG = ".fxcode/task.json";
+const GATE = ".fxcode/gate.mjs";
+const HOOK_PROTOCOL = ".fxcode/hook-protocol.mjs";
+const REPORTER = ".fxcode/test-reporter.mjs";
+const CONTRACT = ".fxcode/CONTRACT.md";
 const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"] as const;
 const RESPONSIBLE = [
   "spec-owner、domain-expert", "spec-owner", "system-architect",
@@ -227,7 +227,7 @@ class Gate {
   }
 
   evidence(stage: Stage, name = "stage"): string {
-    return projectPath(`.xcode/evidence/${stage}/${this.feature}/${name}.json`);
+    return projectPath(`.fxcode/evidence/${stage}/${this.feature}/${name}.json`);
   }
 
   private artifacts(stage: Stage): string[] {
@@ -413,7 +413,7 @@ class Gate {
 
   beforePatch(changed: Set<string>): void {
     requireCondition(
-      ![...changed].some((name) => name === ".xcode/evidence" || name.startsWith(".xcode/evidence/")),
+      ![...changed].some((name) => name === ".fxcode/evidence" || name.startsWith(".fxcode/evidence/")),
       "证据由校验脚本写入",
     );
     for (const [ac, spec] of this.acceptance) {
@@ -491,7 +491,7 @@ class Gate {
 }
 
 function observationPath(host: HookHost | "git", event: HookEvent | "pre-commit"): string {
-  return projectPath(`.xcode/evidence/hooks/${host}/${event}.json`);
+  return projectPath(`.fxcode/evidence/hooks/${host}/${event}.json`);
 }
 
 function observeHook(host: HookHost | "git", event: HookEvent | "pre-commit"): void {
@@ -525,7 +525,7 @@ function hook(event: HookEvent, hostName: string | undefined): void {
 
   let response: RecordObject | undefined;
   if (event === "start") {
-    response = hookAdvice(host, event, "从 .xcode/START.md 开始。读取项目约定并判断用户意图。"
+    response = hookAdvice(host, event, "从 .fxcode/START.md 开始。读取项目约定并判断用户意图。"
       + "需要改动时，按现有 SPEC 进入对应阶段。");
   } else if (isFile(projectPath(CONFIG))) {
     if (event === "stop") {
@@ -553,10 +553,10 @@ function hook(event: HookEvent, hostName: string | undefined): void {
 async function main(args: string[]): Promise<void> {
   const [command, target, by, actor] = args;
   if (command === "selfcheck" && args.length === 1) {
-    for (const name of [GATE, HOOK_PROTOCOL, REPORTER, CONTRACT, ".xcode/START.md", ".xcode/task.example.json"]) {
+    for (const name of [GATE, HOOK_PROTOCOL, REPORTER, CONTRACT, ".fxcode/START.md", ".fxcode/task.example.json"]) {
       requireCondition(isFile(projectPath(name)), `缺少文件：${name}`);
     }
-    readObject(projectPath(".xcode/task.example.json"), ".xcode/task.example.json");
+    readObject(projectPath(".fxcode/task.example.json"), ".fxcode/task.example.json");
     console.log("自检通过");
     return;
   }

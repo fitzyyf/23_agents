@@ -1,7 +1,7 @@
 # 多 Agent 组队规范
 
 > 状态：正式 · 版本：v1.0 · 日期：2026-10-07
-> 本文补充完整规范第 3 章。本仓库的完整规范为 `CONTRACT.md`。接入项目中的副本为 `.xcode/CONTRACT.md`。
+> 本文补充完整规范第 3 章。本仓库的完整规范为 `CONTRACT.md`。接入项目中的副本为 `.fxcode/CONTRACT.md`。
 
 ---
 
@@ -9,7 +9,7 @@
 
 定义本次开发由哪些角色参与、谁做实现、谁做复核、谁写看板。
 
-角色身份写在 `roles/*.md`。接入项目后，按 `.xcode/START.md` 读取项目规则、规范、角色和任务卡。
+角色身份写在 `roles/*.md`。接入项目后，按 `.fxcode/START.md` 读取项目规则、规范、角色和任务卡。
 
 ---
 
@@ -60,9 +60,9 @@ rex 块 / tmux 窗格 / 用户终端 / 子代理实例: sa-001   ← 一个正�
 
 | 事件 | 动作 |
 |---|---|
-| 开工 | 创建会话，写 `.xcode/board.log` 事件 `dispatch` |
-| 收工 | 会话内跑阶段校验，写证据，写 `.xcode/board.log` 事件 `done` |
-| 阻塞 | 写 `.xcode/board.log` 事件 `blocked`，上报 team-lead |
+| 开工 | 创建会话，写 `.fxcode/board.log` 事件 `dispatch` |
+| 收工 | 会话内跑阶段校验，写证据，写 `.fxcode/board.log` 事件 `done` |
+| 阻塞 | 写 `.fxcode/board.log` 事件 `blocked`，上报 team-lead |
 | 空闲 | 保留会话，不销毁。等待下一次派工 |
 
 ---
@@ -73,7 +73,7 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 
 | 输入 | 来源 |
 |---|---|
-| 工程缺口 | 运行 `node .xcode/gate.mjs status`，核对阶段证据和实际缺口 |
+| 工程缺口 | 运行 `node .fxcode/gate.mjs status`，核对阶段证据和实际缺口 |
 | 能力匹配 | `roles/*.md` 的职责与输入输出 |
 | 会话现状 | 当前通道的会话清单（见 4.1） |
 
@@ -88,7 +88,7 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 | 实现缺失 | backend-dev / frontend-dev | `design.md` | 代码 |
 | 测试缺失 | unit-tester / e2e-dev | `spec.md`、`design.md` | 测试 |
 | 评审缺失 | code-reviewer | 代码、测试 | `review-code.md` |
-| 设计评审缺失 | design-reviewer | 设计、实现 | `review-design.md` |
+| 设计疑问与缺口收集缺失 | design-reviewer | 设计、实现 | `review-design.md`（疑问清单、未闭环逻辑、最小示意图） |
 | 验收缺失 | acceptance-tester | P7 证据 | 验收报告 |
 | 知识未沉淀 | knowledge-manager | 各阶段失败项 | `index.jsonl` 条目 |
 
@@ -98,7 +98,7 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 | M-4.2 | 派工必须写明阶段、AC 编号、产出路径、出口条件 | MUST |
 | M-4.3 | 实现者与复核者必须是不同会话 | MUST |
 | M-4.4 | 缺口未闭环时不许派下一阶段 | MUST |
-| M-4.5 | 每次派工写 `.xcode/board.log` | MUST |
+| M-4.5 | 每次派工写 `.fxcode/board.log` | MUST |
 
 ### 4.1 派工通道
 
@@ -106,7 +106,7 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 #### 4.1.1 选择顺序
 
-按下表自上而下，取第一个满足的通道。选定后写入 `.xcode/board.log` 事件 `channel`。
+按下表自上而下，取第一个满足的通道。选定后写入 `.fxcode/board.log` 事件 `channel`。
 
 | 序 | 通道 | 判定条件 | 判定命令 |
 |---|---|---|---|
@@ -133,9 +133,9 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 | 项 | 规则 |
 |---|---|
-| 卡文件 | `.xcode/cards/<阶段>-<AC或范围>-<角色缩写>.md`，由 team-lead 写 |
+| 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色缩写>.md`，由 team-lead 写 |
 | 卡内容 | 满足 M-4.2：阶段、AC 编号、产出路径、出口条件。另写：角色、可改文件清单、禁止事项、报告路径 |
-| 报告文件 | `.xcode/cards/<卡名>-report.md`，由接卡角色写 |
+| 报告文件 | `.fxcode/cards/<卡名>-report.md`，由接卡角色写 |
 | 报告末行 | `done: <完成内容>` 或 `blocked: <原因与需要谁处理>` |
 | 看板 | 派工写 `dispatch`，收到 `done:` 写 `done`，收到 `blocked:` 写 `blocked` |
 
@@ -188,7 +188,7 @@ flowchart TD
 | 单元测试 | unit-tester | code-reviewer、backend-dev / frontend-dev |
 | e2e 脚本 | e2e-dev | e2e-tester |
 | 接口测试脚本 | e2e-dev | acceptance-tester |
-| `review-design.md` | design-reviewer | system-architect（设计侧）、domain-expert（业务侧） |
+| `review-design.md` | design-reviewer 生成；项目负责人逐项确认 | system-architect（设计侧）、domain-expert（业务侧） |
 | 验收报告 | acceptance-tester | spec-owner |
 | 知识库条目 | knowledge-manager | system-architect（技术）、spec-owner（业务） |
 
@@ -250,7 +250,7 @@ Agent 声明完成时，按顺序执行：
 | 1 | 读当前阶段的四段规范 | — |
 | 2 | 跑该阶段校验。Hook 未加载时直接运行命令 | 证据 JSON |
 | 3 | 检索知识库，写入 `kb_refs` | 证据字段 |
-| 4 | 写 `.xcode/board.log` 事件 `done` | 看板日志 |
+| 4 | 写 `.fxcode/board.log` 事件 `done` | 看板日志 |
 | 5 | 将证据交 team-lead | 交接记录 |
 
 | # | 规则 | 等级 |
@@ -265,8 +265,8 @@ Agent 声明完成时，按顺序执行：
 
 | 角色 | 看板职责 | 知识库职责 |
 |---|---|---|
-| team-lead | 写 `.xcode/board.log`。维护 `.xcode/board.md` | 无 |
-| 各产出角色 | 收工时写 `.xcode/board.log` | 失败项写条目 |
+| team-lead | 写 `.fxcode/board.log`。维护 `.fxcode/board.md` | 无 |
+| 各产出角色 | 收工时写 `.fxcode/board.log` | 失败项写条目 |
 | knowledge-manager | 汇总未闭环项 | 审核条目、生成 WIKI、计量 `refs` |
 
 ---
@@ -276,7 +276,7 @@ Agent 声明完成时，按顺序执行：
 | # | 禁令 | 等级 |
 |---|---|---|
 | M-10.1 | 禁止无会话的角色产出物进入阶段 | MUST |
-| M-10.2 | 禁止未在 `.xcode/team.md` 登记的角色参与 | MUST |
+| M-10.2 | 禁止未在 `.fxcode/team.md` 登记的角色参与 | MUST |
 | M-10.3 | 禁止一个会话兼任两个角色 | MUST |
 | M-10.4 | 禁止 team-lead 写代码或写测试 | MUST |
 | M-10.5 | 禁止复核者与实现者同会话 | MUST |

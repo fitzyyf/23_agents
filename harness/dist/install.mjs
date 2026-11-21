@@ -8,7 +8,7 @@ import { hostFiles } from "./host-config.mjs";
 const distribution = dirname(fileURLToPath(import.meta.url));
 const source = dirname(distribution);
 const packageRoot = dirname(source);
-const projectFolder = ".xcode";
+const projectFolder = ".fxcode";
 function projectDoc(name) {
     const document = readFileSync(join(packageRoot, name), "utf8")
         .replaceAll("SPEC-STANDARD.md", "CONTRACT.md")
@@ -100,11 +100,11 @@ function hookFiles(root, choice, wantGit, project, git, hints) {
         files.push(...registrations.map((file) => (file.entry ? file : { ...file, hook: "agent" })));
         agent.state = "planned";
         agent.authorization = "unverified";
-        hints.push("按 Agent 提示核对项目 Hook 权限。运行 node .xcode/gate.mjs hooks 查看已收到的事件。");
+        hints.push("按 Agent 提示核对项目 Hook 权限。运行 node .fxcode/gate.mjs hooks 查看已收到的事件。");
     }
     else if (selected) {
         agent.state = "unsupported";
-        hints.push("该 Agent 暂无项目 Hook 适配。由 Agent 直接运行 .xcode/gate.mjs。");
+        hints.push("该 Agent 暂无项目 Hook 适配。由 Agent 直接运行 .fxcode/gate.mjs。");
     }
     else if (choice !== "none") {
         hints.push(`未能确定唯一的 Coding Agent。可用 --agent 指定：${codingAgents.join("、")}、none。`);
@@ -201,6 +201,101 @@ function installFiles(root, files) {
         throw error;
     }
 }
+// Uninstall keeps everything except files whose bytes still equal what this package writes.
+function uninstallCandidates(root, version) {
+    const project = inspectProject(root);
+    const files = [...projectFiles(project, version)];
+    for (const profile of ["node", "java", "python"]) {
+        const path = `templates/test-config/${profile}.md`;
+        files.push({ name: `${projectFolder}/${path}`, content: projectDoc(path) });
+    }
+    for (const agent of codingAgents)
+        files.push(...hostFiles(agent, source));
+    const git = projectGit(root);
+    const hookPath = git.projectRoot
+        ? cliOutput("git", ["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"], root)
+        : undefined;
+    if (hookPath && inside(root, hookPath)) {
+        files.push({ name: relative(root, hookPath), content: readFileSync(join(source, "pre-commit")), executable: true, hook: "git" });
+    }
+    return [...new Map(files.map((file) => {
+            const name = file.name.split(sep).join("/");
+            return [name, { ...file, name }];
+        })).values()];
+}
+function uninstallProject(root, check) {
+    const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;
+    const deleted = [];
+    const skipped = [];
+    const directories = [];
+    const protectedPaths = [`${projectFolder}/task.json`, `${projectFolder}/center.json`, `${projectFolder}/evidence/`];
+    for (const file of uninstallCandidates(root, version)) {
+        const path = join(root, file.name);
+        const info = fileInfo(path);
+        if (!info?.isFile())
+            continue;
+        if (readFileSync(path).equals(file.content)) {
+            if (!check)
+                unlinkSync(path);
+            deleted.push(file.name);
+            for (let parent = dirname(path); parent !== root; parent = dirname(parent))
+                directories.push(parent);
+        }
+        else if (file.name.startsWith(`${projectFolder}/`)) {
+            skipped.push({ name: file.name, reason: "changed" });
+        }
+        else {
+            skipped.push({ name: file.name, reason: "project-original" });
+        }
+    }
+    for (const name of protectedPaths) {
+        if (fileInfo(join(root, name)))
+            skipped.push({ name, reason: "user-data" });
+    }
+    for (const dir of [...new Set(directories)].sort((a, b) => b.length - a.length)) {
+        try {
+            rmdirSync(dir);
+        }
+        catch {
+            // 非空目录保留：rmdir 只移除空目录
+        }
+    }
+    const kept = new Set([...deleted, ...skipped.map(({ name }) => name)]);
+    const retained = [];
+    const evidenceDir = join(root, projectFolder, "evidence");
+    const walk = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const path = join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (path === evidenceDir)
+                    continue;
+                walk(path);
+            }
+            else {
+                const name = relative(root, path).split(sep).join("/");
+                if (!kept.has(name))
+                    retained.push(name);
+            }
+        }
+    };
+    const hints = [];
+    if (!fileInfo(join(root, projectFolder))) {
+        hints.push("未检测到 .fxcode 安装目录。没有可卸载的文件。");
+    }
+    else {
+        walk(join(root, projectFolder));
+        if (!deleted.length)
+            hints.push("没有与本安装包内容一致的文件。未删除任何文件。");
+    }
+    if (check)
+        hints.push("预览模式，未删除文件。");
+    console.log(JSON.stringify({
+        mode: check ? "uninstall-check" : "uninstall",
+        version,
+        files: { deleted, skipped, retained },
+        hints,
+    }, null, 2));
+}
 function main() {
     if (Number(process.versions.node.split(".")[0]) < 22) {
         throw new Error("需要 Node.js 22 或更新版本。请切换版本后重新运行。");
@@ -208,13 +303,13 @@ function main() {
     const parsed = parseArgs({
         options: {
             agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" },
-            center: { type: "string" }, "center-project": { type: "string" },
+            center: { type: "string" }, "center-project": { type: "string" }, uninstall: { type: "boolean" },
         },
         allowPositionals: true,
     });
     const choice = parsed.values.agent;
     if (parsed.values.help) {
-        console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--check] [--center <url> [--center-project <id>]]`);
+        console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--uninstall] [--check] [--center <url> [--center-project <id>]]`);
         return;
     }
     const center = parsed.values.center;
@@ -242,6 +337,12 @@ function main() {
     if (!fileInfo(root)?.isDirectory())
         throw new Error("目标路径必须是已有目录。");
     accessSync(root, constants.R_OK | constants.W_OK);
+    if (parsed.values.uninstall) {
+        if (center || centerProject)
+            throw new Error("--uninstall 不接受 --center 或 --center-project。");
+        uninstallProject(root, parsed.values.check === true);
+        return;
+    }
     const hints = [];
     const project = inspectProject(root);
     const git = projectGit(root);
@@ -271,7 +372,7 @@ function main() {
     const reused = files.filter((file) => results.get(file.name)?.state === "reused");
     for (const file of files) {
         if (results.get(file.name)?.state === "skipped") {
-            hints.push(`已有 ${file.name}，安装器未修改。请在其中加入一行：开工前读 .xcode/START.md 和 .xcode/CONTRACT.md。`);
+            hints.push(`已有 ${file.name}，安装器未修改。请在其中加入一行：开工前读 .fxcode/START.md 和 .fxcode/CONTRACT.md。`);
         }
     }
     const check = parsed.values.check === true;

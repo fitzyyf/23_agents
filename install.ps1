@@ -5,6 +5,7 @@ param(
     [string]$Agent,
     [switch]$GitHook,
     [switch]$Check,
+    [switch]$Uninstall,
     [string]$Center,
     [string]$CenterProject
 )
@@ -31,6 +32,8 @@ $installArguments = @($Project)
 if ($Agent) { $installArguments += @("--agent", $Agent) }
 if ($GitHook) { $installArguments += "--git-hook" }
 if ($Check) { $installArguments += "--check" }
+if ($Uninstall) { $installArguments += "--uninstall" }
+if ($Center) { $installArguments += @("--center", $Center) }
 if ($Center) { $installArguments += @("--center", $Center) }
 if ($CenterProject) { $installArguments += @("--center-project", $CenterProject) }
 

@@ -101,4 +101,4 @@
 
 > 收尾时填写：
 > - 决定: ...（写入 功能目录的 `decisions.md`）
-> - 教训: ...（写入 `.xcode/kb/entries/`）
+> - 教训: ...（写入 `.fxcode/kb/entries/`）

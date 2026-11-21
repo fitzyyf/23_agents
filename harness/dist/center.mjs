@@ -4,13 +4,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
-const TELEMETRY = ".xcode/evidence/telemetry";
+const TELEMETRY = ".fxcode/evidence/telemetry";
 const QUEUE = `${TELEMETRY}/queue.jsonl`;
 const DIGEST = `${TELEMETRY}/task-digest`;
 const HOST_DIRS = [".codex", ".claude", ".cursor", ".gemini", ".github", ".grok", ".opencode"];
 function readConfig() {
     try {
-        const path = join(ROOT, ".xcode/center.json");
+        const path = join(ROOT, ".fxcode/center.json");
         if (!existsSync(path))
             return undefined;
         const config = JSON.parse(readFileSync(path, "utf8"));
@@ -32,7 +32,7 @@ function envelope(config, input) {
     return {
         specversion: "1.0",
         id: randomUUID(),
-        type: `com.xcode.spec.${input.type}`,
+        type: `com.fxcode.spec.${input.type}`,
         time: new Date().toISOString(),
         source: `/xcode/${config.project}`,
         device: device(operator),
@@ -87,7 +87,7 @@ function taskInput(payload) {
 }
 function readActor() {
     try {
-        const config = JSON.parse(readFileSync(join(ROOT, ".xcode/task.json"), "utf8"));
+        const config = JSON.parse(readFileSync(join(ROOT, ".fxcode/task.json"), "utf8"));
         const actor = config.roles?.implementer;
         return typeof actor === "string" && actor ? actor : "unknown";
     }

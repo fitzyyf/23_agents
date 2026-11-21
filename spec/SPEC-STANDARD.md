@@ -3,7 +3,7 @@
 > 状态：正式 · 版本：v1.0 · 日期：2026-10-07
 > 性质：强制规范。适用于引入本包的开发项目，Git 可选。
 > 对象：项目成员、项目负责人和所用 Coding Agent。
-> 依据：`SPEC-protocol.md` 的规格原则和 `gherkin.md` 的场景规则。接入项目按 `.xcode/START.md` 读取已安装规则。
+> 依据：`SPEC-protocol.md` 的规格原则和 `gherkin.md` 的场景规则。接入项目按 `.fxcode/START.md` 读取已安装规则。
 
 ---
 
@@ -57,7 +57,7 @@
 | 证据 | 由脚本写入的 JSON 记录，证明某校验已执行 |
 | 闭环 | P 入口打勾 → D 产出物落盘 → C 校验写证据 → A 判定放行 |
 | Hook | 由 Agent 生命周期事件或 Git 操作触发的脚本 |
-| Harness | 部署在 `.xcode/` 的规范工具链 |
+| Harness | 部署在 `.fxcode/` 的规范工具链 |
 | 埋点 | 业务运行时事件，带 `trace_id` |
 | 交付包 | 功能验收后的产物集合 |
 
@@ -82,7 +82,7 @@
 |---|---|---|---|---|
 | 人 | 有权限的项目责任人 | 业务意图、口径、验收签字 | 需求、裁决、反馈、签字 | 无最终拍板人 |
 | Agent | Coding Agent | Spec、设计、任务卡 | 代码、测试、产出物 | 无实现者 |
-| 校验脚本 | `.xcode/gate.mjs` | 阶段产物、测试结果、前置证据 | 判定、证据 | 无法复跑和检查判定 |
+| 校验脚本 | `.fxcode/gate.mjs` | 阶段产物、测试结果、前置证据 | 判定、证据 | 无法复跑和检查判定 |
 | Spec | `spec.md` 等 | 需求与口径 | AC、设计、任务、场景 | 无判据，各自解释 |
 
 闭环路径：
@@ -105,7 +105,7 @@
 |---|---|---|---|
 | M-1.5.1 | 每份文档有唯一路径，路径写进本规范 | MUST | 路径存在 |
 | M-1.5.2 | 文档用 Markdown。表格用管道语法 | MUST | 文件后缀 `.md` |
-| M-1.5.3 | 术语只用 `docs/01-product/term.md` 的定义。不许另造词 | MUST | `grep` 术语表 |
+| M-1.5.3 | 术语只用 `.fxcode/product/term.md` 的定义。不许另造词 | MUST | `grep` 术语表 |
 | M-1.5.4 | 每条事实可追溯到源头：代码、规格、标准或人确认 | MUST | 有来源引用 |
 | M-1.5.5 | 标准引用写编号。如 ISO 8601、OpenTelemetry Semantic Conventions | MUST | 有编号 |
 | M-1.5.6 | 未追溯的论断必须标「经验判断」 | MUST | 有无标记 |
@@ -133,26 +133,26 @@
 | 本规范 | `SPEC-STANDARD.md` | 已定。唯一规则源 |
 | 组队规范 | `dev-team.md` | 已定 |
 | AI 约束 | `AGENTS.md` | 项目自定 |
-| 术语表 | `docs/01-product/term.md` | spec-owner |
-| 需求池 | `docs/01-product/backlog.md` | spec-owner |
-| 产品需求 | `docs/01-product/prd.md` | spec-owner |
+| 术语表 | `.fxcode/product/term.md` | spec-owner |
+| 需求池 | `.fxcode/product/backlog.md` | spec-owner |
+| 产品需求 | `.fxcode/product/prd.md` | spec-owner |
 | 模块设计 | `docs/02-design/modules/` | system-architect |
 | 系统架构 | `docs/02-design/architecture.md` | system-architect |
-| 需求 | `docs/03-features/<feature>/need.md` | spec-owner |
-| 规格 | `docs/03-features/<feature>/spec.md` | spec-owner |
-| 模型 | `docs/03-features/<feature>/model.md` | system-architect |
-| 设计 | `docs/03-features/<feature>/design.md` | system-architect |
-| 接口 | `docs/03-features/<feature>/api.md` | system-architect |
-| 任务 | `docs/03-features/<feature>/tasks.md` | system-architect |
-| 原型 | `docs/03-features/<feature>/ui-prototype.html` | frontend-dev |
-| 评审 | `docs/03-features/<feature>/review-*.md` | 评审者 |
+| 需求 | `.fxcode/features/<feature>/need.md` | spec-owner |
+| 规格 | `.fxcode/features/<feature>/spec.md` | spec-owner |
+| 模型 | `.fxcode/features/<feature>/model.md` | system-architect |
+| 设计 | `.fxcode/features/<feature>/design.md` | system-architect |
+| 接口 | `.fxcode/features/<feature>/api.md` | system-architect |
+| 任务 | `.fxcode/features/<feature>/tasks.md` | system-architect |
+| 原型 | `.fxcode/features/<feature>/ui-prototype.html` | frontend-dev |
+| 评审 | `.fxcode/features/<feature>/review-*.md` | 评审者 |
 | 测试场景 DSL | `docs/04-tests/<层>/<feature>.feature` | e2e-dev / unit-tester |
 | 测试策略 | `docs/04-tests/strategy.md` | e2e-tester |
-| 决策记录 | `docs/03-features/<feature>/decisions.md` | system-architect |
+| 决策记录 | `.fxcode/features/<feature>/decisions.md` | system-architect |
 | 迭代记录 | `docs/05-iterations/` | team-lead |
 | 发布记录 | `docs/06-releases/` | team-lead |
 | 运维手册 | `docs/07-operations/runbook.md` | team-lead |
-| 知识库 | `.xcode/kb/` | knowledge-manager |
+| 知识库 | `.fxcode/kb/` | knowledge-manager |
 
 ### 1.6 AI 协作纪律
 
@@ -194,38 +194,38 @@
 2. 在 macOS 或 Linux 运行 `sh /path/to/23_agents/install.sh . --check`。在 Windows 运行 `& 'C:\path\to\23_agents\install.ps1' . -Check`。`.` 表示当前目录。
 3. 查看项目语言、框架、数据库类型和 Coding Agent 的识别结果。按需指定 Agent。Git 项目可以请求安装 Git Hook。
 4. 确认无冲突后，去掉预检参数，执行安装。查看自检结果和 Hook 状态。
-5. 成员按 `.xcode/START.md` 与 Agent 开始工作。意图需要进入开发流程时，总管 按实际任务准备 `.xcode/task.json`。
+5. 成员按 `.fxcode/START.md` 与 Agent 开始工作。意图需要进入开发流程时，总管 按实际任务准备 `.fxcode/task.json`。
 
 ### 2.3 项目目录规范
 
-目标项目把工具链文件直接放入 `.xcode/`。`.xcode/START.md` 是成员和 Agent 的入口。项目源码、业务规格和测试文件沿用项目既有目录。
+目标项目把工具链文件直接放入 `.fxcode/`。`.fxcode/START.md` 是成员和 Agent 的入口。项目源码、业务规格和测试文件沿用项目既有目录。
 
 | 文件 | 职责 |
 |---|---|
-| `.xcode/START.md` | 项目 Agent 开工说明 |
-| `.xcode/CONTRACT.md` | 项目侧的完整规范副本 |
-| `.xcode/SPEC-protocol.md` | 规格与领域设计原则 |
-| `.xcode/dev-team.md` | 组队、派工和复核规则 |
-| `.xcode/gherkin.md` | 规格及场景的 Gherkin 规则 |
-| `.xcode/roles/` | 角色定义 |
-| `.xcode/agent-template.md` | 角色模板 |
-| `.xcode/issue.md` | 问题讨论模板 |
-| `.xcode/install.json` | 安装版本 |
-| `.xcode/gate.mjs` | 阶段校验、TDD 校验和 Hook 适配 |
-| `.xcode/test-reporter.mjs` | Node.js 原生测试报告入口 |
-| `.xcode/templates/test-config/` | 按已识别语言部署的测试接入模板。支持 Java、Python 和 JavaScript/TypeScript |
-| `.xcode/task.example.json` | 项目任务配置示例 |
-| `.xcode/task.json` | 当前任务配置。总管 在需要开发时准备 |
-| `.xcode/team.md` | 总管 登记执行角色和独立复核关系 |
-| `.xcode/board.md`、`.xcode/board.log` | 总管 维护的看板和阶段日志。各角色按阶段登记事件 |
-| `.xcode/pre-commit` | Git pre-commit 入口 |
-| `.xcode/evidence/` | 校验脚本生成的阶段和测试证据 |
-| `.xcode/logs/`、`.xcode/screenshots/` | 按阶段规则生成的日志和截图 |
-| `.xcode/delivery/`、`.xcode/kb/` | 阶段交付和经验记录 |
+| `.fxcode/START.md` | 项目 Agent 开工说明 |
+| `.fxcode/CONTRACT.md` | 项目侧的完整规范副本 |
+| `.fxcode/SPEC-protocol.md` | 规格与领域设计原则 |
+| `.fxcode/dev-team.md` | 组队、派工和复核规则 |
+| `.fxcode/gherkin.md` | 规格及场景的 Gherkin 规则 |
+| `.fxcode/roles/` | 角色定义 |
+| `.fxcode/agent-template.md` | 角色模板 |
+| `.fxcode/issue.md` | 问题讨论模板 |
+| `.fxcode/install.json` | 安装版本 |
+| `.fxcode/gate.mjs` | 阶段校验、TDD 校验和 Hook 适配 |
+| `.fxcode/test-reporter.mjs` | Node.js 原生测试报告入口 |
+| `.fxcode/templates/test-config/` | 按已识别语言部署的测试接入模板。支持 Java、Python 和 JavaScript/TypeScript |
+| `.fxcode/task.example.json` | 项目任务配置示例 |
+| `.fxcode/task.json` | 当前任务配置。总管 在需要开发时准备 |
+| `.fxcode/team.md` | 总管 登记执行角色和独立复核关系 |
+| `.fxcode/board.md`、`.fxcode/board.log` | 总管 维护的看板和阶段日志。各角色按阶段登记事件 |
+| `.fxcode/pre-commit` | Git pre-commit 入口 |
+| `.fxcode/evidence/` | 校验脚本生成的阶段和测试证据 |
+| `.fxcode/logs/`、`.fxcode/screenshots/` | 按阶段规则生成的日志和截图 |
+| `.fxcode/delivery/`、`.fxcode/kb/` | 阶段交付和经验记录 |
 
-宿主入口文件让 Agent 开工前读 `.xcode/START.md`。路径为 `AGENTS.md`（Codex、OpenCode、Grok）、`CLAUDE.md`、`GEMINI.md`、`.github/copilot-instructions.md`、`.cursor/rules/xcode.mdc`。项目已有同名文件时，安装器不修改，只在报告中提示要加入的内容。
+宿主入口文件让 Agent 开工前读 `.fxcode/START.md`。路径为 `AGENTS.md`（Codex、OpenCode、Grok）、`CLAUDE.md`、`GEMINI.md`、`.github/copilot-instructions.md`、`.cursor/rules/xcode.mdc`。项目已有同名文件时，安装器不修改，只在报告中提示要加入的内容。
 
-宿主要求的 Hook 注册文件留在该宿主规定的项目路径。Codex 使用 `.codex/hooks.json`。Claude Code 使用 `.claude/settings.json`。Git 使用该项目的 Hook 目录。注册文件将校验交给 `.xcode/` 中的脚本。
+宿主要求的 Hook 注册文件留在该宿主规定的项目路径。Codex 使用 `.codex/hooks.json`。Claude Code 使用 `.claude/settings.json`。Git 使用该项目的 Hook 目录。注册文件将校验交给 `.fxcode/` 中的脚本。
 
 总管 按语言模板接入项目已有的测试命令。模板不替换项目测试入口或安装运行依赖。
 
@@ -250,7 +250,7 @@
 
 ### 2.7 闭环条件
 
-项目内的 `.xcode/START.md` 可读，校验入口自检通过。预检与安装结果说明检测依据、保留的文件、冲突和所选 Hook 状态。实际任务从意图判定开始，按对应阶段运行校验。
+项目内的 `.fxcode/START.md` 可读，校验入口自检通过。预检与安装结果说明检测依据、保留的文件、冲突和所选 Hook 状态。实际任务从意图判定开始，按对应阶段运行校验。
 
 ---
 
@@ -293,7 +293,7 @@
 
 ### 3.3 必须产出
 
-`.xcode/team.md`。字段：
+`.fxcode/team.md`。字段：
 
 | 字段 | 类型 | 必填 | 含义 |
 |---|---|---|---|
@@ -305,11 +305,11 @@
 
 ### 3.4 复核隔离与最少配置
 
-复核隔离矩阵与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定 `.xcode/team.md` 的判定入口。
+复核隔离矩阵与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定 `.fxcode/team.md` 的判定入口。
 
 | # | 规则 | 等级 | 判定 |
 |---|---|---|---|
-| M-3.4.1 | `.xcode/team.md` 的 `review_matrix` 覆盖全部产出物 | MUST | 无空行 |
+| M-3.4.1 | `.fxcode/team.md` 的 `review_matrix` 覆盖全部产出物 | MUST | 无空行 |
 | M-3.4.2 | `review_matrix` 无自指。实现者 ≠ 复核者 | MUST | 逐行比对 |
 | M-3.4.3 | 最少配置满足复核隔离矩阵 | MUST | 与 `dev-team.md` 第 6 章比对 |
 
@@ -318,21 +318,21 @@
 | # | 禁令 | 等级 |
 |---|---|---|
 | M-3.5.1 | 禁止一个 Agent 兼任实现与复核同一产出物 | MUST |
-| M-3.5.2 | 禁止未列在 `.xcode/team.md` 的角色产出物进入阶段 | MUST |
+| M-3.5.2 | 禁止未列在 `.fxcode/team.md` 的角色产出物进入阶段 | MUST |
 | M-3.5.3 | 禁止用会话数作为组队依据。会话只反映运行实例 | MUST |
 
 ### 3.6 校验
 
-总管核对 `.xcode/team.md` 中的角色与复核矩阵。发现冲突时，暂停派工并修正。
+总管核对 `.fxcode/team.md` 中的角色与复核矩阵。发现冲突时，暂停派工并修正。
 
 ### 3.7 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | 功能清单已定 |
-| D | `.xcode/team.md` 落盘 |
+| D | `.fxcode/team.md` 落盘 |
 | C | 复核矩阵无自审，覆盖全部产出物 |
-| A | `.xcode/team.md` 证据 `verdict=pass` |
+| A | `.fxcode/team.md` 证据 `verdict=pass` |
 
 ---
 
@@ -396,7 +396,7 @@ flowchart TD
 |---|---|---|
 | M-4.3.1 | 一轮只能有一个功能增量。跨功能的 AC 分批 | MUST |
 | M-4.3.2 | 上一轮未签字时不得开新轮 | MUST |
-| M-4.3.3 | 轮次号写入 `.xcode/board.log` 说明段 | MUST |
+| M-4.3.3 | 轮次号写入 `.fxcode/board.log` 说明段 | MUST |
 | M-4.3.4 | 返工不增加轮次。返工属同一轮 | MUST |
 
 ### 4.4 节点总表
@@ -405,8 +405,8 @@ flowchart TD
 
 | 节点 | 名称 | 主责 | 入口条件 | 关键产物 | 出口条件 |
 |---|---|---|---|---|---|
-| INIT | 初始化 harness | team-lead | 已选择项目目录，Node.js 可用 | 项目内的 `.xcode/` | 有可运行的校验入口 |
-| TEAM | 组队 | team-lead | 功能清单 | `.xcode/team.md` | 复核矩阵无冲突 |
+| INIT | 初始化 harness | team-lead | 已选择项目目录，Node.js 可用 | 项目内的 `.fxcode/` | 有可运行的校验入口 |
+| TEAM | 组队 | team-lead | 功能清单 | `.fxcode/team.md` | 复核矩阵无冲突 |
 | P1 | 需求分析 | spec-owner + domain-expert | PRD / 业务口径 | `need.md` | 无未决问题进入 AC |
 | P2 | 功能规格设计 | spec-owner | `need.md` | `spec.md` | 每条 AC 有验证方式 |
 | P3 | 数据模型设计 | system-architect | P2 证据有效且通过 | `model.md` | 模型完整。适用范围以第 7 章为准 |
@@ -518,7 +518,7 @@ P5、P7 的评审和 P9 的功能验收由独立 Agent 执行。P10 的交付确
 
 ### 4.9 问题讨论
 
-一次只讨论一个问题。本仓库的模板位于 `templates/issue.md`。接入项目用 `.xcode/issue.md` 登记四段。
+一次只讨论一个问题。本仓库的模板位于 `templates/issue.md`。接入项目用 `.fxcode/issue.md` 登记四段。
 
 1. **问题现状**。先写真实业务、界面或单据和操作结果，再引用脱敏数据证据。引用规则原文，列出系统实际读取的字段和判定。
 2. **问题原因**。定位第一处偏差，给出支持原因的证据。原因未查明时，写「未知」。推测标为「经验判断」。
@@ -547,7 +547,7 @@ P10 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 ### 5.2 必须产出
 
-`docs/03-features/<feature>/need.md`。责任角色：spec-owner，domain-expert 复核。
+`.fxcode/features/<feature>/need.md`。责任角色：spec-owner，domain-expert 复核。
 
 | 段 | 必填内容 |
 |---|---|
@@ -566,7 +566,7 @@ P10 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 | M-5.3.1 | 七段齐全 | 按第 5.2 节逐段核对 | MUST |
 | M-5.3.2 | 非目标段有可读内容 | 核对正文 | MUST |
 | M-5.3.3 | 疑点清单为空或已全部关闭 | 每项有「已定」标记与结论 | MUST |
-| M-5.3.4 | 新术语已入 `docs/01-product/term.md` | `grep <term> term.md` | MUST |
+| M-5.3.4 | 新术语已入 `.fxcode/product/term.md` | `grep <term> term.md` | MUST |
 
 ### 5.4 禁令
 
@@ -599,7 +599,7 @@ P10 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 ### 6.2 必须产出
 
-`docs/03-features/<feature>/spec.md`。责任角色：spec-owner。AC 的业务断言和编号以该文件为唯一来源。测试及其他文档引用相同 AC 编号。
+`.fxcode/features/<feature>/spec.md`。责任角色：spec-owner。AC 的业务断言和编号以该文件为唯一来源。测试及其他文档引用相同 AC 编号。
 
 | 段 | 必填内容 |
 |---|---|
@@ -679,7 +679,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 ### 7.2 必须产出
 
-`docs/03-features/<feature>/model.md`。责任角色：system-architect。
+`.fxcode/features/<feature>/model.md`。责任角色：system-architect。
 
 四块均保留。没有持久化、状态迁移或聚合事务时，在对应块写明范围和原因。仍须说明输入、输出、数据约束和关联 AC。无数据库的功能可注明数据只在内存中转换。
 
@@ -744,10 +744,10 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 | 产物 | 路径 | 责任角色 |
 |---|---|---|
-| 技术设计 | `docs/03-features/<feature>/design.md` | system-architect |
-| HTTP 接口契约。涉及 HTTP 接口时必需 | `docs/03-features/<feature>/api.md` | system-architect |
-| UI 原型。有界面行为时必需 | `docs/03-features/<feature>/ui-prototype.html` | frontend-dev |
-| 任务清单 | `docs/03-features/<feature>/tasks.md` | system-architect |
+| 技术设计 | `.fxcode/features/<feature>/design.md` | system-architect |
+| HTTP 接口契约。涉及 HTTP 接口时必需 | `.fxcode/features/<feature>/api.md` | system-architect |
+| UI 原型。有界面行为时必需 | `.fxcode/features/<feature>/ui-prototype.html` | frontend-dev |
+| 任务清单 | `.fxcode/features/<feature>/tasks.md` | system-architect |
 
 ### 8.3 design.md 六段
 
@@ -875,7 +875,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 ### 9.2 必须产出
 
-`docs/03-features/<feature>/review-design.md`。责任角色：design-reviewer + domain-expert。
+`.fxcode/features/<feature>/review-design.md`。责任角色：design-reviewer + domain-expert。
 
 | 段 | 必填内容 |
 |---|---|
@@ -1059,7 +1059,7 @@ Gherkin 语法见 `gherkin.md`。生成文件中的场景与 `spec.md` 的原文
 
 ### 11.2 必须产出
 
-`docs/03-features/<feature>/review-code.md`。责任角色：code-reviewer。
+`.fxcode/features/<feature>/review-code.md`。责任角色：code-reviewer。
 
 | 段 | 必填内容 |
 |---|---|
@@ -1124,12 +1124,12 @@ code-reviewer 独立复查设计、实现和测试。通过后由登记的复核
 | e2e 场景文档 | `docs/04-tests/e2e/<feature>.md` | e2e-dev |
 | e2e 场景 DSL | `docs/04-tests/e2e/<feature>.feature` | e2e-dev |
 | e2e 脚本 | `docs/04-tests/e2e/<feature>.py` | e2e-dev |
-| 单测报告 | `.xcode/delivery/<feature>/test/unit/report.xml` | unit-tester |
-| 覆盖率 | `.xcode/delivery/<feature>/test/unit/coverage.txt` | unit-tester |
-| e2e 报告 | `.xcode/delivery/<feature>/test/e2e/report.json` + `.md` | e2e-tester |
-| 截图 | `.xcode/screenshots/` | e2e-tester |
-| 日志 | `.xcode/logs/e2e.log` | e2e-tester |
-| 汇总 | `.xcode/delivery/<feature>/test/summary.md` | e2e-tester |
+| 单测报告 | `.fxcode/delivery/<feature>/test/unit/report.xml` | unit-tester |
+| 覆盖率 | `.fxcode/delivery/<feature>/test/unit/coverage.txt` | unit-tester |
+| e2e 报告 | `.fxcode/delivery/<feature>/test/e2e/report.json` + `.md` | e2e-tester |
+| 截图 | `.fxcode/screenshots/` | e2e-tester |
+| 日志 | `.fxcode/logs/e2e.log` | e2e-tester |
+| 汇总 | `.fxcode/delivery/<feature>/test/summary.md` | e2e-tester |
 
 ### 12.3 e2e 文档四块
 
@@ -1199,15 +1199,15 @@ code-reviewer 独立复查设计、实现和测试。通过后由登记的复核
 
 | 产物 | 路径 | 责任角色 |
 |---|---|---|
-| ego 会话记录 | `.xcode/delivery/<feature>/acceptance/ego-session.json` | acceptance-tester |
-| ego 日志 | `.xcode/logs/ego.log` | acceptance-tester |
-| 四态截图 | `.xcode/screenshots/{loading,empty,failed,forbidden}.png` | acceptance-tester |
-| 验收过程截图 | `.xcode/screenshots/accept-*.png` | acceptance-tester |
+| ego 会话记录 | `.fxcode/delivery/<feature>/acceptance/ego-session.json` | acceptance-tester |
+| ego 日志 | `.fxcode/logs/ego.log` | acceptance-tester |
+| 四态截图 | `.fxcode/screenshots/{loading,empty,failed,forbidden}.png` | acceptance-tester |
+| 验收过程截图 | `.fxcode/screenshots/accept-*.png` | acceptance-tester |
 | 接口测试脚本 | `docs/04-tests/api/<feature>.py` | e2e-dev |
 | 接口场景 DSL | `docs/04-tests/api/<feature>.feature` | e2e-dev |
-| 接口测试报告 | `.xcode/delivery/<feature>/test/api/report.json` + `.md` | acceptance-tester |
-| 验收清单 | `.xcode/delivery/<feature>/acceptance/checklist.md` | acceptance-tester |
-| 埋点导出 | `.xcode/delivery/<feature>/telemetry/events.jsonl` | acceptance-tester |
+| 接口测试报告 | `.fxcode/delivery/<feature>/test/api/report.json` + `.md` | acceptance-tester |
+| 验收清单 | `.fxcode/delivery/<feature>/acceptance/checklist.md` | acceptance-tester |
+| 埋点导出 | `.fxcode/delivery/<feature>/telemetry/events.jsonl` | acceptance-tester |
 
 ### 13.3 ego 使用规则
 
@@ -1294,7 +1294,7 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 
 | 产物 | 路径 | 责任 |
 |---|---|---|
-| 交付包 | `.xcode/delivery/<feature>/` | 脚本生成 |
+| 交付包 | `.fxcode/delivery/<feature>/` | 脚本生成 |
 | `manifest.json` | 交付包根 | 脚本生成 |
 | 人工验收清单 | `acceptance/checklist.md` | acceptance-tester 起草，人确认 |
 | 人工反馈 | `acceptance/feedback.md` | 人填写 |
@@ -1303,7 +1303,7 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 ### 14.3 交付包结构
 
 ```text
-.xcode/delivery/<feature>/
+.fxcode/delivery/<feature>/
 ├── manifest.json              交付清单（唯一入口）
 ├── code/
 │   ├── commits.txt            提交范围（sha 列表）
@@ -1402,15 +1402,15 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | Cursor `sessionStart`、`preToolUse`、`postToolUse`、`stop` | `.cursor/hooks.json` | 同上。写入工具为 `Write`、`Edit`、`Delete` |
 | Gemini CLI `SessionStart`、`BeforeTool`、`AfterTool` | `.gemini/settings.json` | 同上。写入工具为 `write_file`、`replace`。无 Stop 事件 |
 | GitHub Copilot `sessionStart`、`preToolUse`、`postToolUse`、`sessionEnd` | `.github/hooks/xcode.json` | 同上。写入工具为 `create`、`edit`、`str_replace_editor`、`apply_patch` |
-| OpenCode 插件回调 | `.opencode/plugins/xcode/` | 同上。插件加载 `.xcode/opencode-plugin.mjs` |
+| OpenCode 插件回调 | `.opencode/plugins/xcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
 | Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/xcode.json` | 同上。写入工具为 `apply_patch` |
-| Git `pre-commit` | `.xcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
+| Git `pre-commit` | `.fxcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
 
 Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)
 
 ### 15.3 直接运行
 
-总管 组织阶段流转。承担阶段任务的 Agent 在项目根目录运行校验。入口为 `node .xcode/gate.mjs check <阶段>`。用 `status` 查看最新有效阶段和下一阶段角色。用 `verify <阶段>` 只读检查既有证据。P6 的红绿命令见第 10.8 节。
+总管 组织阶段流转。承担阶段任务的 Agent 在项目根目录运行校验。入口为 `node .fxcode/gate.mjs check <阶段>`。用 `status` 查看最新有效阶段和下一阶段角色。用 `verify <阶段>` 只读检查既有证据。P6 的红绿命令见第 10.8 节。
 
 Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核对证据后继续推进已授权的阶段。业务裁决、高风险授权和正式交付签字交给有权限的人。
 
@@ -1433,7 +1433,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 ### 15.7 任务中心上报开关
 
-安装器通过 `--center <url>` 开启上报。`--center-project <id>` 可选，覆盖上报中的项目标识。无 `--center` 时不写 `.xcode/center.json`，不建遥测目录，不发请求。已有 `center.json` 内容一致时复用；内容不一致时按冲突处理（`harness/src/install.mts:144`）。
+安装器通过 `--center <url>` 开启上报。`--center-project <id>` 可选，覆盖上报中的项目标识。无 `--center` 时不写 `.fxcode/center.json`，不建遥测目录，不发请求。已有 `center.json` 内容一致时复用；内容不一致时按冲突处理（`harness/src/install.mts:144`）。
 
 地址必须是 http 或 https。`--center-project` 不能单独使用。安装报告 `center.state` 为 `configured` 或 `not-requested`（`harness/src/install.mts:307`）。
 
@@ -1443,7 +1443,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 ### 15.9 失败旁路
 
-发送失败或超时后事件写入 `.xcode/evidence/telemetry/queue.jsonl`，最多 500 条，超出丢弃最旧。下次发送成功时续传最早 50 条（`harness/src/center.mts:71`、`harness/src/center.mts:146`）。上报异常不改变校验退出码和证据（`harness/src/center.mts:120`、`harness/src/center.mts:154`）。
+发送失败或超时后事件写入 `.fxcode/evidence/telemetry/queue.jsonl`，最多 500 条，超出丢弃最旧。下次发送成功时续传最早 50 条（`harness/src/center.mts:71`、`harness/src/center.mts:146`）。上报异常不改变校验退出码和证据（`harness/src/center.mts:120`、`harness/src/center.mts:154`）。
 
 ---
 
@@ -1455,7 +1455,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 ### 16.2 测试命令配置
 
-- 在 `.xcode/task.json` 中按 AC 配置测试命令。P8 和 P9 另配该阶段的测试命令、输入和用例。
+- 在 `.fxcode/task.json` 中按 AC 配置测试命令。P8 和 P9 另配该阶段的测试命令、输入和用例。
 - 运行命令使用参数数组。测试入口按第 15.4 节生成报告。
 - 项目使用多种语言时，按当前 AC 和阶段选用命令。缺少命令或运行工具时，暂停对应阶段。
 
@@ -1536,9 +1536,9 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 | 层次 | 问题 | 数据源 |
 |---|---|---|
-| 状态可见 | 谁在忙什么，功能卡在哪 | `.xcode/board.md` |
-| 变更可溯 | 为什么状态变化 | `.xcode/board.log`。使用 Git 时也可核对提交记录 |
-| 证据可达 | AC 是否有证据 | `.xcode/evidence/` |
+| 状态可见 | 谁在忙什么，功能卡在哪 | `.fxcode/board.md` |
+| 变更可溯 | 为什么状态变化 | `.fxcode/board.log`。使用 Git 时也可核对提交记录 |
+| 证据可达 | AC 是否有证据 | `.fxcode/evidence/` |
 
 ### 19.2 看板日志格式
 
@@ -1554,8 +1554,8 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-19.3.1 | 每次派工与收工写 `.xcode/board.log` | MUST |
-| M-19.3.2 | 有生成工具时，由 `.xcode/board.log` 生成 `.xcode/board.md`。工具缺失时，总管 按日志维护看板 | SHOULD |
+| M-19.3.1 | 每次派工与收工写 `.fxcode/board.log` | MUST |
+| M-19.3.2 | 有生成工具时，由 `.fxcode/board.log` 生成 `.fxcode/board.md`。工具缺失时，总管 按日志维护看板 | SHOULD |
 | M-19.3.3 | 阻塞项必须带原因与上报对象 | MUST |
 
 ---
@@ -1571,7 +1571,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 ### 20.2 存储位置
 
 ```text
-.xcode/kb/
+.fxcode/kb/
 ├── index.jsonl                索引。一行一条
 ├── entries/
 │   └── <id>.md                条目正文
@@ -1608,7 +1608,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 | 做法 | 以后怎么做 |
 | 验证方式 | 怎么确认做法有效 |
 | 反例 | 什么情况下不适用 |
-| 来源证据 | 指向 `.xcode/evidence/` 的记录路径，或评审文件路径 |
+| 来源证据 | 指向 `.fxcode/evidence/` 的记录路径，或评审文件路径 |
 | 适用范围 | 本功能 / 本项目 / 通用 |
 | 标签 | 便于检索。至少一个 |
 
@@ -1749,7 +1749,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 | W-010 | 接入 Codex 和 Git Hook | 2 | W-005 | 与直接校验使用同一入口 | 见 F-001 验证 |
 | W-011 | 写语言规则模板 6 种 | 2 | — | python / java / js / ts / react / vue | todo |
 | W-012 | 写 DSL 生成器（`.feature` → 测试代码） | 3 | W-007 | 一条用例生成可跑测试 | todo |
-| W-013 | 看板实时推送 | 3 | — | 由 `.xcode/board.log` 生成 `.xcode/board.md` | todo |
+| W-013 | 看板实时推送 | 3 | — | 由 `.fxcode/board.log` 生成 `.fxcode/board.md` | todo |
 | W-014 | `roles/*.md` 补齐知识库职责 | 2 | — | knowledge-manager 条目职责入角色文件 | todo |
 
 ---
@@ -1762,6 +1762,6 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 | `gherkin.md` | 本规范第 6 章引用其 AC 格式；第 10.4 节引用其测试 DSL 语法。不重复表述 |
 | `roles/*.md` | 本规范第 3 章引用其角色定义与复核关系。角色名与缩写见 3.2 |
 | `dev-team.md` | 本规范第 3 章的展开。组队、派工、复核隔离、收工流程 |
-| `templates/board.md` | 本仓库的示例看板。项目看板路径为 `.xcode/board.md`。数据源见第 19 章 |
-| `.xcode/kb/` | 本规范第 20 章定义其结构与复用规则 |
+| `templates/board.md` | 本仓库的示例看板。项目看板路径为 `.fxcode/board.md`。数据源见第 19 章 |
+| `.fxcode/kb/` | 本规范第 20 章定义其结构与复用规则 |
 | `README.md` | 本规范定稿后同步进度 |

@@ -8,7 +8,7 @@ import test from "node:test";
 
 const source = fileURLToPath(new URL("../", import.meta.url));
 const installer = join(source, "harness/dist/install.mjs");
-const gateFile = ".xcode/gate.mjs";
+const gateFile = ".fxcode/gate.mjs";
 
 function tempProject(context, git = false) {
     const root = realpathSync(mkdtempSync(join(tmpdir(), "23-agents-test-")));
@@ -55,9 +55,9 @@ function readJson(root, name) {
 
 function initTask(root, customize = () => {}) {
     node(root, installer, [root, "--agent", "codex"]);
-    const config = readJson(root, ".xcode/task.example.json");
+    const config = readJson(root, ".fxcode/task.example.json");
     customize(config);
-    writeJson(root, ".xcode/task.json", config);
+    writeJson(root, ".fxcode/task.json", config);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
         const signoff = ["p5", "p7", "p10"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
@@ -89,7 +89,7 @@ test("AC-007 / AC-008. Preview does not write and a plain directory can install"
     write(root, "pom.xml", "<project><parent><artifactId>spring-boot-starter-parent</artifactId></parent></project>");
     write(root, "pyproject.toml", '[project]\nname = "example"\ndependencies = ["fastapi"]\n');
     const preview = node(root, installer, [root, "--agent", "codex", "--check"]);
-    assert.equal(existsSync(join(root, ".xcode")), false);
+    assert.equal(existsSync(join(root, ".fxcode")), false);
     assert.equal(JSON.parse(preview.stdout).selfcheck, "not-run");
     const output = preview.stdout + preview.stderr;
     for (const marker of [/node/i, /typescript|\bts\b/i, /next/i, /java/i, /spring/i, /python/i, /fastapi/i, /postgres|\bpg\b/i, /codex/i]) {
@@ -99,10 +99,10 @@ test("AC-007 / AC-008. Preview does not write and a plain directory can install"
     assert.equal(JSON.parse(installed.stdout).selfcheck, "passed");
     node(root, installer, [root, "--agent", "codex"]);
     assert.equal(existsSync(join(root, ".git")), false);
-    for (const path of [".xcode/START.md", ".xcode/CONTRACT.md", gateFile,
-        ".xcode/roles/team-lead.md", ".xcode/test-reporter.mjs", ".xcode/install.json",
-        ".xcode/templates/test-config/java.md", ".xcode/templates/test-config/python.md",
-        ".xcode/templates/test-config/node.md", ".codex/hooks.json"]) {
+    for (const path of [".fxcode/START.md", ".fxcode/CONTRACT.md", gateFile,
+        ".fxcode/roles/team-lead.md", ".fxcode/test-reporter.mjs", ".fxcode/install.json",
+        ".fxcode/templates/test-config/java.md", ".fxcode/templates/test-config/python.md",
+        ".fxcode/templates/test-config/node.md", ".codex/hooks.json"]) {
         assert.equal(existsSync(join(root, path)), true, path);
     }
     gate(root, ["selfcheck"]);
@@ -147,18 +147,18 @@ test("AC-008 / AC-010. Unknown project stack and Git remain optional", (context)
     assert.deepEqual(report.project.frameworks, []);
     assert.deepEqual(report.project.databases, []);
     assert.equal(existsSync(join(root, ".git")), false);
-    assert.equal(existsSync(join(root, ".xcode", "gate.mjs")), true);
+    assert.equal(existsSync(join(root, ".fxcode", "gate.mjs")), true);
     assert.equal(existsSync(join(root, ".codex", "hooks.json")), false);
     assert.ok(report.hints.length);
 });
 
-test("AC-010. Claude Code registers a project hook that points to .xcode", (context) => {
+test("AC-010. Claude Code registers a project hook that points to .fxcode", (context) => {
     const root = tempProject(context);
     const report = JSON.parse(node(root, installer, [root, "--agent", "claude-code"]).stdout);
     const handler = readJson(root, ".claude/settings.json").hooks.SessionStart[0].hooks[0];
     const commandArgs = handler.args.map((arg) => arg.replace("${CLAUDE_PROJECT_DIR}", root));
     assert.equal(report.hooks.agent.triggerVerified, false);
-    assert.match(execute(root, handler.command, commandArgs).stdout, /\.xcode\/START\.md/);
+    assert.match(execute(root, handler.command, commandArgs).stdout, /\.fxcode\/START\.md/);
     assert.equal(existsSync(join(root, ".codex")), false);
 });
 
@@ -188,7 +188,7 @@ test("F-002 AC-001 / AC-004. Common hosts register project-local hooks without r
         if (event) assert.ok(readJson(fresh, path).hooks[event].length, host);
         else {
             assert.equal(existsSync(join(fresh, ".opencode/plugins/xcode/index.js")), true);
-            assert.equal(existsSync(join(fresh, ".xcode/opencode-plugin.mjs")), true);
+            assert.equal(existsSync(join(fresh, ".fxcode/opencode-plugin.mjs")), true);
         }
         assert.deepEqual(JSON.parse(node(fresh, installer, selected).stdout).files.created, [], host);
     }
@@ -208,8 +208,8 @@ test("F-002 AC-006. Each host gets an entry file that points to the installed co
         const fresh = tempProject(context);
         const report = JSON.parse(node(fresh, installer, [fresh, "--agent", host]).stdout);
         const text = readFileSync(join(fresh, path), "utf8");
-        assert.match(text, /\.xcode\/START\.md/, host);
-        assert.match(text, /\.xcode\/CONTRACT\.md/, host);
+        assert.match(text, /\.fxcode\/START\.md/, host);
+        assert.match(text, /\.fxcode\/CONTRACT\.md/, host);
         assert.ok(report.files.created.includes(path), host);
         assert.deepEqual(JSON.parse(node(fresh, installer, [fresh, "--agent", host]).stdout).files.created, [], host);
 
@@ -329,7 +329,7 @@ test("AC-004. Skip, error and success do not count as red", (context) => {
         const result = gate(root, ["red", "AC-001"], { expected: "failure" });
         assert.match(result.stderr, /预期断言失败/);
     }
-    assert.equal(existsSync(join(root, ".xcode/evidence/p6/F-001-example/AC-001-red.json")), false);
+    assert.equal(existsSync(join(root, ".fxcode/evidence/p6/F-001-example/AC-001-red.json")), false);
 });
 
 test("AC-004. Each AC can progress independently and needs P8 coverage", (context) => {
@@ -337,7 +337,7 @@ test("AC-004. Each AC can progress independently and needs P8 coverage", (contex
     initTask(root, (config) => {
         config.acceptance["AC-002"] = {
             source: ["second.mjs"], tests: ["test_second.mjs"], case: "AC-002",
-            command: ["node", "--test", "--test-reporter=./.xcode/test-reporter.mjs", "test_second.mjs"],
+            command: ["node", "--test", "--test-reporter=./.fxcode/test-reporter.mjs", "test_second.mjs"],
         };
     });
     reviewDesign(root);
@@ -403,14 +403,58 @@ function receivedEvents(center) {
     return center.records().flatMap((item) => item.events);
 }
 
+test("F-004 T-010. Uninstall removes only unchanged installer files and keeps user data", (context) => {
+    const root = tempProject(context, true);
+    const endpoint = "http://center.example/api/v1/events";
+    node(root, installer, [root, "--agent", "codex", "--git-hook", "--center", endpoint]);
+    write(root, ".fxcode/task.json", JSON.stringify({ feature: "DEMO" }));
+    write(root, ".fxcode/evidence/p1/note.txt", "kept\n");
+    const edited = readFileSync(join(root, ".fxcode/START.md"), "utf8") + "\n<!-- 手工修改 -->\n";
+    write(root, ".fxcode/START.md", edited);
+    write(root, "AGENTS.md", "# Project rules\n");
+
+    const preview = JSON.parse(node(root, installer, [root, "--uninstall", "--check"]).stdout);
+    assert.equal(preview.mode, "uninstall-check");
+    assert.equal(existsSync(join(root, ".fxcode/gate.mjs")), true);
+    assert.ok(preview.files.deleted.includes(".fxcode/gate.mjs"));
+
+    const report = JSON.parse(node(root, installer, [root, "--uninstall"]).stdout);
+    assert.equal(report.mode, "uninstall");
+    assert.ok(report.version);
+    assert.deepEqual(report.files, preview.files);
+    for (const name of [".fxcode/gate.mjs", ".fxcode/CONTRACT.md", ".fxcode/install.json",
+        ".fxcode/roles/team-lead.md", ".codex/hooks.json", ".git/hooks/pre-commit"]) {
+        assert.ok(report.files.deleted.includes(name), name);
+        assert.equal(existsSync(join(root, name)), false, name);
+    }
+    assert.equal(existsSync(join(root, ".codex")), false);
+    assert.equal(existsSync(join(root, ".fxcode/roles")), false);
+    assert.equal(existsSync(join(root, ".fxcode")), true);
+
+    assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8"), edited);
+    assert.ok(report.files.skipped.some(({name, reason}) => name === ".fxcode/START.md" && reason === "changed"));
+    assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# Project rules\n");
+    assert.ok(report.files.skipped.some(({name, reason}) => name === "AGENTS.md" && reason === "project-original"));
+    assert.ok(report.files.skipped.some(({name, reason}) => name === ".fxcode/task.json" && reason === "user-data"));
+    assert.ok(report.files.skipped.some(({name, reason}) => name === ".fxcode/center.json" && reason === "user-data"));
+    assert.ok(report.files.skipped.some(({name, reason}) => name === ".fxcode/evidence/" && reason === "user-data"));
+    assert.equal(existsSync(join(root, ".fxcode/evidence/p1/note.txt")), true);
+    assert.equal(readJson(root, ".fxcode/center.json").endpoint, endpoint);
+    assert.ok(report.files.retained.every((name) => !report.files.deleted.includes(name)));
+
+    const repeat = JSON.parse(node(root, installer, [root, "--uninstall"]).stdout);
+    assert.deepEqual(repeat.files.deleted, []);
+    assert.equal(existsSync(join(root, ".fxcode/evidence/p1/note.txt")), true);
+});
+
 test("F-003 AC-001. Default install has no center config and no telemetry directory", (context) => {
     const root = tempProject(context);
     const report = JSON.parse(node(root, installer, [root, "--agent", "codex"]).stdout);
     assert.equal(report.center.state, "not-requested");
-    assert.equal(existsSync(join(root, ".xcode/center.json")), false);
+    assert.equal(existsSync(join(root, ".fxcode/center.json")), false);
     initTask(root);
     gate(root, ["check", "p1"]);
-    assert.equal(existsSync(join(root, ".xcode/evidence/telemetry")), false);
+    assert.equal(existsSync(join(root, ".fxcode/evidence/telemetry")), false);
 });
 
 test("F-003 AC-002. Explicit center install writes config and validates arguments", (context) => {
@@ -419,10 +463,10 @@ test("F-003 AC-002. Explicit center install writes config and validates argument
     const report = JSON.parse(node(root, installer, [root, "--agent", "codex",
         "--center", endpoint, "--center-project", "demo"]).stdout);
     assert.equal(report.center.state, "configured");
-    assert.deepEqual(readJson(root, ".xcode/center.json"), { endpoint, project: "demo" });
-    const before = readFileSync(join(root, ".xcode/center.json"), "utf8");
+    assert.deepEqual(readJson(root, ".fxcode/center.json"), { endpoint, project: "demo" });
+    const before = readFileSync(join(root, ".fxcode/center.json"), "utf8");
     node(root, installer, [root, "--agent", "codex"]);
-    assert.equal(readFileSync(join(root, ".xcode/center.json"), "utf8"), before);
+    assert.equal(readFileSync(join(root, ".fxcode/center.json"), "utf8"), before);
     const invalid = tempProject(context);
     node(invalid, installer, [invalid, "--center", "ftp://center.example"], { expected: "failure" });
     node(invalid, installer, [invalid, "--center-project", "demo"], { expected: "failure" });
@@ -437,8 +481,8 @@ test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (c
     center.clear();
     gate(root, ["check", "p1"], { env });
     const first = receivedEvents(center);
-    const task = first.find((event) => event.type === "com.xcode.spec.task");
-    const step = first.find((event) => event.type === "com.xcode.spec.step");
+    const task = first.find((event) => event.type === "com.fxcode.spec.task");
+    const step = first.find((event) => event.type === "com.fxcode.spec.step");
     assert.ok(task, "task event is sent");
     assert.ok(step, "step event is sent");
     for (const event of [task, step]) {
@@ -459,7 +503,7 @@ test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (c
     assert.equal(center.records()[0].headers.authorization, "Bearer local-test-token");
     center.clear();
     gate(root, ["check", "p2"], { env });
-    assert.equal(receivedEvents(center).some((event) => event.type === "com.xcode.spec.task"), false);
+    assert.equal(receivedEvents(center).some((event) => event.type === "com.fxcode.spec.task"), false);
 
     reviewDesign(root);
     write(root, "example.mjs", "export const total = () => 0;\n");
@@ -478,20 +522,20 @@ test("F-003 AC-003. Unreachable center queues events without changing exit code"
     initTask(root);
     node(root, installer, [root, "--agent", "codex", "--center", "http://127.0.0.1:1/api/v1/events"]);
     gate(root, ["check", "p1"]);
-    assert.equal(existsSync(join(root, ".xcode/evidence/p1")), true);
-    const lines = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n");
+    assert.equal(existsSync(join(root, ".fxcode/evidence/p1")), true);
+    const lines = readFileSync(join(root, ".fxcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n");
     assert.ok(lines.length >= 1);
-    assert.ok(lines.map((line) => JSON.parse(line).type).includes("com.xcode.spec.step"));
+    assert.ok(lines.map((line) => JSON.parse(line).type).includes("com.fxcode.spec.step"));
 });
 
 test("F-003 AC-004. Failed replay keeps queued events", async (context) => {
     const root = tempProject(context);
     initTask(root);
     node(root, installer, [root, "--agent", "codex", "--center", "http://127.0.0.1:1/api/v1/events"]);
-    const queued = [{ id: "kept-1", type: "com.xcode.spec.step" }];
-    write(root, ".xcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
+    const queued = [{ id: "kept-1", type: "com.fxcode.spec.step" }];
+    write(root, ".fxcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
     gate(root, ["status"]);
-    const queuePath = join(root, ".xcode/evidence/telemetry/queue.jsonl");
+    const queuePath = join(root, ".fxcode/evidence/telemetry/queue.jsonl");
     const remaining = readFileSync(queuePath, "utf8").trim().split("\n").map((line) => JSON.parse(line));
     assert.ok(remaining.some((event) => event.id === "kept-1"));
 });
@@ -501,8 +545,8 @@ test("F-003 AC-004. Success drains the oldest 50 events and caps the queue at 50
     const center = await centerServer(context);
     initTask(root);
     node(root, installer, [root, "--agent", "codex", "--center", center.endpoint]);
-    const queued = Array.from({ length: 55 }, (_, index) => ({ id: `queued-${index}`, type: "com.xcode.spec.step" }));
-    write(root, ".xcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
+    const queued = Array.from({ length: 55 }, (_, index) => ({ id: `queued-${index}`, type: "com.fxcode.spec.step" }));
+    write(root, ".fxcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
     center.clear();
     gate(root, ["status"]);
     const events = receivedEvents(center);
@@ -510,15 +554,15 @@ test("F-003 AC-004. Success drains the oldest 50 events and caps the queue at 50
         assert.ok(events.some((event) => event.id === `queued-${index}`), `queued-${index} was drained`);
     }
     assert.equal(events.some((event) => event.id === "queued-50"), false);
-    assert.equal(events.some((event) => event.type === "com.xcode.spec.status"), true);
-    const remaining = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(events.some((event) => event.type === "com.fxcode.spec.status"), true);
+    const remaining = readFileSync(join(root, ".fxcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
     assert.deepEqual(remaining, queued.slice(50));
 
-    write(root, ".xcode/evidence/telemetry/queue.jsonl",
+    write(root, ".fxcode/evidence/telemetry/queue.jsonl",
         Array.from({ length: 500 }, (_, index) => JSON.stringify({ id: `full-${index}` })).join("\n") + "\n");
-    writeJson(root, ".xcode/center.json", { endpoint: "http://127.0.0.1:1/api/v1/events", project: "demo" });
+    writeJson(root, ".fxcode/center.json", { endpoint: "http://127.0.0.1:1/api/v1/events", project: "demo" });
     gate(root, ["status"]);
-    const capped = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    const capped = readFileSync(join(root, ".fxcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
     assert.equal(capped.length, 500);
     assert.equal(capped.some((event) => event.id === "full-0"), false);
 });

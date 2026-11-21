@@ -86,4 +86,4 @@
 
 > 收尾时填写：
 > - 决定: ...（写入 `decisions.md`）
-> - 教训: ...（写入 `.xcode/kb/entries/` 并登记 `index.jsonl`）
+> - 教训: ...（写入 `.fxcode/kb/entries/` 并登记 `index.jsonl`）

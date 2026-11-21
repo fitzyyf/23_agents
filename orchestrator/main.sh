@@ -11,8 +11,8 @@ if [[ "$#" -gt 1 || "${1:-}" == "--help" ]]; then
 fi
 
 cd -- "${1:-.}"
-if [[ ! -f .xcode/gate.mjs || ! -f .xcode/task.json ]]; then
-    printf '请先安装项目校验工具并填写 .xcode/task.json。\n' >&2
+if [[ ! -f .fxcode/gate.mjs || ! -f .fxcode/task.json ]]; then
+    printf '请先安装项目校验工具并填写 .fxcode/task.json。\n' >&2
     exit 1
 fi
-exec node .xcode/gate.mjs status
+exec node .fxcode/gate.mjs status

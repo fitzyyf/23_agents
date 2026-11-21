@@ -33,10 +33,10 @@
       "docs/example/acceptance.md"
     ],
     "p10": [
-      ".xcode/delivery/F-001-example/signoff.json",
-      ".xcode/delivery/F-001-example/manifest.json",
-      ".xcode/delivery/F-001-example/acceptance/checklist.md",
-      ".xcode/delivery/F-001-example/acceptance/feedback.md"
+      ".fxcode/delivery/F-001-example/signoff.json",
+      ".fxcode/delivery/F-001-example/manifest.json",
+      ".fxcode/delivery/F-001-example/acceptance/checklist.md",
+      ".fxcode/delivery/F-001-example/acceptance/feedback.md"
     ]
   },
   "acceptance": {
@@ -50,7 +50,7 @@
       "command": [
         "node",
         "--test",
-        "--test-reporter=./.xcode/test-reporter.mjs",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
         "test_example.mjs"
       ],
       "case": "AC-001"
@@ -61,7 +61,7 @@
       "command": [
         "node",
         "--test",
-        "--test-reporter=./.xcode/test-reporter.mjs",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
         "test_example.mjs"
       ],
       "inputs": [
@@ -78,7 +78,7 @@
       "command": [
         "node",
         "--test",
-        "--test-reporter=./.xcode/test-reporter.mjs",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
         "test_example.mjs"
       ],
       "inputs": [

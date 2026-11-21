@@ -7,7 +7,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs",
               "hook",
               "start",
               "--host",
@@ -25,7 +25,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs",
               "hook",
               "before",
               "--host",
@@ -43,7 +43,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs",
               "hook",
               "after",
               "--host",
@@ -60,7 +60,7 @@
             "type": "command",
             "command": "node",
             "args": [
-              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs",
               "hook",
               "stop",
               "--host",
