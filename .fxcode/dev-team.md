@@ -88,7 +88,7 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 | 实现缺失 | backend-dev / frontend-dev | `design.md` | 代码 |
 | 测试缺失 | unit-tester / e2e-dev | `spec.md`、`design.md` | 测试 |
 | 评审缺失 | code-reviewer | 代码、测试 | `review-code.md` |
-| 设计疑问与缺口收集缺失 | design-reviewer | 设计、实现 | `review-design.md`（疑问清单、未闭环逻辑、最小示意图） |
+| 设计歧义收敛缺失 | system-architect 列点，御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图） |
 | 验收缺失 | acceptance-tester | P7 证据 | 验收报告 |
 | 知识未沉淀 | knowledge-manager | 各阶段失败项 | `index.jsonl` 条目 |
 
@@ -189,7 +189,7 @@ flowchart TD
 | 单元测试 | unit-tester | code-reviewer、backend-dev / frontend-dev |
 | e2e 脚本 | e2e-dev | e2e-tester |
 | 接口测试脚本 | e2e-dev | acceptance-tester |
-| `review-design.md` | design-reviewer 生成；项目负责人逐项确认 | system-architect（设计侧）、domain-expert（业务侧） |
+| `review-design.md` | design-reviewer 列点；御零使确认 | system-architect（设计侧）、domain-expert（业务侧） |
 | 验收报告 | acceptance-tester | spec-owner |
 | 知识库条目 | knowledge-manager | system-architect（技术）、spec-owner（业务） |
 
