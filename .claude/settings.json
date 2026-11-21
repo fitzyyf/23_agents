@@ -1,0 +1,74 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "hook",
+              "start",
+              "--host",
+              "claude-code"
+            ]
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "hook",
+              "before",
+              "--host",
+              "claude-code"
+            ]
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "hook",
+              "after",
+              "--host",
+              "claude-code"
+            ]
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs",
+              "hook",
+              "stop",
+              "--host",
+              "claude-code"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

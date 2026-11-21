@@ -1,0 +1,3 @@
+#!/bin/sh
+# Git githooks(5) runs pre-commit from the worktree root.
+exec node .xcode/gate.mjs git --hook

@@ -1,0 +1,95 @@
+{
+  "feature": "F-001-example",
+  "roles": {
+    "implementer": "developer",
+    "reviewer": "reviewer"
+  },
+  "artifacts": {
+    "p1": [
+      "docs/example/need.md"
+    ],
+    "p2": [
+      "docs/example/spec.md"
+    ],
+    "p3": [
+      "docs/example/model.md"
+    ],
+    "p4": [
+      "docs/example/design.md",
+      "docs/example/tasks.md"
+    ],
+    "p5": [
+      "docs/example/design-review.json",
+      "docs/example/review-design.md"
+    ],
+    "p7": [
+      "docs/example/code-review.json",
+      "docs/example/review-code.md"
+    ],
+    "p8": [
+      "docs/example/integration.md"
+    ],
+    "p9": [
+      "docs/example/acceptance.md"
+    ],
+    "p10": [
+      ".xcode/delivery/F-001-example/signoff.json",
+      ".xcode/delivery/F-001-example/manifest.json",
+      ".xcode/delivery/F-001-example/acceptance/checklist.md",
+      ".xcode/delivery/F-001-example/acceptance/feedback.md"
+    ]
+  },
+  "acceptance": {
+    "AC-001": {
+      "tests": [
+        "test_example.mjs"
+      ],
+      "source": [
+        "example.mjs"
+      ],
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.xcode/test-reporter.mjs",
+        "test_example.mjs"
+      ],
+      "case": "AC-001"
+    }
+  },
+  "checks": {
+    "p8": {
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.xcode/test-reporter.mjs",
+        "test_example.mjs"
+      ],
+      "inputs": [
+        "test_example.mjs",
+        "example.mjs"
+      ],
+      "cases": {
+        "AC-001": [
+          "AC-001"
+        ]
+      }
+    },
+    "p9": {
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.xcode/test-reporter.mjs",
+        "test_example.mjs"
+      ],
+      "inputs": [
+        "test_example.mjs",
+        "example.mjs"
+      ],
+      "cases": {
+        "AC-001": [
+          "AC-001"
+        ]
+      }
+    }
+  }
+}
