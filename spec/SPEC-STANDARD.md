@@ -1430,6 +1430,21 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 
 工具前置检查只覆盖第 15.2 节列出的写入工具事件。通用 Shell、其他编辑工具和手工操作仍须遵守阶段校验。Git 本地 Hook 可以被跳过。项目需要强制合入控制时，受保护的合入流程应执行同一校验策略。同一身份能修改源码和校验器时，文件摘要用于检测正常变更。独立复核仍需确认真实性。
 
+
+### 15.7 任务中心上报开关
+
+安装器通过 `--center <url>` 开启上报。`--center-project <id>` 可选，覆盖上报中的项目标识。无 `--center` 时不写 `.xcode/center.json`，不建遥测目录，不发请求。已有 `center.json` 内容一致时复用；内容不一致时按冲突处理（`harness/src/install.mts:144`）。
+
+地址必须是 http 或 https。`--center-project` 不能单独使用。安装报告 `center.state` 为 `configured` 或 `not-requested`（`harness/src/install.mts:307`）。
+
+### 15.8 上报事件与边界
+
+`check`、`attest`、`red`、`green`、`status` 成功后上报事件。`verify`、`hooks`、`git`、`selfcheck`、Hook 的 `before`/`after` 不上报（`harness/src/gate.mts:582`、`harness/src/gate.mts:614`）。事件信封采用 CloudEvents 1.0 子集，含 `id`、`type`、`time`、`source`、`device`、`operator`、`payload`。payload 只允许 `ac`、`phase`、`command`、`verdict`、`actor`、`feature`、`acs`、`roles`、`summary`。令牌只从环境变量 `XCODE_CENTER_TOKEN` 读取（`harness/src/center.mts:86`）。
+
+### 15.9 失败旁路
+
+发送失败或超时后事件写入 `.xcode/evidence/telemetry/queue.jsonl`，最多 500 条，超出丢弃最旧。下次发送成功时续传最早 50 条（`harness/src/center.mts:71`、`harness/src/center.mts:146`）。上报异常不改变校验退出码和证据（`harness/src/center.mts:120`、`harness/src/center.mts:154`）。
+
 ---
 
 ## 16. 语言规则

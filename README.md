@@ -294,6 +294,7 @@ sequenceDiagram
 |---|---|---|
 | 预检，不写文件 | `sh install.sh . --agent <宿主> --check` | 维护人 |
 | 安装 | `sh install.sh . --agent <宿主>`，可加 `--git-hook` | 维护人 |
+| 开启任务中心上报 | 安装时加 `--center <url> [--center-project <id>]` | 维护人 |
 | 跳过 Agent Hook | `--agent none` | 维护人 |
 | 自检 | `node .xcode/gate.mjs selfcheck` | 任何人 |
 | 看当前阶段和下一步 | `node .xcode/gate.mjs status` | 任何人 |
