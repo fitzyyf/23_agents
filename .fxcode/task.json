@@ -1,173 +1,115 @@
 {
-  "feature": "F-004-center-ui",
+  "feature": "F-005-install-docs",
   "roles": {
-    "implementer": "impl-001",
-    "reviewer": "design-reviewer"
+    "implementer": "impl-003",
+    "reviewer": "cr-003"
   },
   "artifacts": {
     "p1": [
-      ".fxcode/features/F-004-center-ui/need.md"
+      ".fxcode/features/F-005-install-docs/need.md",
+      ".fxcode/product/term.md",
+      ".fxcode/product/backlog.md",
+      ".fxcode/team.md",
+      ".fxcode/board.log"
     ],
     "p2": [
-      ".fxcode/features/F-004-center-ui/spec.md"
+      ".fxcode/features/F-005-install-docs/spec.md"
     ],
     "p3": [
-      ".fxcode/features/F-004-center-ui/model.md"
+      ".fxcode/features/F-005-install-docs/model.md"
     ],
     "p4": [
-      ".fxcode/features/F-004-center-ui/design.md",
-      ".fxcode/features/F-004-center-ui/api.md",
-      ".fxcode/features/F-004-center-ui/ui-prototype.html",
-      ".fxcode/features/F-004-center-ui/tasks.md"
+      ".fxcode/features/F-005-install-docs/design.md",
+      ".fxcode/features/F-005-install-docs/tasks.md",
+      ".fxcode/features/F-005-install-docs/modules/installer.md"
     ],
     "p5": [
-      ".fxcode/features/F-004-center-ui/review-design.json",
-      ".fxcode/features/F-004-center-ui/review-design.md"
+      ".fxcode/features/F-005-install-docs/review-design.json",
+      ".fxcode/features/F-005-install-docs/review-design.md",
+      ".fxcode/cards/p5-review-design-card.md",
+      ".fxcode/cards/p5-review-design-card-report.md"
     ],
     "p7": [
-      ".fxcode/features/F-004-center-ui/code-review.json",
-      ".fxcode/features/F-004-center-ui/review-code.md"
+      ".fxcode/features/F-005-install-docs/code-review.json",
+      ".fxcode/features/F-005-install-docs/review-code.md"
     ],
     "p8": [
-      ".fxcode/features/F-004-center-ui/integration.md"
+      ".fxcode/features/F-005-install-docs/integration.md"
     ],
     "p9": [
-      ".fxcode/features/F-004-center-ui/acceptance.md"
+      ".fxcode/features/F-005-install-docs/acceptance.md"
     ],
     "p10": [
-      ".fxcode/delivery/F-004-center-ui/signoff.json",
-      ".fxcode/delivery/F-004-center-ui/manifest.json",
-      ".fxcode/delivery/F-004-center-ui/acceptance/checklist.md",
-      ".fxcode/delivery/F-004-center-ui/acceptance/feedback.md"
+      ".fxcode/delivery/F-005-install-docs/signoff.json",
+      ".fxcode/delivery/F-005-install-docs/manifest.json",
+      ".fxcode/delivery/F-005-install-docs/acceptance/checklist.md",
+      ".fxcode/delivery/F-005-install-docs/acceptance/feedback.md"
     ]
   },
   "acceptance": {
     "AC-001": {
       "tests": [
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
       "source": [
-        "center-server/src/events.mts",
-        "center-server/src/db.mts"
+        "harness/src/install.mts",
+        "harness/dist/install.mjs"
       ],
       "command": [
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
-      "case": "AC-001"
+      "case": "F-005-AC-001"
     },
     "AC-002": {
       "tests": [
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
       "source": [
-        "center-server/src/auth.mts"
+        "templates/docs-readme.md",
+        "harness/dist/install.mjs"
       ],
       "command": [
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
-      "case": "AC-002"
+      "case": "F-005-AC-002"
     },
     "AC-003": {
       "tests": [
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
       "source": [
-        "center-server/src/projects.mts"
+        "harness/src/install.mts",
+        "harness/dist/install.mjs"
       ],
       "command": [
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
-      "case": "AC-003"
+      "case": "F-005-AC-003"
     },
     "AC-004": {
       "tests": [
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
       "source": [
-        "center-server/src/events.mts",
-        "center-server/src/db.mts"
+        "harness/task.example.json",
+        ".fxcode/task.example.json"
       ],
       "command": [
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
+        "tests/harness.test.mjs"
       ],
-      "case": "AC-004"
-    },
-    "AC-005": {
-      "tests": [
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
-      ],
-      "source": [
-        "center-server/src/board.mts"
-      ],
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
-      ],
-      "case": "AC-005"
-    },
-    "AC-006": {
-      "tests": [
-        "tests/ui.e2e.mjs"
-      ],
-      "source": [
-        "center-web/src/App.tsx"
-      ],
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/ui.e2e.mjs"
-      ],
-      "case": "AC-006"
-    },
-    "AC-007": {
-      "tests": [
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
-      ],
-      "source": [
-        "center-server/src/events.mts",
-        "center-web/src/App.tsx"
-      ],
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
-      ],
-      "case": "ui-AC-007"
-    },
-    "AC-008": {
-      "tests": [
-        "tests/center-server.test.mjs"
-      ],
-      "source": [
-        "center-server/src/admin.mts"
-      ],
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
-      ],
-      "case": "AC-008"
+      "case": "F-005-AC-004"
     }
   },
   "checks": {
@@ -176,44 +118,28 @@
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
+        "tests/harness.test.mjs"
       ],
       "inputs": [
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs",
-        "center-server/src/events.mts",
-        "center-server/src/auth.mts",
-        "center-server/src/projects.mts",
-        "center-server/src/admin.mts",
-        "center-server/src/board.mts",
-        "center-server/src/db.mts",
-        "center-web/src/App.tsx"
+        "tests/harness.test.mjs",
+        "harness/src/install.mts",
+        "harness/dist/install.mjs",
+        "templates/docs-readme.md",
+        "harness/task.example.json",
+        ".fxcode/task.example.json"
       ],
       "cases": {
         "AC-001": [
-          "AC-001"
+          "F-005-AC-001"
         ],
         "AC-002": [
-          "AC-002"
+          "F-005-AC-002"
         ],
         "AC-003": [
-          "AC-003"
+          "F-005-AC-003"
         ],
         "AC-004": [
-          "AC-004"
-        ],
-        "AC-005": [
-          "AC-005"
-        ],
-        "AC-006": [
-          "AC-006"
-        ],
-        "AC-007": [
-          "AC-007"
-        ],
-        "AC-008": [
-          "AC-008"
+          "F-005-AC-004"
         ]
       }
     },
@@ -222,44 +148,28 @@
         "node",
         "--test",
         "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs"
+        "tests/harness.test.mjs"
       ],
       "inputs": [
-        "tests/center-server.test.mjs",
-        "tests/ui.e2e.mjs",
-        "center-server/src/events.mts",
-        "center-server/src/auth.mts",
-        "center-server/src/projects.mts",
-        "center-server/src/admin.mts",
-        "center-server/src/board.mts",
-        "center-server/src/db.mts",
-        "center-web/src/App.tsx"
+        "tests/harness.test.mjs",
+        "harness/src/install.mts",
+        "harness/dist/install.mjs",
+        "templates/docs-readme.md",
+        "harness/task.example.json",
+        ".fxcode/task.example.json"
       ],
       "cases": {
         "AC-001": [
-          "AC-001"
+          "F-005-AC-001"
         ],
         "AC-002": [
-          "AC-002"
+          "F-005-AC-002"
         ],
         "AC-003": [
-          "AC-003"
+          "F-005-AC-003"
         ],
         "AC-004": [
-          "AC-004"
-        ],
-        "AC-005": [
-          "AC-005"
-        ],
-        "AC-006": [
-          "AC-006"
-        ],
-        "AC-007": [
-          "AC-007"
-        ],
-        "AC-008": [
-          "AC-008"
+          "F-005-AC-004"
         ]
       }
     }

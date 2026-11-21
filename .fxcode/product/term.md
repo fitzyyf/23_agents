@@ -26,3 +26,5 @@
 | 返工 | rework | 任一关联验收条件的最新结论为 `fail`。界面显示 !。 | F-004 spec.md |
 | 进行中 | active | 任务卡有关联验收条件通过，但未全部通过。界面显示 ●。 | F-004 spec.md |
 | 未开始 | not started | 任务卡的关联验收条件没有 `pass` 或 `fail` 结论。进度显示「—」。界面显示 ○。 | F-004 spec.md |
+| 商务文档目录 | business documents directory | 目标项目 `docs/` 目录。存放招标文件、应标方案、解决方案、交流记录、调研记录，不放工程产物。 | 用户口述，2026-11-21；F-005 need.md |
+| 文档说明文件 | documents readme | 安装器写入 `docs/README.md` 的说明文件。写明目录用途、子目录用途、安装与卸载行为、工程产物路径。 | 用户口述「在 docs 下建立 readme 文档说明」，2026-11-21 |
