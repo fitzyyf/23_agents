@@ -11,3 +11,5 @@
 2026-11-21T23:20:00Z | config | F-005-install-docs | P4返工 | 增加UML建模、模块级设计、P8范围，按金字塔结构写卡
 2026-11-21T23:20:00Z | dispatch | F-005-install-docs | p5-review-design | design-reviewer | dr-003 | subagent:independent-design-reviewer
 2026-11-21T23:35:00Z | config | F-005-install-docs | 规范变更准备 | 停止旧评审；将模型思维写入安装包规范源；待用户确认范围
+2026-11-21T23:45:00Z | blocked | F-005-install-docs | p5-review-design | design-reviewer | dr-003 | 评审被停止，未产出报告；重新派工
+2026-11-21T23:45:00Z | dispatch | F-005-install-docs | p5-review-design-retry | design-reviewer | dr-004 | subagent:independent-design-reviewer-retry
