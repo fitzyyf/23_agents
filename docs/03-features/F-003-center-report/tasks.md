@@ -17,7 +17,7 @@
 ## 任务 3：install.mts 参数与配置（AC-001、AC-002）
 
 - `--center <url>`、`--center-project <id>`：URL 非 http/https 或只给 `--center-project` 时安装失败。
-- 开启时候选文件加 `.xcode/center.json`；报告新增 `center.state`（`configured` / `not-requested`）。
+- 开启时候选文件加 `.fxcode/center.json`；报告新增 `center.state`（`configured` / `not-requested`）。
 - 已有 `center.json` 且内容一致 → `reused`；不一致 → 冲突（走现有 conflict 流程）。
 - `--help` 文本同步。
 - 完成标准：默认安装不写配置、不建 telemetry 目录。

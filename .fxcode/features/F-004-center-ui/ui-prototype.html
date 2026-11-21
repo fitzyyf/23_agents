@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F-004 任务中心 · 界面原型</title>
+<style>
+  :root {
+    color-scheme: light;
+    --background: #ffffff;
+    --foreground: #09090b;
+    --card: #ffffff;
+    --card-foreground: #09090b;
+    --popover: #ffffff;
+    --popover-foreground: #09090b;
+    --primary: #18181b;
+    --primary-foreground: #fafafa;
+    --secondary: #f4f4f5;
+    --secondary-foreground: #18181b;
+    --muted: #f4f4f5;
+    --muted-foreground: #71717a;
+    --accent: #f4f4f5;
+    --accent-foreground: #18181b;
+    --destructive: #dc2626;
+    --border: #e4e4e7;
+    --input: #e4e4e7;
+    --ring: #18181b;
+    --radius: 8px;
+    --good-ink: #15803d;
+    --active-ink: #1d4ed8;
+    --rework-ink: #b91c1c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font: 14px/1.5 Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--foreground);
+    background: var(--background);
+  }
+  .shell { max-width: 1280px; margin: 0 auto; padding: 20px 32px 56px; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 0 0 16px; border-bottom: 1px solid var(--border); }
+  .brand { font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+  .topbar-right { display: flex; align-items: center; gap: 16px; color: var(--muted-foreground); font-size: 13px; }
+  .link-btn { border: 0; background: none; padding: 4px 0; color: var(--muted-foreground); font: inherit; cursor: pointer; }
+  .link-btn:hover { color: var(--foreground); }
+  .page-title { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin: 24px 0 4px; }
+  .page-sub { color: var(--muted-foreground); margin: 0 0 20px; font-size: 13px; }
+  .filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .filters label { color: var(--muted-foreground); font-size: 13px; }
+  select, .btn, input {
+    font: inherit;
+    border: 1px solid var(--input);
+    background: var(--background);
+    color: var(--foreground);
+    border-radius: var(--radius);
+    padding: 7px 11px;
+  }
+  select:focus-visible, .btn:focus-visible, input:focus-visible, .card:focus-visible, .tabs button:focus-visible, .view-switch button:focus-visible {
+    outline: 2px solid var(--ring); outline-offset: 2px;
+  }
+  .btn { cursor: pointer; }
+  .btn-primary { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+  .btn-primary:hover { opacity: .9; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .view-switch { display: inline-flex; border: 1px solid var(--input); border-radius: var(--radius); overflow: hidden; background: var(--background); }
+  .view-switch button { border: 0; background: none; padding: 7px 14px; font: inherit; color: var(--muted-foreground); cursor: pointer; }
+  .view-switch button[aria-pressed="true"] { background: var(--secondary); color: var(--foreground); font-weight: 500; }
+  .toolbar { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .tile { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile-label { color: var(--muted-foreground); font-size: 12px; }
+  .tile-value { font-size: 24px; font-weight: 600; margin-top: 4px; letter-spacing: -.02em; }
+  .tile-foot { color: var(--muted-foreground); font-size: 12px; margin-top: 2px; }
+  .module { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px 20px; margin-bottom: 12px; }
+  .module-head { display: flex; align-items: baseline; gap: 10px; }
+  .module-title { font-size: 14px; font-weight: 600; }
+  .module-code { color: var(--muted-foreground); font-size: 12px; }
+  .module-stat { margin-left: auto; color: var(--muted-foreground); font-size: 12px; }
+  .module-progress { height: 4px; border-radius: 999px; background: var(--secondary); overflow: hidden; margin: 10px 0 18px; }
+  .module-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--active-ink); }
+  .line { display: flex; align-items: stretch; gap: 0; }
+  .card {
+    position: relative;
+    width: 208px;
+    min-height: 128px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 13px;
+    background: var(--card);
+  }
+  .card-id { color: var(--muted-foreground); font-size: 11px; letter-spacing: .04em; }
+  .card-name { font-weight: 500; margin-top: 3px; }
+  .card-state { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 9px; }
+  .state-passed { color: var(--good-ink); }
+  .state-active { color: var(--active-ink); }
+  .state-rework { color: var(--rework-ink); }
+  .state-not_started { color: var(--muted-foreground); }
+  .meter { height: 4px; border-radius: 999px; background: var(--secondary); overflow: hidden; margin-top: 10px; }
+  .meter > span { display: block; height: 100%; border-radius: 999px; background: var(--active-ink); }
+  .card-foot { display: flex; justify-content: space-between; color: var(--muted-foreground); font-size: 11px; margin-top: 8px; }
+  .arrow { display: flex; align-items: center; width: 30px; flex: none; color: var(--border); }
+  .arrow::before { content: ""; width: 100%; height: 1px; background: currentColor; }
+  .arrow::after { content: ""; border: 5px solid transparent; border-left-color: currentColor; margin-left: -1px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 18px; color: var(--muted-foreground); font-size: 12px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin-top: 16px; }
+  .panel h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; font-size: 13px; }
+  .kv dt { color: var(--muted-foreground); }
+  .kv dd { margin: 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted-foreground); font-weight: 500; font-size: 12px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 999px; background: var(--secondary); font-size: 12px; }
+  .hidden { display: none !important; }
+  .state-panel { max-width: 420px; margin: 56px auto; padding: 32px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; text-align: center; }
+  .state-panel h2 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+  .state-panel p { color: var(--muted-foreground); margin: 0 0 20px; font-size: 13px; }
+  .state-panel .btn { margin: 0 6px; }
+  .tip {
+    position: fixed; z-index: 10; pointer-events: none;
+    background: var(--popover); color: var(--popover-foreground); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 12px;
+    font-size: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.12); max-width: 260px;
+  }
+  .tip .tip-value { font-size: 15px; font-weight: 600; }
+  .tip .tip-name { color: var(--muted-foreground); }
+  .tip-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .tip-key { width: 14px; height: 2px; border-radius: 1px; background: var(--active-ink); }
+  .field { display: block; margin: 14px 0; text-align: left; }
+  .field span { display: block; color: var(--muted-foreground); font-size: 12px; margin-bottom: 6px; }
+  .field input { width: 100%; }
+  .err { color: var(--rework-ink); font-size: 12px; min-height: 18px; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 16px; }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; background: none; padding: 8px 12px; font: inherit; color: var(--muted-foreground); cursor: pointer; }
+  .tabs button.active { color: var(--foreground); border-bottom-color: var(--foreground); font-weight: 500; }
+  .spinner { width: 22px; height: 22px; margin: 0 auto 16px; border: 2px solid var(--border); border-top-color: var(--foreground); border-radius: 50%; animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .canvas-wrap {
+    position: relative; height: 800px; border: 1px solid var(--border); border-radius: 10px;
+    overflow: hidden; touch-action: none; cursor: grab;
+    background-color: #fafafa;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+  .canvas-wrap.dragging { cursor: grabbing; }
+  .canvas-viewport { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+  .canvas-links { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+  .canvas-links line { stroke: var(--border); stroke-width: 1.5; }
+  .canvas-node {
+    position: absolute; width: 250px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+    box-sizing: border-box;
+  }
+  .canvas-node.root { width: 150px; font-weight: 600; text-align: center; padding: 18px 10px; }
+  .canvas-node .module-head { margin-bottom: 10px; }
+  .canvas-cards { display: grid; gap: 8px; }
+  .canvas-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--card); }
+  .canvas-card .card-id { font-size: 10px; }
+  .canvas-card .card-name { font-size: 12px; margin-top: 0; }
+  .canvas-card .card-state { margin-top: 4px; font-size: 11px; }
+  .zoom-label { min-width: 46px; text-align: center; color: var(--muted-foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+  @media (max-width: 1020px) {
+    .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .line { flex-wrap: wrap; gap: 10px; }
+    .arrow { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="topbar">
+    <div class="brand">任务中心</div>
+    <div class="topbar-right" id="who">
+      <span id="who-text">管理员 · 全部项目</span>
+      <button class="link-btn" id="admin-link" onclick="show('admin')">用户与项目授权</button>
+      <button class="link-btn" onclick="show('login')">退出登录</button>
+    </div>
+  </div>
+
+  <section id="dashboard">
+    <h1 class="page-title">项目：xcode-spec</h1>
+    <p class="page-sub" id="sub">画布视图 · 最后更新 10:02:11</p>
+
+    <div class="filters">
+      <label for="project">项目</label>
+      <select id="project" onchange="load()">
+        <option>xcode-spec</option>
+        <option>sdpp-app</option>
+        <option>trade-web</option>
+      </select>
+      <div class="view-switch" role="group" aria-label="视图">
+        <button id="view-canvas" aria-pressed="true" onclick="setView('canvas')">画布</button>
+        <button id="view-list" aria-pressed="false" onclick="setView('list')">列表</button>
+      </div>
+      <div class="toolbar"><button class="btn btn-sm" onclick="load()">刷新</button></div>
+    </div>
+
+    <div class="metrics">
+      <div class="tile"><div class="tile-label">总体进度</div><div class="tile-value">58%</div><div class="tile-foot">22 / 38 项验收条件通过</div></div>
+      <div class="tile"><div class="tile-label">功能模块</div><div class="tile-value">3</div><div class="tile-foot">3 个模块</div></div>
+      <div class="tile"><div class="tile-label">任务卡</div><div class="tile-value">11</div><div class="tile-foot">4 通过 · 2 进行中 · 1 返工 · 4 未开始</div></div>
+      <div class="tile"><div class="tile-label">返工</div><div class="tile-value" style="color:var(--rework-ink)">1</div><div class="tile-foot">当前返工任务卡</div></div>
+    </div>
+
+    <div class="legend" aria-label="状态图例">
+      <span><i style="background:var(--good-ink)"></i>通过（✓）</span>
+      <span><i style="background:var(--active-ink)"></i>进行中（●）</span>
+      <span><i style="background:var(--rework-ink)"></i>返工（!）</span>
+      <span><i style="background:var(--muted-foreground)"></i>未开始（○）</span>
+    </div>
+
+    <div id="view-list-content" class="hidden">
+      <div class="panel" style="margin-top:0">
+        <h3>任务卡列表</h3>
+        <table>
+          <thead><tr><th>编号</th><th>名称</th><th>模块</th><th>状态</th><th>进度</th><th>最近事件</th></tr></thead>
+          <tbody id="list-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div id="view-canvas-content" class="hidden">
+      <div class="filters" style="margin-bottom:10px">
+        <div class="toolbar" style="margin-left:0">
+          <button class="btn btn-sm" onclick="zoomBy(-0.2)" aria-label="缩小">−</button>
+          <span class="zoom-label" id="zoom-label">100%</span>
+          <button class="btn btn-sm" onclick="zoomBy(0.2)" aria-label="放大">+</button>
+          <button class="btn btn-sm" onclick="resetViewport()">重置</button>
+        </div>
+      </div>
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg class="canvas-links" id="canvas-links" aria-hidden="true"></svg>
+        <div class="canvas-viewport" id="canvas-viewport">
+      <div class="canvas-content" id="canvas-content"></div>
+    </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>任务卡详情</h3>
+      <dl class="kv">
+        <dt>任务卡</dt><dd>xcode-spec:F-003:AC-003</dd>
+        <dt>关联验收条件</dt><dd>AC-003</dd>
+        <dt>进度</dt><dd>100%（1 / 1 项验收条件通过）</dd>
+        <dt>验收条件计数</dt><dd>通过 1　返工 0　未测 0</dd>
+        <dt>最近事件</dt><dd>10:02:11　pass　命令 green</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="login" class="hidden">
+    <div class="state-panel">
+      <h2>登录任务中心</h2>
+      <p>使用账号和口令登录。</p>
+      <form onsubmit="event.preventDefault(); doLogin();">
+        <label class="field"><span>账号</span><input id="user" autocomplete="username"></label>
+        <label class="field"><span>口令</span><input id="pass" type="password" autocomplete="current-password"></label>
+        <div class="err" id="login-err"></div>
+        <button class="btn btn-primary" type="submit">登录</button>
+      </form>
+    </div>
+  </section>
+
+  <section id="no-access" class="hidden">
+    <div class="state-panel">
+      <h2>无访问权限</h2>
+      <p>当前账号没有该项目的访问权限。请联系管理员开通项目授权。</p>
+      <button class="btn" onclick="show('dashboard')">返回</button>
+    </div>
+  </section>
+
+  <section id="failed" class="hidden">
+    <div class="state-panel">
+      <h2>加载失败</h2>
+      <p>暂时无法读取任务数据。</p>
+      <button class="btn btn-primary" onclick="load()">点击重试</button>
+    </div>
+  </section>
+
+  <section id="empty" class="hidden">
+    <div class="state-panel">
+      <h2>暂无任务卡</h2>
+      <p>等待成员上报事件。</p>
+    </div>
+  </section>
+
+  <section id="loading" class="hidden">
+    <div class="state-panel">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>加载中</h2>
+      <p>正在读取任务数据。</p>
+    </div>
+  </section>
+
+  <section id="admin" class="hidden">
+    <h1 class="page-title">用户与项目授权</h1>
+    <p class="page-sub">管理员功能。普通用户看不到此页。</p>
+    <div class="tabs">
+      <button class="active" onclick="adminTab(this,'admin-users')">用户</button>
+      <button onclick="adminTab(this,'admin-projects')">项目授权</button>
+    </div>
+    <div id="admin-users" class="panel" style="margin-top:0">
+      <h3>用户列表</h3>
+      <table>
+        <thead><tr><th>账号</th><th>角色</th></tr></thead>
+        <tbody>
+          <tr><td>admin</td><td><span class="chip">管理员</span></td></tr>
+          <tr><td>fin001</td><td><span class="chip">普通用户</span></td></tr>
+          <tr><td>dev002</td><td><span class="chip">普通用户</span></td></tr>
+        </tbody>
+      </table>
+      <button class="btn" style="margin-top:14px">新增用户</button>
+    </div>
+    <div id="admin-projects" class="panel hidden" style="margin-top:0">
+      <h3>项目授权</h3>
+      <table>
+        <thead><tr><th>项目</th><th>授权账号</th><th>操作</th></tr></thead>
+        <tbody><tr><td>xcode-spec</td><td>dev002、admin</td><td><button class="link-btn">编辑</button></td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div id="tip" class="tip hidden" role="tooltip"></div>
+
+<script>
+  const cards = {
+    "F-001": [
+      { id: "xcode-spec:F-001:AC-001", name: "AC-001", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "09:41:02" },
+      { id: "xcode-spec:F-001:AC-002", name: "AC-002", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "09:52:31" },
+      { id: "xcode-spec:F-001:AC-003", name: "AC-003", state: "rework", progress: 0, passed: 0, rework: 1, total: 1, last_event_time: "09:58:14" },
+      { id: "xcode-spec:F-001:AC-004", name: "AC-004", state: "not_started", progress: null, passed: 0, rework: 0, total: 1, last_event_time: null }
+    ],
+    "F-002": [
+      { id: "xcode-spec:F-002:AC-001", name: "AC-001", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "10:01:45" },
+      { id: "xcode-spec:F-002:AC-002", name: "AC-002", state: "rework", progress: 0, passed: 0, rework: 1, total: 1, last_event_time: "10:02:11" },
+      { id: "xcode-spec:F-002:AC-003", name: "AC-003", state: "not_started", progress: null, passed: 0, rework: 0, total: 1, last_event_time: null }
+    ],
+    "F-003": [
+      { id: "xcode-spec:F-003:AC-001", name: "AC-001", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "09:30:20" },
+      { id: "xcode-spec:F-003:AC-002", name: "AC-002", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "09:49:08" },
+      { id: "xcode-spec:F-003:AC-003", name: "AC-003", state: "passed", progress: 100, passed: 1, rework: 0, total: 1, last_event_time: "10:02:11" },
+      { id: "xcode-spec:F-003:AC-004", name: "AC-004", state: "not_started", progress: null, passed: 0, rework: 0, total: 1, last_event_time: null }
+    ]
+  };
+  const stateMeta = {
+    passed:      { cls: "state-passed",      icon: "✓", label: "通过" },
+    active:      { cls: "state-active",      icon: "●", label: "进行中" },
+    rework:      { cls: "state-rework",      icon: "!", label: "返工" },
+    not_started: { cls: "state-not_started", icon: "○", label: "未开始" }
+  };
+  const colorOf = { passed: "var(--good-ink)", active: "var(--active-ink)", rework: "var(--rework-ink)", not_started: "var(--muted-foreground)" };
+  const progressText = c => c.progress === null ? "—" : c.progress + "%";
+
+  function render() {
+    document.querySelectorAll(".line").forEach(row => {
+      const list = cards[row.dataset.module] || [];
+      row.replaceChildren();
+      list.forEach((c, i) => {
+        if (i) { const a = document.createElement("div"); a.className = "arrow"; a.setAttribute("aria-hidden", "true"); row.append(a); }
+        const meta = stateMeta[c.state];
+        const el = document.createElement("div");
+        el.className = "card";
+        el.tabIndex = 0;
+        el.setAttribute("aria-label", `${c.id} ${c.name}，${meta.label}，${progressText(c)}`);
+        const id = document.createElement("div"); id.className = "card-id"; id.textContent = c.id;
+        const name = document.createElement("div"); name.className = "card-name"; name.textContent = c.name;
+        const st = document.createElement("div"); st.className = "card-state " + meta.cls;
+        st.append(document.createTextNode(`${meta.icon} ${meta.label}`));
+        const meter = document.createElement("div"); meter.className = "meter";
+        const fill = document.createElement("span"); fill.style.width = (c.progress ?? 0) + "%";
+        meter.append(fill);
+        const foot = document.createElement("div"); foot.className = "card-foot";
+        foot.append(document.createTextNode(progressText(c)), document.createTextNode(`${c.passed} 通过 · ${c.rework} 返工`));
+        el.append(id, name, st, meter, foot);
+        const showTip = ev => showTooltip(ev, c, meta);
+        el.addEventListener("pointerenter", showTip);
+        el.addEventListener("pointermove", showTip);
+        el.addEventListener("focus", showTip);
+        el.addEventListener("pointerleave", hideTooltip);
+        el.addEventListener("blur", hideTooltip);
+        row.append(el);
+      });
+    });
+    const body = document.getElementById("list-body");
+    body.replaceChildren();
+    Object.entries(cards).forEach(([mod, list]) => list.forEach(c => {
+      const meta = stateMeta[c.state];
+      const tr = document.createElement("tr");
+      [c.id, c.name, mod, `${meta.icon} ${meta.label}`, progressText(c), c.last_event_time ?? "—"].forEach(v => {
+        const td = document.createElement("td"); td.textContent = v; tr.append(td);
+      });
+      body.append(tr);
+    }));
+    buildCanvas();
+  }
+
+  let currentView = "canvas";
+  let viewport = { x: 0, y: 0, scale: 1 };
+  let drag = null;
+  const canvasWrap = document.getElementById("canvas-wrap");
+  const canvasViewport = document.getElementById("canvas-viewport");
+  const canvasContent = document.getElementById("canvas-content");
+  const canvasLinks = document.getElementById("canvas-links");
+  const zoomLabel = document.getElementById("zoom-label");
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+
+  function applyViewport() {
+    canvasViewport.style.transform = `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.scale})`;
+    zoomLabel.textContent = Math.round(viewport.scale * 100) + "%";
+  }
+  function resetViewport() { viewport = { x: 0, y: 0, scale: 1 }; applyViewport(); }
+  function zoomAt(factor, cx, cy) {
+    const next = clamp(viewport.scale * factor, 0.5, 2);
+    if (next === viewport.scale) return;
+    const ratio = next / viewport.scale;
+    viewport.x = cx - (cx - viewport.x) * ratio;
+    viewport.y = cy - (cy - viewport.y) * ratio;
+    viewport.scale = next;
+    applyViewport();
+  }
+  function zoomBy(delta) { zoomAt(1 + delta, canvasWrap.clientWidth / 2, canvasWrap.clientHeight / 2); }
+
+  canvasWrap.addEventListener("wheel", ev => {
+    if (currentView !== "canvas") return;
+    ev.preventDefault();
+    const rect = canvasWrap.getBoundingClientRect();
+    zoomAt(ev.deltaY < 0 ? 1.1 : 0.9, ev.clientX - rect.left, ev.clientY - rect.top);
+  }, { passive: false });
+  canvasWrap.addEventListener("pointerdown", ev => {
+    if (currentView !== "canvas" || ev.button !== 0 || ev.target.closest("button")) return;
+    drag = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+    canvasWrap.setPointerCapture(ev.pointerId);
+    canvasWrap.classList.add("dragging");
+    hideTooltip();
+  });
+  canvasWrap.addEventListener("pointermove", ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    viewport.x += ev.clientX - drag.x;
+    viewport.y += ev.clientY - drag.y;
+    drag.x = ev.clientX; drag.y = ev.clientY;
+    applyViewport();
+  });
+  const endDrag = ev => {
+    if (!drag || ev.pointerId !== drag.id) return;
+    drag = null;
+    canvasWrap.classList.remove("dragging");
+    if (canvasWrap.hasPointerCapture(ev.pointerId)) canvasWrap.releasePointerCapture(ev.pointerId);
+  };
+  canvasWrap.addEventListener("pointerup", endDrag);
+  canvasWrap.addEventListener("pointercancel", endDrag);
+
+  function buildCanvas() {
+    canvasContent.replaceChildren();
+    canvasLinks.replaceChildren();
+    const modules = Object.entries(cards);
+    const root = document.createElement("div");
+    root.className = "canvas-node root";
+    root.textContent = document.getElementById("project").value;
+    canvasContent.append(root);
+
+    let y = 10;
+    const centers = [];
+    modules.forEach(([mod, list]) => {
+      const node = document.createElement("div");
+      node.className = "canvas-node";
+      const nodeHeight = 40 + list.length * 58;
+      node.style.left = "250px"; node.style.top = y + "px"; node.style.height = nodeHeight + "px";
+      const head = document.createElement("div"); head.className = "module-head";
+      const title = document.createElement("span"); title.className = "module-title";
+      title.textContent = "功能模块 " + mod;
+      head.append(title);
+      const stack = document.createElement("div"); stack.className = "canvas-cards";
+      list.forEach(c => {
+        const el = document.createElement("div"); el.className = "canvas-card"; el.tabIndex = 0;
+        const meta = stateMeta[c.state];
+        el.setAttribute("aria-label", `${c.id} ${c.name}，${meta.label}，${progressText(c)}`);
+        const id = document.createElement("div"); id.className = "card-id"; id.textContent = c.id;
+        const name = document.createElement("div"); name.className = "card-name"; name.textContent = c.name;
+        const st = document.createElement("div"); st.className = "card-state " + meta.cls;
+        st.textContent = `${meta.icon} ${meta.label}`;
+        el.append(id, name, st);
+        const showTip = ev => showTooltip(ev, c, meta);
+        el.addEventListener("pointerenter", showTip);
+        el.addEventListener("pointermove", showTip);
+        el.addEventListener("focus", showTip);
+        el.addEventListener("pointerleave", hideTooltip);
+        el.addEventListener("blur", hideTooltip);
+        stack.append(el);
+      });
+      node.append(head, stack);
+      canvasContent.append(node);
+      centers.push(y + nodeHeight / 2);
+      y += nodeHeight;
+    });
+    const rootY = centers.length ? (centers[0] + centers[centers.length - 1]) / 2 - 24 : 220;
+    root.style.top = rootY + "px";
+    centers.forEach((cy, i) => {
+      const midX = 208;
+      const points = [[170, rootY + 24], [midX, rootY + 24], [midX, cy], [250, cy]];
+      for (let j = 1; j < points.length; j++) {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", String(points[j - 1][0])); line.setAttribute("y1", String(points[j - 1][1]));
+        line.setAttribute("x2", String(points[j][0])); line.setAttribute("y2", String(points[j][1]));
+        canvasLinks.append(line);
+      }
+    });
+    applyViewport();
+  }
+
+  const tip = document.getElementById("tip");
+  function showTooltip(ev, c, meta) {
+    tip.replaceChildren();
+    const v = document.createElement("div"); v.className = "tip-value"; v.textContent = progressText(c);
+    const n = document.createElement("div"); n.className = "tip-name"; n.textContent = `${c.id} ${c.name} · ${meta.label}`;
+    const row = document.createElement("div"); row.className = "tip-row";
+    const key = document.createElement("span"); key.className = "tip-key"; key.style.background = colorOf[c.state];
+    row.append(key, document.createTextNode(`通过 ${c.passed} · 返工 ${c.rework} · 共 ${c.total} 项验收条件`));
+    tip.append(v, n, row);
+    tip.classList.remove("hidden");
+    const x = ev.clientX ?? (ev.target.getBoundingClientRect().left + 40);
+    const y = ev.clientY ?? ev.target.getBoundingClientRect().top;
+    tip.style.left = Math.min(x + 14, innerWidth - tip.offsetWidth - 12) + "px";
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 12) + "px";
+  }
+  function hideTooltip() { tip.classList.add("hidden"); }
+
+  const SECTIONS = ["dashboard", "login", "no-access", "failed", "empty", "loading", "admin"];
+  function show(id) {
+    SECTIONS.forEach(s => document.getElementById(s).classList.toggle("hidden", s !== id));
+    document.getElementById("who").classList.toggle("hidden", id === "login");
+  }
+  function setView(v) {
+    currentView = v;
+    ["list", "canvas"].forEach(name => {
+      document.getElementById("view-" + name).setAttribute("aria-pressed", String(v === name));
+      const target = document.getElementById("view-" + name + "-content");
+      if (target) target.classList.toggle("hidden", v !== name);
+    });
+    const name = { list: "列表视图", canvas: "画布视图" }[v];
+    document.getElementById("sub").textContent = name + " · 最后更新 10:02:11";
+    hideTooltip();
+  }
+  function load() {
+    const project = document.getElementById("project").value;
+    if (project === "trade-web") { show("empty"); return; }
+    if (project === "sdpp-app") { show("no-access"); return; }
+    show("dashboard"); resetViewport(); render();
+  }
+  function doLogin() {
+    const u = document.getElementById("user").value.trim();
+    const p = document.getElementById("pass").value;
+    const err = document.getElementById("login-err");
+    if (u.length < 1 || u.length > 64 || p.length < 8 || p.length > 256) {
+      err.textContent = "账号或口令格式错误";
+      return;
+    }
+    if (u === "locked") { err.textContent = "账号已锁定，请稍后重试"; return; }
+    if (u !== "admin" && u !== "dev002" && u !== "fin001") { err.textContent = "账号或口令错误"; return; }
+    err.textContent = "";
+    document.getElementById("who-text").textContent = (u === "admin" ? "管理员 · 全部项目" : u + " · 已授权项目");
+    document.getElementById("admin-link").classList.toggle("hidden", u !== "admin");
+    show("dashboard"); render();
+  }
+  function adminTab(btn, id) {
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("active", b === btn));
+    ["admin-users", "admin-projects"].forEach(x => document.getElementById(x).classList.toggle("hidden", x !== id));
+  }
+  setView("canvas");
+</script>
+</body>
+</html>

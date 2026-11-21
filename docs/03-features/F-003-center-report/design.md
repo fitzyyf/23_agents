@@ -16,7 +16,7 @@
 |---|---|---|
 | `specversion` | `"1.0"` | CE 1.0 §2.1 必填 |
 | `id` | UUID（每次事件唯一） | CE 1.0 §2.3 必填 |
-| `type` | `com.xcode.spec.task` / `.step` / `.status` | CE 1.0 §2.4 必填，反向域名命名 |
+| `type` | `com.fxcode.spec.task` / `.step` / `.status` | CE 1.0 §2.4 必填，反向域名命名 |
 | `time` | RFC 3339 UTC | CE 1.0 §2.6 |
 | `source` | `/xcode/<project>`，`project` 取自配置 | CE 1.0 §2.5 URI-reference |
 
@@ -30,9 +30,9 @@
 |---|---|---|
 | `harness/src/center.mts` | 读配置、建信封、发送、队列、去重 | 不改证据、不抛错（吞掉自身失败并记 stderr） |
 | `harness/src/gate.mts` | 命令成功后调用上报；组装 payload | 不碰网络细节 |
-| `harness/src/install.mts` | `--center` 参数、写 `.xcode/center.json`、报告 state | 不发事件 |
+| `harness/src/install.mts` | `--center` 参数、写 `.fxcode/center.json`、报告 state | 不发事件 |
 
-配置文件 `.xcode/center.json`：`{"endpoint": "http(s)://…", "project": "<标识>"}`。重装不带 `--center` 时不改动该文件；带不同值时按现有冲突规则报冲突，由维护人手工改。
+配置文件 `.fxcode/center.json`：`{"endpoint": "http(s)://…", "project": "<标识>"}`。重装不带 `--center` 时不改动该文件；带不同值时按现有冲突规则报冲突，由维护人手工改。
 
 ## 4. 事件模型
 
@@ -44,7 +44,7 @@
 | `attest <阶段>` | `step` | `command`、`phase`、`verdict:"pass"`、`actor` |
 | `status` | `status` | `command`、`summary`（状态行文本，无文件内容） |
 
-`task` 去重键 = `sha256(feature + acs + roles)`，与上次已发摘要比较；摘要存 `.xcode/evidence/telemetry/task-digest`。Hook `before`/`after` 不上报。
+`task` 去重键 = `sha256(feature + acs + roles)`，与上次已发摘要比较；摘要存 `.fxcode/evidence/telemetry/task-digest`。Hook `before`/`after` 不上报。
 
 `operator`：attest 取 `--by` 的确认人；其余取任务配置 `roles.implementer`。`device`：`host`（主机名）、`os`（平台）、`node`（版本）、`agent`（探测 `.codex`、`.claude`、`.cursor`、`.gemini`、`.github`、`.grok`、`.opencode` 中第一个存在的宿主配置目录；无则 `"none"`）。
 
@@ -53,7 +53,7 @@
 ```
 命令成功
   │
-  ├─ 无 .xcode/center.json ──► 结束（零开销）
+  ├─ 无 .fxcode/center.json ──► 结束（零开销）
   │
   ├─ 组装 task（去重）+ 本次事件
   │
@@ -61,7 +61,7 @@
   │     │
   │     ├─ 成功 ──► 队列非空时先发最早 50 条，成功则清出；失败则留在队列
   │     │
-  │     └─ 失败/超时 ──► 事件追加到 .xcode/evidence/telemetry/queue.jsonl
+  │     └─ 失败/超时 ──► 事件追加到 .fxcode/evidence/telemetry/queue.jsonl
   │                       队列超过 500 条丢弃最旧；上报模块自身异常时 stderr 记一行
   │
   └─ 上报任何异常都不改变退出码与证据
@@ -78,7 +78,7 @@ sequenceDiagram
     participant S as 任务中心
     G->>G: check/attest/red/green/status 成功
     G->>C: report(事件)
-    C->>C: 读 .xcode/center.json
+    C->>C: 读 .fxcode/center.json
     alt 无配置
         C-->>G: 直接返回
     else 有配置
@@ -99,6 +99,6 @@ sequenceDiagram
 |---|---|
 | gate 内联调用 center 而非子进程 | Occam：同包函数调用，无进程开销 |
 | fetch + 3 秒超时，不引第三方库 | 标准优先：Node 22 内置 fetch（WHATWG Fetch） |
-| 队列放 `.xcode/evidence/telemetry/` | 该目录已属 gate 运行时证据，不入库 |
+| 队列放 `.fxcode/evidence/telemetry/` | 该目录已属 gate 运行时证据，不入库 |
 | center.json 内容不一致 = 冲突 | 复用安装器既有 exact-content 语义，不新增状态 |
 | 不为上报失败增加退出码 | 失败设计为不吞校验结论：上报是旁路 |

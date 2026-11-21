@@ -7,7 +7,7 @@
 ## 范围
 
 - 安装器新增 `--center <地址>`（开启）与 `--center-project <标识>`（可选，覆盖项目标识）。
-- 开启时写入 `.xcode/center.json`；未开启时不写该文件。
+- 开启时写入 `.fxcode/center.json`；未开启时不写该文件。
 - 校验入口在 `check`、`attest`、`red`、`green`、`status` 完成后上报事件。Hook 的 `before`/`after` 不上报（频率过高）。
 - 发送失败不阻塞校验：事件进入本地队列，下次上报成功时顺带续传。
 
@@ -19,9 +19,9 @@
 场景: 不带 --center 安装
   假如 目标项目未开启上报
   当 安装器完成安装并运行阶段校验
-  那么 不存在 .xcode/center.json
+  那么 不存在 .fxcode/center.json
   并且 安装报告 center.state 为 not-requested
-  并且 不创建 .xcode/evidence/telemetry/
+  并且 不创建 .fxcode/evidence/telemetry/
 ```
 
 ### AC-002 显式开启
@@ -29,7 +29,7 @@
 ```gherkin
 场景: 带 --center 安装
   当 安装器以 --center <url> [--center-project <id>] 运行
-  那么 写入 .xcode/center.json，含 endpoint 与 project
+  那么 写入 .fxcode/center.json，含 endpoint 与 project
   并且 安装报告 center.state 为 configured
   并且 再次不带 --center 安装时 center.json 保持不变，无冲突
   并且 非法地址（非 http/https）或缺少 --center 的 --center-project 使安装失败
@@ -46,7 +46,7 @@
 场景: 任务中心不可达
   当 校验命令执行而任务中心不可达
   那么 校验命令退出码与证据不变
-  并且 事件进入 .xcode/evidence/telemetry/queue.jsonl
+  并且 事件进入 .fxcode/evidence/telemetry/queue.jsonl
 ```
 
 ### AC-004 队列续传
