@@ -60,7 +60,7 @@ Agent 取得安装包、预检、安装、授权 Hook，并报告结果。技能
 
 > 帮我修一下重复提交的问题。附件是两个复现样本。
 
-Agent 从 `.fxcode/START.md` 进入。总管 判断意图后，按现有 SPEC 选择处理入口。执行 Agent 跑测试和校验。独立复核 Agent 确认 P5 和 P7。业务裁决、高风险授权和 P10 交付签字由有权限的人负责。 [意图判定](spec/SPEC-STANDARD.md#17-意图判定)
+Agent 从 `.fxcode/START.md` 进入。总管 判断意图后，按现有 SPEC 选择处理入口。执行 Agent 跑测试和校验。P5 由御零使逐项确认设计争议与逻辑歧义。独立复核 Agent 确认 P7。业务裁决、高风险授权和 P10 交付签字由有权限的人负责。 [意图判定](spec/SPEC-STANDARD.md#17-意图判定)
 
 需要开发时，总管 在目标项目准备任务配置。首次可以复制示例。已有任务配置时，按当前任务修改。
 
@@ -86,12 +86,12 @@ node .fxcode/gate.mjs check p1
 node .fxcode/gate.mjs check p2
 node .fxcode/gate.mjs check p3
 node .fxcode/gate.mjs check p4
-# 独立复核 Agent 确认设计评审通过后运行。
-node .fxcode/gate.mjs attest p5 --by '<评审人>'
+# 御零使逐项确认设计争议与歧义后运行。
+node .fxcode/gate.mjs attest p5 --by '<御零使>'
 node .fxcode/gate.mjs check p5
 ```
 
-独立复核 Agent 确认设计评审后，开发 Agent 对每条 AC 执行一次红绿循环。
+P5 人确认后，开发 Agent 对每条 AC 执行一次红绿循环。
 
 ```sh
 # 写好场景测试后，在修改实现前执行。
@@ -113,7 +113,7 @@ node .fxcode/gate.mjs check p7
 node .fxcode/gate.mjs check p8
 node .fxcode/gate.mjs check p9
 # 负责人核对交付物并完成实际验收后亲自运行。
-node .fxcode/gate.mjs attest p10 --by '<项目负责人>'
+node .fxcode/gate.mjs attest p10 --by '<御零使>'
 # 总管 核对签字并完成阶段校验。
 node .fxcode/gate.mjs check p10
 ```
@@ -150,7 +150,7 @@ sh /path/to/23_agents/install.sh . --agent codex --git-hook
 
 提交涉及校验的文件时，相应阶段的产物、前置阶段产物及校验输入必须在 Git 索引中。待提交版本必须与已校验版本一致。文件有未暂存改动时，先核对差异，再检查确切的待提交版本。
 
-独立复核人负责 P5 和 P7。项目负责人负责 P10 签字。发布人员须获得项目授权。项目校验根据配置和文件执行。总管核对业务结论、实际验收和发布权限。
+御零使确认 P5。独立复核人负责 P7。御零使负责 P10 签字。发布人员须获得项目授权。项目校验根据配置和文件执行。总管核对业务结论、实际验收和发布权限。
 
 `SPEC.md` 是本仓库的文档入口。`roles/` 定义角色。`spec/dev-team.md` 定义组队、派工和复核规则。总管根据状态和权限安排派工。
 
@@ -253,7 +253,7 @@ sequenceDiagram
 
     L->>G: check p1 … p4
     G->>E: 写阶段证据（含输入文件摘要）
-    L->>G: attest p5（复核人）、check p5
+    L->>G: attest p5（御零使）、check p5
     G->>E: 写 P5 证据
     D->>G: red AC-001（测试断言失败）
     G->>E: 写红证据
@@ -295,7 +295,7 @@ sequenceDiagram
 | 看当前阶段和下一步 | `node .fxcode/gate.mjs status` | 任何人 |
 | 登记并校验阶段 | `node .fxcode/gate.mjs check p1`…`p10` | 执行 Agent |
 | 只读核对阶段证据 | `node .fxcode/gate.mjs verify p<N>` | 任何人 |
-| 复核结论签发 | `node .fxcode/gate.mjs attest p5\|p7\|p10 --by '<姓名>'` | 复核人、项目负责人本人 |
+| 复核结论签发 | `node .fxcode/gate.mjs attest p5\|p7\|p10 --by '<姓名>'` | 复核人、御零使本人 |
 | 记红 | `node .fxcode/gate.mjs red AC-001` | 开发 Agent |
 | 记绿 | `node .fxcode/gate.mjs green AC-001` | 开发 Agent |
 | 看 Hook 是否触发过 | `node .fxcode/gate.mjs hooks` | 任何人 |
@@ -328,8 +328,9 @@ sequenceDiagram
 | 事项 | 负责人 |
 |---|---|
 | 阶段推进、派工 | 总管 |
-| P5、P7 复核签发 | 独立复核 Agent，不得是实现者 |
-| P10 签字 | 项目负责人本人 |
+| P5 确认签发 | 御零使本人 |
+| P7 复核签发 | 独立复核 Agent，不得是实现者 |
+| P10 签字 | 御零使本人 |
 | 业务口径、高风险契约变更 | 有权限的人 |
 | Hook 授权、AI 工具信任 | 成员自行维护 |
 

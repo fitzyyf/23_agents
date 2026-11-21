@@ -17,7 +17,7 @@ const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"];
 const RESPONSIBLE = [
     "spec-owner、domain-expert", "spec-owner", "system-architect",
     "system-architect", "design-reviewer", "实现者与单测角色",
-    "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "项目负责人",
+    "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "御零使",
 ];
 const ATTESTATIONS = { p5: "reviewer", p7: "reviewer", p10: "signed_by" };
 const CASE_PATTERN = /^AC-[0-9]+$/u;
