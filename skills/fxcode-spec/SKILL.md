@@ -26,11 +26,15 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 ### 步骤
 
 1. 确认环境。运行 `node -v`。版本须为 22 或更新。不满足时停止，告诉用户升级 Node.js。
-2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则运行：
+2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则按下面的顺序取包。第一个成功的命令即为安装包。
 
    ```sh
-   git clone --depth 1 <仓库地址> "${TMPDIR:-/tmp}/23_agents"
+   # 国内优先
+   git clone --depth 1 https://gitee.com/fitzyyf/23_agents.git "${TMPDIR:-/tmp}/23_agents" \
+     || git clone --depth 1 https://github.com/fitzyyf/23_agents.git "${TMPDIR:-/tmp}/23_agents"
    ```
+
+   若 Gitee 失败且 GitHub 也不可用，停止并报告两个命令的原文输出。不要换用其他地址。
 
    确认 `<安装包>/harness/dist/install.mjs` 存在。不存在时停止，告诉用户安装包缺少构建结果。
 3. 确定宿主。你自己就是目标宿主。对照下表取 `--agent` 的值。无法确定时问用户一次。

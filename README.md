@@ -6,9 +6,9 @@ Agent 用专业判断发现并纠正错误前提、逻辑缺口和目标冲突�
 
 ## 0. 接入方式
 
-对 Coding Agent 说一句话即可完成接入。Agent 取得安装包、预检、安装、授权 Hook，并报告结果。成员不手工运行安装命令。
+对 Coding Agent 说一句话即可完成接入。Agent 取得安装包、预检、安装、授权 Hook，并报告结果。成员不手工运行安装命令。无需查找仓库地址。
 
-> 请安装 fxcode Spec 的开发技能包，地址 `<仓库地址>`。然后用 fxcode Spec 接入当前项目。
+> 请安装 fxcode Spec 的开发技能包，然后用 fxcode Spec 接入当前项目。
 
 技能包在 [`skills/fxcode-spec/SKILL.md`](skills/fxcode-spec/SKILL.md)。Agent 按该文件执行环境检查、冲突预检、安装和 Hook 触发验证。
 
