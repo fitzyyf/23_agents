@@ -4,7 +4,9 @@ param(
     [string]$Project = ".",
     [string]$Agent,
     [switch]$GitHook,
-    [switch]$Check
+    [switch]$Check,
+    [string]$Center,
+    [string]$CenterProject
 )
 
 $nodeCommand = Get-Command node -CommandType Application -ErrorAction SilentlyContinue
@@ -29,6 +31,8 @@ $installArguments = @($Project)
 if ($Agent) { $installArguments += @("--agent", $Agent) }
 if ($GitHook) { $installArguments += "--git-hook" }
 if ($Check) { $installArguments += "--check" }
+if ($Center) { $installArguments += @("--center", $Center) }
+if ($CenterProject) { $installArguments += @("--center-project", $CenterProject) }
 
 & $nodeCommand.Source $installer @installArguments
 exit $LASTEXITCODE

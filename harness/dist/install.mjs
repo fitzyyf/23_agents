@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync, } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { codingAgents, inspectProject } from "./detect.mjs";
@@ -57,7 +57,7 @@ function projectFiles(project, version) {
     return [
         ...Object.entries(docs).map(([name, path]) => ({ name: `${projectFolder}/${name}`, content: projectDoc(path) })),
         template(`${projectFolder}/install.json`, { version }),
-        ...["gate.mjs", "hook-protocol.mjs", "test-reporter.mjs"].map((name) => ({
+        ...["gate.mjs", "hook-protocol.mjs", "test-reporter.mjs", "center.mjs"].map((name) => ({
             name: `${projectFolder}/${name}`, content: readFileSync(join(distribution, name)),
         })),
         ...["task.example.json", "pre-commit"].map((name) => ({
@@ -206,13 +206,32 @@ function main() {
         throw new Error("需要 Node.js 22 或更新版本。请切换版本后重新运行。");
     }
     const parsed = parseArgs({
-        options: { agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" } },
+        options: {
+            agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" },
+            center: { type: "string" }, "center-project": { type: "string" },
+        },
         allowPositionals: true,
     });
     const choice = parsed.values.agent;
     if (parsed.values.help) {
-        console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--check]`);
+        console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--check] [--center <url> [--center-project <id>]]`);
         return;
+    }
+    const center = parsed.values.center;
+    const centerProject = parsed.values["center-project"];
+    if (centerProject && !center)
+        throw new Error("--center-project 必须与 --center 一起使用。");
+    if (center) {
+        let valid = false;
+        try {
+            const url = new URL(center);
+            valid = url.protocol === "http:" || url.protocol === "https:";
+        }
+        catch {
+            valid = false;
+        }
+        if (!valid)
+            throw new Error("--center 必须是 http 或 https 地址。");
     }
     if (parsed.positionals.length > 1)
         throw new Error("请提供一个项目目录。");
@@ -236,7 +255,14 @@ function main() {
         hints.push("检测到旧版 .harness。安装保留原目录。请根据项目需要手工合并 Hook。");
     const selection = hookFiles(root, choice, parsed.values["git-hook"] === true, project, git, hints);
     const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;
-    const candidates = [...projectFiles(project, version), ...selection.files]
+    const centerFile = center ? [{
+            name: `${projectFolder}/center.json`,
+            content: Buffer.from(JSON.stringify({
+                endpoint: center,
+                project: centerProject ?? basename(root),
+            }, null, 2) + "\n"),
+        }] : [];
+    const candidates = [...projectFiles(project, version), ...selection.files, ...centerFile]
         .map((file) => ({ ...file, name: file.name.split(sep).join("/") }));
     const files = [...new Map(candidates.map((file) => [file.name, file])).values()];
     const results = new Map(files.map((file) => [file.name, inspectFile(root, file)]));
@@ -278,6 +304,7 @@ function main() {
             planned: check || conflicts.length ? planned.map(({ name }) => name) : [],
             reused: reused.map(({ name }) => name),
         },
+        center: { state: center ? "configured" : "not-requested" },
         conflicts,
         hints,
     }, null, 2));

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -17,11 +17,11 @@ function tempProject(context, git = false) {
     return root;
 }
 
-function execute(root, command, args, { expected = 0, input } = {}) {
-    const env = { ...process.env };
+function execute(root, command, args, { expected = 0, input, env } = {}) {
+    const childEnv = { ...process.env, ...(env ?? {}) };
     // A subprocess starts its own test runner instead of joining this runner.
-    delete env.NODE_TEST_CONTEXT;
-    const result = spawnSync(command, args, { cwd: root, encoding: "utf8", input, timeout: 20_000, env });
+    delete childEnv.NODE_TEST_CONTEXT;
+    const result = spawnSync(command, args, { cwd: root, encoding: "utf8", input, timeout: 20_000, env: childEnv });
     assert.ifError(result.error);
     if (expected === "failure") {
         assert.notEqual(result.status, 0, result.stdout + result.stderr);
@@ -352,4 +352,173 @@ test("AC-004. Each AC can progress independently and needs P8 coverage", (contex
     gate(root, ["attest", "p7", "--by", "reviewer"]);
     gate(root, ["check", "p7"]);
     assert.match(gate(root, ["check", "p8"], { expected: "failure" }).stderr, /AC/);
+});
+
+async function centerServer(context) {
+    const root = tempProject(context);
+    const capture = join(root, "received.json");
+    const script = join(root, "server.mjs");
+    const sourceCode = [
+        'import { createServer } from "node:http";',
+        'import { appendFileSync } from "node:fs";',
+        'const capture = ' + JSON.stringify(capture) + ';',
+        'const server = createServer((req, res) => {',
+        '  let body = "";',
+        '  req.setEncoding("utf8");',
+        '  req.on("data", (chunk) => { body += chunk; });',
+        '  req.on("end", () => {',
+        '    appendFileSync(capture, JSON.stringify({headers: req.headers, events: JSON.parse(body)}) + String.fromCharCode(10));',
+        '    res.writeHead(200, {"content-type": "application/json"});',
+        '    res.end("{}");',
+        '  });',
+        '});',
+        'server.listen(0, "127.0.0.1", () => console.log(server.address().port));',
+    ].join("\n");
+    writeFileSync(script, sourceCode);
+    const child = spawn(process.execPath, [script], { cwd: root, stdio: ["ignore", "pipe", "pipe"] });
+    let errors = "";
+    child.stderr.on("data", (chunk) => { errors += chunk; });
+    const port = await new Promise((resolve, reject) => {
+        let buffer = "";
+        child.stdout.on("data", (chunk) => {
+            buffer += chunk;
+            const match = buffer.match(/(\d+)/);
+            if (match) resolve(Number(match[1]));
+        });
+        child.on("error", reject);
+        child.on("exit", (code) => reject(new Error(`server exited ${code}: ${errors}`)));
+    });
+    context.after(() => child.kill());
+    return {
+        clear() { writeFileSync(capture, ""); },
+        records() {
+            if (!existsSync(capture)) return [];
+            return readFileSync(capture, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+        },
+        endpoint: `http://127.0.0.1:${port}/api/v1/events`,
+    };
+}
+
+function receivedEvents(center) {
+    return center.records().flatMap((item) => item.events);
+}
+
+test("F-003 AC-001. Default install has no center config and no telemetry directory", (context) => {
+    const root = tempProject(context);
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex"]).stdout);
+    assert.equal(report.center.state, "not-requested");
+    assert.equal(existsSync(join(root, ".xcode/center.json")), false);
+    initTask(root);
+    gate(root, ["check", "p1"]);
+    assert.equal(existsSync(join(root, ".xcode/evidence/telemetry")), false);
+});
+
+test("F-003 AC-002. Explicit center install writes config and validates arguments", (context) => {
+    const root = tempProject(context);
+    const endpoint = "http://center.example/api/v1/events";
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex",
+        "--center", endpoint, "--center-project", "demo"]).stdout);
+    assert.equal(report.center.state, "configured");
+    assert.deepEqual(readJson(root, ".xcode/center.json"), { endpoint, project: "demo" });
+    const before = readFileSync(join(root, ".xcode/center.json"), "utf8");
+    node(root, installer, [root, "--agent", "codex"]);
+    assert.equal(readFileSync(join(root, ".xcode/center.json"), "utf8"), before);
+    const invalid = tempProject(context);
+    node(invalid, installer, [invalid, "--center", "ftp://center.example"], { expected: "failure" });
+    node(invalid, installer, [invalid, "--center-project", "demo"], { expected: "failure" });
+});
+
+test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (context) => {
+    const root = tempProject(context);
+    const center = await centerServer(context);
+    initTask(root, (config) => config);
+    node(root, installer, [root, "--agent", "codex", "--center", center.endpoint, "--center-project", "demo"]);
+    const env = { ...process.env, XCODE_CENTER_TOKEN: "local-test-token" };
+    center.clear();
+    gate(root, ["check", "p1"], { env });
+    const first = receivedEvents(center);
+    const task = first.find((event) => event.type === "com.xcode.spec.task");
+    const step = first.find((event) => event.type === "com.xcode.spec.step");
+    assert.ok(task, "task event is sent");
+    assert.ok(step, "step event is sent");
+    for (const event of [task, step]) {
+        for (const key of ["specversion", "id", "type", "time", "source", "device", "operator", "payload"]) {
+            assert.ok(event[key], `missing envelope field ${key}`);
+        }
+        assert.equal(event.specversion, "1.0");
+        assert.match(event.source, /^\/xcode\/demo$/);
+        assert.match(event.time, /Z$/);
+        assert.ok(Array.isArray(event.device) || typeof event.device === "object");
+        assert.ok(event.operator);
+        const allowed = new Set(["ac", "phase", "command", "verdict", "actor", "feature", "acs", "roles", "summary"]);
+        for (const key of Object.keys(event.payload)) assert.ok(allowed.has(key), `unexpected payload key ${key}`);
+        assert.equal(JSON.stringify(event).includes("local-test-token"), false);
+        assert.equal(JSON.stringify(event).includes("Example phase artifact"), false);
+    }
+    assert.equal(step.payload.verdict, "pass");
+    assert.equal(center.records()[0].headers.authorization, "Bearer local-test-token");
+    center.clear();
+    gate(root, ["check", "p2"], { env });
+    assert.equal(receivedEvents(center).some((event) => event.type === "com.xcode.spec.task"), false);
+
+    reviewDesign(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    center.clear();
+    gate(root, ["red", "AC-001"], { env });
+    assert.equal(receivedEvents(center).find((event) => event.payload.command === "red").payload.verdict, "fail");
+    write(root, "example.mjs", "export const total = () => 1;\n");
+    center.clear();
+    gate(root, ["green", "AC-001"], { env });
+    assert.equal(receivedEvents(center).find((event) => event.payload.command === "green").payload.verdict, "pass");
+});
+
+test("F-003 AC-003. Unreachable center queues events without changing exit code", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    node(root, installer, [root, "--agent", "codex", "--center", "http://127.0.0.1:1/api/v1/events"]);
+    gate(root, ["check", "p1"]);
+    assert.equal(existsSync(join(root, ".xcode/evidence/p1")), true);
+    const lines = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n");
+    assert.ok(lines.length >= 1);
+    assert.ok(lines.map((line) => JSON.parse(line).type).includes("com.xcode.spec.step"));
+});
+
+test("F-003 AC-004. Failed replay keeps queued events", async (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    node(root, installer, [root, "--agent", "codex", "--center", "http://127.0.0.1:1/api/v1/events"]);
+    const queued = [{ id: "kept-1", type: "com.xcode.spec.step" }];
+    write(root, ".xcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
+    gate(root, ["status"]);
+    const queuePath = join(root, ".xcode/evidence/telemetry/queue.jsonl");
+    const remaining = readFileSync(queuePath, "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.ok(remaining.some((event) => event.id === "kept-1"));
+});
+
+test("F-003 AC-004. Success drains the oldest 50 events and caps the queue at 500", async (context) => {
+    const root = tempProject(context);
+    const center = await centerServer(context);
+    initTask(root);
+    node(root, installer, [root, "--agent", "codex", "--center", center.endpoint]);
+    const queued = Array.from({ length: 55 }, (_, index) => ({ id: `queued-${index}`, type: "com.xcode.spec.step" }));
+    write(root, ".xcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
+    center.clear();
+    gate(root, ["status"]);
+    const events = receivedEvents(center);
+    for (let index = 0; index < 50; index += 1) {
+        assert.ok(events.some((event) => event.id === `queued-${index}`), `queued-${index} was drained`);
+    }
+    assert.equal(events.some((event) => event.id === "queued-50"), false);
+    assert.equal(events.some((event) => event.type === "com.xcode.spec.status"), true);
+    const remaining = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.deepEqual(remaining, queued.slice(50));
+
+    write(root, ".xcode/evidence/telemetry/queue.jsonl",
+        Array.from({ length: 500 }, (_, index) => JSON.stringify({ id: `full-${index}` })).join("\n") + "\n");
+    writeJson(root, ".xcode/center.json", { endpoint: "http://127.0.0.1:1/api/v1/events", project: "demo" });
+    gate(root, ["status"]);
+    const capped = readFileSync(join(root, ".xcode/evidence/telemetry/queue.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(capped.length, 500);
+    assert.equal(capped.some((event) => event.id === "full-0"), false);
 });

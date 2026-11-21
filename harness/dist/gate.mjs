@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookDenial, hookEdit, hookHost, hookPayload, } from "./hook-protocol.mjs";
+import { report } from "./center.mjs";
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 const CONFIG = ".xcode/task.json";
 const GATE = ".xcode/gate.mjs";
@@ -491,7 +492,7 @@ function hook(event, hostName) {
     if (response)
         console.log(JSON.stringify(response));
 }
-function main(args) {
+async function main(args) {
     const [command, target, by, actor] = args;
     if (command === "selfcheck" && args.length === 1) {
         for (const name of [GATE, HOOK_PROTOCOL, REPORTER, CONTRACT, ".xcode/START.md", ".xcode/task.example.json"]) {
@@ -520,7 +521,9 @@ function main(args) {
         return;
     }
     if (command === "status" && args.length === 1) {
-        console.log(new Gate().status());
+        const summary = new Gate().status();
+        console.log(summary);
+        await report({ type: "status", payload: { command: "status", summary } });
         return;
     }
     if ((command === "check" || command === "verify") && args.length === 2 && hasMember(STAGES, target)) {
@@ -551,11 +554,19 @@ function main(args) {
         return;
     }
     console.log(`${command} ${target}：通过`);
+    const config = new Gate().config;
+    const base = { command, feature: config.feature, acs: Object.keys(config.acceptance ?? {}), roles: config.roles };
+    if (command === "red" || command === "green") {
+        await report({ type: "step", payload: { ...base, ac: target, phase: "p6", verdict: command === "red" ? "fail" : "pass" } });
+    }
+    else if (command === "check" || command === "attest") {
+        const payload = { ...base, phase: target, verdict: "pass" };
+        if (command === "attest")
+            payload.actor = actor;
+        await report({ type: "step", payload, actor });
+    }
 }
-try {
-    main(process.argv.slice(2));
-}
-catch (error) {
+main(process.argv.slice(2)).catch((error) => {
     console.error(`校验未通过：${errorMessage(error)}`);
     process.exitCode = 1;
-}
+});
