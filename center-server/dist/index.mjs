@@ -324,7 +324,7 @@ function assertBoardAccess(app, user, projectId) {
     }
 }
 /* ============================== 事件（目标模块 events.mts） ============================== */
-const EVENT_TYPES = new Set(["com.xcode.spec.task", "com.xcode.spec.step", "com.xcode.spec.status"]);
+const EVENT_TYPES = new Set(["com.fxcode.spec.task", "com.fxcode.spec.step", "com.fxcode.spec.status"]);
 /** payload 白名单：只保留这些键，其余丢弃。 */
 const PAYLOAD_KEYS = ["feature", "acs", "ac", "verdict", "command", "phase", "actor", "summary", "roles"];
 const SOURCE_PATTERN = /^\/xcode\/([^/\s]+)$/;
@@ -402,7 +402,7 @@ function parseEvent(raw, index) {
         payload,
         verdict,
     };
-    if (event.type === "com.xcode.spec.task") {
+    if (event.type === "com.fxcode.spec.task") {
         const feature = payload.feature;
         if (typeof feature !== "string" || feature === "")
             throw fail("task 事件 payload.feature 必须是非空字符串");
@@ -412,7 +412,7 @@ function parseEvent(raw, index) {
         }
         return { ...base, kind: "task", feature, acs: acs.map((ac) => String(ac)) };
     }
-    if (event.type === "com.xcode.spec.step") {
+    if (event.type === "com.fxcode.spec.step") {
         const ac = payload.ac;
         if (typeof ac !== "string" || !AC_PATTERN.test(ac))
             throw fail("step 事件 payload.ac 必须是 AC 编号");
