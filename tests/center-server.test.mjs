@@ -49,7 +49,7 @@ function envelope(overrides = {}) {
         id: randomUUID(),
         type: "com.fxcode.spec.task",
         time: new Date().toISOString(),
-        source: "/xcode/xcode-spec",
+        source: "/fxcode/fxcode-spec",
         device: { host: "test-host" },
         operator: "tester",
         payload: {},
@@ -131,7 +131,7 @@ async function startCenter(t) {
 test("AC-001", async (t) => {
     const { base, dbPath } = await startCenter(t);
 
-    // 假如 上报令牌与环境变量 XCODE_CENTER_TOKEN 一致
+    // 假如 上报令牌与环境变量 FXCODE_CENTER_TOKEN 一致
     // 当 客户端提交一条 task 事件和一条 step 事件
     // 那么 接口返回 202，事件表新增两条记录（spec.md AC-001）
     const items = [
@@ -240,40 +240,40 @@ test("AC-003", async (t) => {
 
     // 前置：事件归纳出两个项目（项目只能来自上报事件，见 D-004-02）
     assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-004", ["AC-001"]) })])).status, 202);
-    assert.equal((await sendEvents(base, [envelope({ source: "/xcode/sdpp-app", payload: taskPayload("F-100", ["AC-001"]) })])).status, 202);
+    assert.equal((await sendEvents(base, [envelope({ source: "/fxcode/sdpp-app", payload: taskPayload("F-100", ["AC-001"]) })])).status, 202);
 
-    // 假如 用户 dev002 只授权项目 xcode-spec
+    // 假如 用户 dev002 只授权项目 fxcode-spec
     const dev002 = await createUser(base, admin, "dev002", "user");
     assert.equal(dev002.status, 201);
     const devId = (await json(dev002)).data.id;
-    const grantsNow = await json(await call(base, "GET", "/api/v1/admin/projects/xcode-spec/grants", { cookie: admin }));
-    const grantPut = await call(base, "PUT", "/api/v1/admin/projects/xcode-spec/grants", {
+    const grantsNow = await json(await call(base, "GET", "/api/v1/admin/projects/fxcode-spec/grants", { cookie: admin }));
+    const grantPut = await call(base, "PUT", "/api/v1/admin/projects/fxcode-spec/grants", {
         cookie: admin,
         body: { user_ids: [devId], expected_updated_at: grantsNow.data.updated_at },
     });
     assert.equal(grantPut.status, 200);
 
     // 当 dev002 请求项目列表
-    // 那么 项目列表只含 xcode-spec（AC-003 场景一、规则 7）
+    // 那么 项目列表只含 fxcode-spec（AC-003 场景一、规则 7）
     const devCookie = await loginSession(base, "dev002", USER_PW);
     const devList = await call(base, "GET", "/api/v1/projects", { cookie: devCookie });
     assert.equal(devList.status, 200);
     // projects.name 取 projects.id（model.md 派生值规则；api.md 示例 2026-11-21 定案）
-    assert.deepEqual(await json(devList), { data: [{ id: "xcode-spec", name: "xcode-spec" }] });
+    assert.deepEqual(await json(devList), { data: [{ id: "fxcode-spec", name: "fxcode-spec" }] });
 
     // 当 dev002 请求 sdpp-app 看板
     // 那么 返回 403（规则 8）
     assert.equal((await getBoard(base, devCookie, "sdpp-app")).status, 403);
-    assert.equal((await getBoard(base, devCookie, "xcode-spec")).status, 200);
+    assert.equal((await getBoard(base, devCookie, "fxcode-spec")).status, 200);
 
     // 当 admin 请求项目列表
     // 那么 返回全部项目（AC-003 场景二）
     const adminList = await call(base, "GET", "/api/v1/projects", { cookie: admin });
-    assert.deepEqual((await json(adminList)).data.map((p) => p.id).sort(), ["sdpp-app", "xcode-spec"]);
+    assert.deepEqual((await json(adminList)).data.map((p) => p.id).sort(), ["fxcode-spec", "sdpp-app"]);
 
     // 异常边界：未登录访问看板接口 → 401
     assert.equal((await call(base, "GET", "/api/v1/projects")).status, 401);
-    assert.equal((await getBoard(base, undefined, "xcode-spec")).status, 401);
+    assert.equal((await getBoard(base, undefined, "fxcode-spec")).status, 401);
 
     // 异常边界：看板项目不存在 → 404
     assert.equal((await getBoard(base, admin, "no-such-project")).status, 404);
@@ -286,42 +286,42 @@ test("AC-004", async (t) => {
     const admin = await asAdmin(base);
 
     // 假如 上报令牌有效
-    // 当 客户端提交 task 事件，source=/xcode/xcode-spec，payload 含 feature=F-004 与 acs=[AC-001, AC-002]
+    // 当 客户端提交 task 事件，source=/fxcode/fxcode-spec，payload 含 feature=F-004 与 acs=[AC-001, AC-002]
     // 那么 接口返回 202（AC-004 场景一、规则 11）
     const task = envelope({ payload: taskPayload("F-004", ["AC-001", "AC-002"]) });
     const accepted = await sendEvents(base, [task]);
     assert.equal(accepted.status, 202);
     assert.deepEqual(await json(accepted), { data: { accepted: 1, duplicates: 0 } });
 
-    // 并且 系统查找或创建项目 xcode-spec 与模块 (xcode-spec, F-004)
-    assert.deepEqual(rows(dbPath, "SELECT id FROM projects").map((r) => r.id), ["xcode-spec"]);
+    // 并且 系统查找或创建项目 fxcode-spec 与模块 (fxcode-spec, F-004)
+    assert.deepEqual(rows(dbPath, "SELECT id FROM projects").map((r) => r.id), ["fxcode-spec"]);
     assert.deepEqual(rows(dbPath, "SELECT project_id, code, name FROM modules"),
-        [{ project_id: "xcode-spec", code: "F-004", name: "F-004" }]);
+        [{ project_id: "fxcode-spec", code: "F-004", name: "F-004" }]);
 
-    // 并且 系统创建两张任务卡：xcode-spec:F-004:AC-001 与 xcode-spec:F-004:AC-002
+    // 并且 系统创建两张任务卡：fxcode-spec:F-004:AC-001 与 fxcode-spec:F-004:AC-002
     // 并且 每张任务卡关联一条同名验收条件（model.md：task_ac 每张卡恰好一行）
     assert.deepEqual(rows(dbPath, "SELECT id FROM task_cards ORDER BY id").map((r) => r.id),
-        ["xcode-spec:F-004:AC-001", "xcode-spec:F-004:AC-002"]);
+        ["fxcode-spec:F-004:AC-001", "fxcode-spec:F-004:AC-002"]);
     assert.deepEqual(rows(dbPath, "SELECT task_id, ac_id FROM task_ac ORDER BY task_id"), [
-        { task_id: "xcode-spec:F-004:AC-001", ac_id: "AC-001" },
-        { task_id: "xcode-spec:F-004:AC-002", ac_id: "AC-002" },
+        { task_id: "fxcode-spec:F-004:AC-001", ac_id: "AC-001" },
+        { task_id: "fxcode-spec:F-004:AC-002", ac_id: "AC-002" },
     ]);
 
     // model.md：task 事件的 task_id、ac_id 为 NULL
     assert.deepEqual(rows(dbPath, "SELECT task_id, ac_id FROM events"), [{ task_id: null, ac_id: null }]);
 
     // 假如 两张任务卡已存在
-    // 当 客户端提交 step 事件，source=/xcode/xcode-spec，payload 含 ac=AC-001 与 verdict=pass
-    // 那么 接口返回 202，只有任务卡 xcode-spec:F-004:AC-001 的最新结论变为 pass（AC-004 场景二）
+    // 当 客户端提交 step 事件，source=/fxcode/fxcode-spec，payload 含 ac=AC-001 与 verdict=pass
+    // 那么 接口返回 202，只有任务卡 fxcode-spec:F-004:AC-001 的最新结论变为 pass（AC-004 场景二）
     const step = envelope({ type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass" } });
     assert.equal((await sendEvents(base, [step])).status, 202);
     assert.deepEqual(rows(dbPath, "SELECT task_id, ac_id, verdict FROM events WHERE type = 'com.fxcode.spec.step'"),
-        [{ task_id: "xcode-spec:F-004:AC-001", ac_id: "AC-001", verdict: "pass" }]);
-    const board = (await json(await getBoard(base, admin, "xcode-spec"))).data;
+        [{ task_id: "fxcode-spec:F-004:AC-001", ac_id: "AC-001", verdict: "pass" }]);
+    const board = (await json(await getBoard(base, admin, "fxcode-spec"))).data;
     const states = Object.fromEntries([...boardCards(board)].map(([id, card]) => [id, card.state]));
     assert.deepEqual(states, {
-        "xcode-spec:F-004:AC-001": "passed",
-        "xcode-spec:F-004:AC-002": "not_started",
+        "fxcode-spec:F-004:AC-001": "passed",
+        "fxcode-spec:F-004:AC-002": "not_started",
     });
 
     // AC-004 场景三：普通用户（无上报令牌）提交同一事件 → 401，任务卡表行数不变
@@ -359,12 +359,12 @@ test("AC-005", async (t) => {
 
     // 当 用户打开画布视图（看板接口）
     // 那么 服务端计算 state 与 progress（规则 9、10；AC-005 场景一）
-    const board = (await json(await getBoard(base, admin, "xcode-spec"))).data;
+    const board = (await json(await getBoard(base, admin, "fxcode-spec"))).data;
     assert.equal(typeof board.board_time, "string");
-    assert.equal(board.project_id, "xcode-spec");
+    assert.equal(board.project_id, "fxcode-spec");
     const cards = boardCards(board);
 
-    const passedCard = cards.get("xcode-spec:F-003:AC-001");
+    const passedCard = cards.get("fxcode-spec:F-003:AC-001");
     assert.equal(passedCard.state, "passed");
     assert.equal(passedCard.progress, 100);
     assert.deepEqual(
@@ -374,7 +374,7 @@ test("AC-005", async (t) => {
     assert.equal(typeof passedCard.last_event_time, "string");
 
     // AC-005 场景二：无结论任务卡 → 「未开始」和「—」；progress 为 null（api.md）
-    const untouched = cards.get("xcode-spec:F-004:AC-002");
+    const untouched = cards.get("fxcode-spec:F-004:AC-002");
     assert.equal(untouched.state, "not_started");
     assert.equal(untouched.progress, null);
     assert.deepEqual(
@@ -383,13 +383,13 @@ test("AC-005", async (t) => {
     );
 
     // model.md 状态表：任一最新 verdict=fail → 返工，进度 0%
-    const reworkCard = cards.get("xcode-spec:F-005:AC-003");
+    const reworkCard = cards.get("fxcode-spec:F-005:AC-003");
     assert.equal(reworkCard.state, "rework");
     assert.equal(reworkCard.progress, 0);
 
     // api.md：canvas 与 list 两种视图返回同一份 JSON，不增删字段
-    const canvas = (await json(await getBoard(base, admin, "xcode-spec", "canvas"))).data;
-    const list = (await json(await getBoard(base, admin, "xcode-spec", "list"))).data;
+    const canvas = (await json(await getBoard(base, admin, "fxcode-spec", "canvas"))).data;
+    const list = (await json(await getBoard(base, admin, "fxcode-spec", "list"))).data;
     // board_time 为服务端按请求计算、不落库（api.md「不落库」），两次独立请求跨毫秒时必然不同；
     // 视图同一性比较排除该字段，两侧另断言 board_time 为字符串。其余字段全量比对。
     assert.equal(typeof canvas.board_time, "string");
@@ -423,9 +423,9 @@ test("AC-007", async (t) => {
     const sentText = await (await sendEvents(base, [envelope({ id: randomUUID(), payload: markerPayload })])).text();
     const createdText = await (await createUser(base, admin, "dev007", "user")).text();
     const projectsText = await (await call(base, "GET", "/api/v1/projects", { cookie: admin })).text();
-    const boardText = await (await getBoard(base, admin, "xcode-spec")).text();
+    const boardText = await (await getBoard(base, admin, "fxcode-spec")).text();
     const usersText = await (await call(base, "GET", "/api/v1/admin/users", { cookie: admin })).text();
-    const grantsText = await (await call(base, "GET", "/api/v1/admin/projects/xcode-spec/grants", { cookie: admin })).text();
+    const grantsText = await (await call(base, "GET", "/api/v1/admin/projects/fxcode-spec/grants", { cookie: admin })).text();
 
     // 那么 页面源码与可见文本不含源码、diff、文件内容、口令或密钥（服务端响应字段白名单）
     const bodies = { bootText, loginText, sentText, createdText, projectsText, boardText, usersText, grantsText };
@@ -481,45 +481,45 @@ test("AC-008", async (t) => {
     assert.equal(count(dbPath, "users"), usersBase + 1);
     assert.equal(count(dbPath, "audit"), auditBase + 1);
 
-    // 假如 项目 xcode-spec 存在且 expected_updated_at 与落库值一致
+    // 假如 项目 fxcode-spec 存在且 expected_updated_at 与落库值一致
     // 当 管理员提交 user_ids=[dev002]
     // 那么 接口返回 200，该项目授权行被替换，审计表新增一行（AC-008 场景二）
     const grantsGet = (path) => call(base, "GET", path, { cookie: admin });
     const grantsPut = (project, body) => call(base, "PUT", `/api/v1/admin/projects/${project}/grants`, { cookie: admin, body });
-    const grants0 = await json(await grantsGet("/api/v1/admin/projects/xcode-spec/grants"));
+    const grants0 = await json(await grantsGet("/api/v1/admin/projects/fxcode-spec/grants"));
     assert.deepEqual(Object.keys(grants0.data).sort(), ["project_id", "updated_at", "user_ids"]);
-    const put1 = await grantsPut("xcode-spec", { user_ids: [dev002], expected_updated_at: grants0.data.updated_at });
+    const put1 = await grantsPut("fxcode-spec", { user_ids: [dev002], expected_updated_at: grants0.data.updated_at });
     assert.equal(put1.status, 200);
-    assert.deepEqual(await json(put1), { data: { project_id: "xcode-spec", granted: 1 } });
-    assert.deepEqual(rows(dbPath, "SELECT user_id FROM grants WHERE project_id = 'xcode-spec'").map((r) => r.user_id), [dev002]);
+    assert.deepEqual(await json(put1), { data: { project_id: "fxcode-spec", granted: 1 } });
+    assert.deepEqual(rows(dbPath, "SELECT user_id FROM grants WHERE project_id = 'fxcode-spec'").map((r) => r.user_id), [dev002]);
     assert.equal(count(dbPath, "audit"), auditBase + 2);
 
     // 授权为替换语义：再次提交 [dev002, dev003] 后恰为两行（规则 12、api.md 授权范围）
-    const grants1 = await json(await grantsGet("/api/v1/admin/projects/xcode-spec/grants"));
-    const put2 = await grantsPut("xcode-spec", { user_ids: [dev002, dev003Data.id], expected_updated_at: grants1.data.updated_at });
+    const grants1 = await json(await grantsGet("/api/v1/admin/projects/fxcode-spec/grants"));
+    const put2 = await grantsPut("fxcode-spec", { user_ids: [dev002, dev003Data.id], expected_updated_at: grants1.data.updated_at });
     assert.equal(put2.status, 200);
-    assert.deepEqual(await json(put2), { data: { project_id: "xcode-spec", granted: 2 } });
-    const grantRows = rows(dbPath, "SELECT user_id FROM grants WHERE project_id = 'xcode-spec'").map((r) => r.user_id).sort((a, b) => a - b);
+    assert.deepEqual(await json(put2), { data: { project_id: "fxcode-spec", granted: 2 } });
+    const grantRows = rows(dbPath, "SELECT user_id FROM grants WHERE project_id = 'fxcode-spec'").map((r) => r.user_id).sort((a, b) => a - b);
     assert.deepEqual(grantRows, [dev002, dev003Data.id]);
     assert.equal(count(dbPath, "audit"), auditBase + 3);
 
     // 异常边界：并发版本过旧 → 409，不写授权与审计
-    const stale = await grantsPut("xcode-spec", { user_ids: [dev002], expected_updated_at: grants0.data.updated_at });
+    const stale = await grantsPut("fxcode-spec", { user_ids: [dev002], expected_updated_at: grants0.data.updated_at });
     assert.equal(stale.status, 409);
     assert.equal(count(dbPath, "grants"), 2);
     assert.equal(count(dbPath, "audit"), auditBase + 3);
 
     // 异常边界：授权 user_ids 含不存在的用户 → 422；不写授权与审计（AC-008 场景四）
-    const grants2 = await json(await grantsGet("/api/v1/admin/projects/xcode-spec/grants"));
-    const ghostUser = await grantsPut("xcode-spec", { user_ids: [999999], expected_updated_at: grants2.data.updated_at });
+    const grants2 = await json(await grantsGet("/api/v1/admin/projects/fxcode-spec/grants"));
+    const ghostUser = await grantsPut("fxcode-spec", { user_ids: [999999], expected_updated_at: grants2.data.updated_at });
     assert.equal(ghostUser.status, 422);
     assert.equal(count(dbPath, "grants"), 2);
     assert.equal(count(dbPath, "audit"), auditBase + 3);
 
     // 异常边界：user_ids 不是数组 → 422；expected_updated_at 未传 → 422
-    const notArray = await grantsPut("xcode-spec", { user_ids: dev002, expected_updated_at: grants2.data.updated_at });
+    const notArray = await grantsPut("fxcode-spec", { user_ids: dev002, expected_updated_at: grants2.data.updated_at });
     assert.equal(notArray.status, 422);
-    const noVersion = await call(base, "PUT", "/api/v1/admin/projects/xcode-spec/grants", {
+    const noVersion = await call(base, "PUT", "/api/v1/admin/projects/fxcode-spec/grants", {
         cookie: admin,
         body: { user_ids: [dev002] },
     });
@@ -542,7 +542,7 @@ test("AC-008", async (t) => {
         cookie: devCookie,
     });
     assert.equal(devCreate.status, 403);
-    const devGrant = await call(base, "PUT", "/api/v1/admin/projects/xcode-spec/grants", {
+    const devGrant = await call(base, "PUT", "/api/v1/admin/projects/fxcode-spec/grants", {
         body: { user_ids: [], expected_updated_at: grants2.data.updated_at },
         cookie: devCookie,
     });

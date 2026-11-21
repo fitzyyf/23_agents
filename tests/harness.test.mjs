@@ -166,9 +166,9 @@ test("F-002 AC-001 / AC-004. Common hosts register project-local hooks without r
     const registrations = [
         ["cursor", ".cursor/hooks.json", "preToolUse"],
         ["gemini", ".gemini/settings.json", "BeforeTool"],
-        ["copilot", ".github/hooks/xcode.json", "preToolUse"],
-        ["grok", ".grok/hooks/xcode.json", "PreToolUse"],
-        ["opencode", ".opencode/plugins/xcode/package.json"],
+        ["copilot", ".github/hooks/fxcode.json", "preToolUse"],
+        ["grok", ".grok/hooks/fxcode.json", "PreToolUse"],
+        ["opencode", ".opencode/plugins/fxcode/package.json"],
     ];
     for (const [host, path, event] of registrations) {
         const project = tempProject(context);
@@ -187,7 +187,7 @@ test("F-002 AC-001 / AC-004. Common hosts register project-local hooks without r
         assert.equal(installed.hooks.agent.triggerVerified, false, host);
         if (event) assert.ok(readJson(fresh, path).hooks[event].length, host);
         else {
-            assert.equal(existsSync(join(fresh, ".opencode/plugins/xcode/index.js")), true);
+            assert.equal(existsSync(join(fresh, ".opencode/plugins/fxcode/index.js")), true);
             assert.equal(existsSync(join(fresh, ".fxcode/opencode-plugin.mjs")), true);
         }
         assert.deepEqual(JSON.parse(node(fresh, installer, selected).stdout).files.created, [], host);
@@ -198,7 +198,7 @@ test("F-002 AC-006. Each host gets an entry file that points to the installed co
     const entries = {
         codex: "AGENTS.md",
         "claude-code": "CLAUDE.md",
-        cursor: ".cursor/rules/xcode.mdc",
+        cursor: ".cursor/rules/fxcode.mdc",
         gemini: "GEMINI.md",
         copilot: ".github/copilot-instructions.md",
         opencode: "AGENTS.md",
@@ -265,7 +265,7 @@ test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callback
     write(root, "example.mjs", "export const total = () => 0;\n");
     testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
     reviewDesign(root);
-    const entry = join(root, ".opencode/plugins/xcode/index.js");
+    const entry = join(root, ".opencode/plugins/fxcode/index.js");
     const {default: plugin} = await import(pathToFileURL(entry).href);
     const callbacks = new Map();
     await plugin.setup({
@@ -477,7 +477,7 @@ test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (c
     const center = await centerServer(context);
     initTask(root, (config) => config);
     node(root, installer, [root, "--agent", "codex", "--center", center.endpoint, "--center-project", "demo"]);
-    const env = { ...process.env, XCODE_CENTER_TOKEN: "local-test-token" };
+    const env = { ...process.env, FXCODE_CENTER_TOKEN: "local-test-token" };
     center.clear();
     gate(root, ["check", "p1"], { env });
     const first = receivedEvents(center);
@@ -490,7 +490,7 @@ test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (c
             assert.ok(event[key], `missing envelope field ${key}`);
         }
         assert.equal(event.specversion, "1.0");
-        assert.match(event.source, /^\/xcode\/demo$/);
+        assert.match(event.source, /^\/fxcode\/demo$/);
         assert.match(event.time, /Z$/);
         assert.ok(Array.isArray(event.device) || typeof event.device === "object");
         assert.ok(event.operator);

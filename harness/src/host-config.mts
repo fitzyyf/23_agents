@@ -65,7 +65,7 @@ function cursor(): Registration[] {
 function gemini(): Registration[] {
   const handler = (event: Event) => ({
     type: "command",
-    name: `xcode-${event}`,
+    name: `fxcode-${event}`,
     command: shellCommand("gemini", event),
   });
   return [json(".gemini/settings.json", {
@@ -85,7 +85,7 @@ function copilot(): Registration[] {
     ...(matcher ? { matcher } : {}),
   }];
   const writeTools = "create|edit|str_replace_editor|apply_patch";
-  return [json(".github/hooks/xcode.json", {
+  return [json(".github/hooks/fxcode.json", {
     version: 1,
     hooks: {
       sessionStart: handler("start"),
@@ -101,7 +101,7 @@ function grok(): Registration[] {
     type: "command",
     command: shellCommand("grok", event, "GROK_WORKSPACE_ROOT"),
   });
-  return [json(".grok/hooks/xcode.json", {
+  return [json(".grok/hooks/fxcode.json", {
     hooks: {
       SessionStart: group(handler("start")),
       PreToolUse: group(handler("before"), "^apply_patch$"),
@@ -113,13 +113,13 @@ function grok(): Registration[] {
 
 function openCode(source: string): Registration[] {
   return [
-    json(".opencode/plugins/xcode/package.json", {
-      name: "xcode-project-hooks",
+    json(".opencode/plugins/fxcode/package.json", {
+      name: "fxcode-project-hooks",
       type: "module",
       exports: { ".": "./index.js" },
     }),
     {
-      name: ".opencode/plugins/xcode/index.js",
+      name: ".opencode/plugins/fxcode/index.js",
       content: Buffer.from('export { default } from "../../../.fxcode/opencode-plugin.mjs";\n'),
     },
     { name: ".fxcode/opencode-plugin.mjs", content: readFileSync(join(source, "opencode-plugin.mjs")) },
@@ -139,7 +139,7 @@ const registrations: Record<string, (source: string) => Registration[]> = {
     entry("AGENTS.md", source),
   ],
   "claude-code": (source) => [...claudeCode(), entry("CLAUDE.md", source)],
-  cursor: (source) => [...cursor(), entry(".cursor/rules/xcode.mdc", source, cursorHeader)],
+  cursor: (source) => [...cursor(), entry(".cursor/rules/fxcode.mdc", source, cursorHeader)],
   gemini: (source) => [...gemini(), entry("GEMINI.md", source)],
   copilot: (source) => [...copilot(), entry(".github/copilot-instructions.md", source)],
   opencode: (source) => [...openCode(source), entry("AGENTS.md", source)],

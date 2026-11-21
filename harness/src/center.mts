@@ -53,7 +53,7 @@ function envelope(config: { project: string }, input: ReportInput): Event {
         id: randomUUID(),
         type: `com.fxcode.spec.${input.type}`,
         time: new Date().toISOString(),
-        source: `/xcode/${config.project}`,
+        source: `/fxcode/${config.project}`,
         device: device(operator),
         operator,
         payload: input.payload,
@@ -83,7 +83,7 @@ function removeDrained(count: number): void {
 async function post(endpoint: string, events: Event[]): Promise<boolean> {
     try {
         const headers: Record<string, string> = { "content-type": "application/json" };
-        const token = process.env.XCODE_CENTER_TOKEN;
+        const token = process.env.FXCODE_CENTER_TOKEN;
         if (token) headers.authorization = `Bearer ${token}`;
         const response = await fetch(endpoint, {
             method: "POST",

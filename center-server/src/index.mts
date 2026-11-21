@@ -3,7 +3,7 @@
  *
  * 导出 createServer({ dbPath, token, cookieSecure })：返回未 listen 的 http.Server，
  * 测试用 server.listen(0) 取随机端口；直接运行本文件时读取环境变量
- * CENTER_DB_PATH / XCODE_CENTER_TOKEN / CENTER_COOKIE_SECURE / CENTER_PORT / CENTER_HOST。
+ * CENTER_DB_PATH / FXCODE_CENTER_TOKEN / CENTER_COOKIE_SECURE / CENTER_PORT / CENTER_HOST。
  *
  * 本文件按业务分节组织（数据库 / 认证 / 项目 / 事件 / 看板 / 管理），
  * 分节边界即后续拆分模块的边界。
@@ -401,7 +401,7 @@ function assertBoardAccess(app: AppDb, user: SessionUser, projectId: string): vo
 const EVENT_TYPES = new Set(["com.fxcode.spec.task", "com.fxcode.spec.step", "com.fxcode.spec.status"]);
 /** payload 白名单：只保留这些键，其余丢弃。 */
 const PAYLOAD_KEYS = ["feature", "acs", "ac", "verdict", "command", "phase", "actor", "summary", "roles"] as const;
-const SOURCE_PATTERN = /^\/xcode\/([^/\s]+)$/;
+const SOURCE_PATTERN = /^\/fxcode\/([^/\s]+)$/;
 const AC_PATTERN = /^AC-\d+$/;
 
 type ParsedEvent = {
@@ -456,7 +456,7 @@ function parseEvent(raw: unknown, index: number): ParsedEvent {
     throw fail("time 必须是合法时间字符串");
   }
   if (typeof event.source !== "string" || !SOURCE_PATTERN.test(event.source)) {
-    throw fail("source 必须形如 /xcode/<projectId>");
+    throw fail("source 必须形如 /fxcode/<projectId>");
   }
   if (typeof event.operator !== "string" || event.operator === "") throw fail("operator 必须是非空字符串");
   const deviceRaw = requirePlainObject(event.device, () => fail("device 必须是对象"));
@@ -473,7 +473,7 @@ function parseEvent(raw: unknown, index: number): ParsedEvent {
     if (key in payloadRaw) payload[key] = payloadRaw[key];
   }
   const sourceMatch = SOURCE_PATTERN.exec(String(event.source));
-  if (sourceMatch === null) throw fail("source 必须形如 /xcode/<projectId>");
+  if (sourceMatch === null) throw fail("source 必须形如 /fxcode/<projectId>");
   const projectId = sourceMatch[1];
   const base = {
     id: event.id,

@@ -1,5 +1,5 @@
 /**
- * 工程目录迁移脚本：.xcode → .fxcode，harness 文档从 docs 迁出。
+ * 工程目录迁移脚本：.fxcode → .fxcode，harness 文档从 docs 迁出。
  *
  * 不删除旧路径。复制、替换后由 23.yyf 手工确认并删除旧路径。
  * 每次运行先检查目标路径：若 .fxcode 已存在则拒绝执行，防止覆盖。
@@ -13,7 +13,7 @@ if (exists(target)) throw new Error(".fxcode 已存在。迁移脚本拒绝覆�
 
 // 旧路径 → 新路径。只复制，不移动。
 const moves = [
-  [".xcode", ".fxcode"],
+  [".fxcode", ".fxcode"],
   ["docs/01-product", ".fxcode/product"],
   ["docs/03-features", ".fxcode/features"],
 ];
@@ -27,13 +27,13 @@ const businessDirs = [
   "docs/research",
 ];
 
-// 文本替换顺序。先替换更具体的 docs 路径，再替换 .xcode。
+// 文本替换顺序。先替换更具体的 docs 路径，再替换 .fxcode。
 const replacements = [
   ["docs/03-features", ".fxcode/features"],
   ["docs/01-product", ".fxcode/product"],
-  [".xcode", ".fxcode"],
+  [".fxcode", ".fxcode"],
   ["dev-.fxcode/team.md", "dev-team.md"],
-  ["dev-.xcode/team.md", "dev-team.md"],
+  ["dev-.fxcode/team.md", "dev-team.md"],
 ];
 
 // 不参与文本替换的二进制与构建目录。

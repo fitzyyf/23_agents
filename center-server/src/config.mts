@@ -34,7 +34,7 @@ function readPort(env: NodeJS.ProcessEnv): number {
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): CenterConfig {
   const dbPath = env['CENTER_DB_PATH'];
   const host = env['CENTER_HOST'];
-  const token = env['XCODE_CENTER_TOKEN'];
+  const token = env['FXCODE_CENTER_TOKEN'];
   return {
     dbPath: dbPath !== undefined && dbPath !== '' ? dbPath : DEFAULT_DB_PATH,
     port: readPort(env),
