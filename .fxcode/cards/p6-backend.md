@@ -34,7 +34,7 @@
 ## 约束
 
 - 事件数组长度 1–500；只接三种 F-003 事件类型；step 无对应卡或多张同名卡返回 422。
-- 令牌只从 `XCODE_CENTER_TOKEN` 读取；失败返回 401；日志不写令牌值。
+- 令牌只从 `FXCODE_CENTER_TOKEN` 读取；失败返回 401；日志不写令牌值。
 - 口令用 PBKDF2-SHA256，每账号独立盐，定时安全比较。
 - 会话 Cookie：HttpOnly、SameSite=Lax、Path=/、Max-Age=86400。
 - 锁定计数只存进程内存，5 次失败锁 15 分钟，不落库。

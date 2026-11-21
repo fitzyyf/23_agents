@@ -223,7 +223,7 @@
 | `.fxcode/logs/`、`.fxcode/screenshots/` | 按阶段规则生成的日志和截图 |
 | `.fxcode/delivery/`、`.fxcode/kb/` | 阶段交付和经验记录 |
 
-宿主入口文件让 Agent 开工前读 `.fxcode/START.md`。路径为 `AGENTS.md`（Codex、OpenCode、Grok）、`CLAUDE.md`、`GEMINI.md`、`.github/copilot-instructions.md`、`.cursor/rules/xcode.mdc`。项目已有同名文件时，安装器不修改，只在报告中提示要加入的内容。
+宿主入口文件让 Agent 开工前读 `.fxcode/START.md`。路径为 `AGENTS.md`（Codex、OpenCode、Grok）、`CLAUDE.md`、`GEMINI.md`、`.github/copilot-instructions.md`、`.cursor/rules/fxcode.mdc`。项目已有同名文件时，安装器不修改，只在报告中提示要加入的内容。
 
 宿主要求的 Hook 注册文件留在该宿主规定的项目路径。Codex 使用 `.codex/hooks.json`。Claude Code 使用 `.claude/settings.json`。Git 使用该项目的 Hook 目录。注册文件将校验交给 `.fxcode/` 中的脚本。
 
@@ -1405,9 +1405,9 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | Claude Code `Stop` | `.claude/settings.json` | 只读核验并提示最新有效阶段 |
 | Cursor `sessionStart`、`preToolUse`、`postToolUse`、`stop` | `.cursor/hooks.json` | 同上。写入工具为 `Write`、`Edit`、`Delete` |
 | Gemini CLI `SessionStart`、`BeforeTool`、`AfterTool` | `.gemini/settings.json` | 同上。写入工具为 `write_file`、`replace`。无 Stop 事件 |
-| GitHub Copilot `sessionStart`、`preToolUse`、`postToolUse`、`sessionEnd` | `.github/hooks/xcode.json` | 同上。写入工具为 `create`、`edit`、`str_replace_editor`、`apply_patch` |
-| OpenCode 插件回调 | `.opencode/plugins/xcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
-| Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/xcode.json` | 同上。写入工具为 `apply_patch` |
+| GitHub Copilot `sessionStart`、`preToolUse`、`postToolUse`、`sessionEnd` | `.github/hooks/fxcode.json` | 同上。写入工具为 `create`、`edit`、`str_replace_editor`、`apply_patch` |
+| OpenCode 插件回调 | `.opencode/plugins/fxcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
+| Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/fxcode.json` | 同上。写入工具为 `apply_patch` |
 | Git `pre-commit` | `.fxcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
 
 Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)

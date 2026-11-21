@@ -35,7 +35,7 @@
 
 ### 请求方式
 
-`POST /api/v1/events`。`Content-Type: application/json`。`Authorization: Bearer <XCODE_CENTER_TOKEN>`。
+`POST /api/v1/events`。`Content-Type: application/json`。`Authorization: Bearer <FXCODE_CENTER_TOKEN>`。
 
 ### 请求参数
 
@@ -47,7 +47,7 @@
 | Body | `[].id` | string | 是 | 无 | UUID 文本 |
 | Body | `[].type` | string | 是 | 无 | `com.fxcode.spec.task` / `.step` / `.status` |
 | Body | `[].time` | string | 是 | 无 | RFC 3339 UTC |
-| Body | `[].source` | string | 是 | 无 | `/xcode/<project>` |
+| Body | `[].source` | string | 是 | 无 | `/fxcode/<project>` |
 | Body | `[].device` | object | 是 | 无 | 字符串键值对 |
 | Body | `[].operator` | string | 是 | 无 | 非空 |
 | Body | `[].payload` | object | 是 | 无 | 只含 F-003 约定的键 |
@@ -144,7 +144,7 @@
 ### 响应结果
 
 ```json
-{ "data": [{ "id": "xcode-spec", "name": "xcode-spec" }] }
+{ "data": [{ "id": "fxcode-spec", "name": "fxcode-spec" }] }
 ```
 
 管理员返回全部项目；普通用户只返回 `grants` 表中的项目。
@@ -175,13 +175,13 @@
 ```json
 {
   "data": {
-    "project_id": "xcode-spec",
+    "project_id": "fxcode-spec",
     "board_time": "2026-11-21T10:02:11.000Z",
     "modules": [{
       "code": "F-003",
       "name": "F-003",
       "cards": [{
-        "id": "xcode-spec:F-003:AC-001",
+        "id": "fxcode-spec:F-003:AC-001",
         "name": "AC-001",
         "state": "passed",
         "progress": 100,
@@ -258,7 +258,7 @@
 ### 响应结果
 
 ```json
-{ "data": { "project_id": "xcode-spec", "granted": 2 } }
+{ "data": { "project_id": "fxcode-spec", "granted": 2 } }
 ```
 
 `granted` 为服务端计算的授权人数，不落库。该操作替换该项目的全部授权。
@@ -322,7 +322,7 @@
 ### 响应结果
 
 ```json
-{ "data": { "project_id": "xcode-spec", "user_ids": [1, 2], "updated_at": "2026-11-21T10:02:11.000Z" } }
+{ "data": { "project_id": "fxcode-spec", "user_ids": [1, 2], "updated_at": "2026-11-21T10:02:11.000Z" } }
 ```
 
 `updated_at` 是该项目落库时间，作为 `PUT /api/v1/admin/projects/:project_id/grants` 的 `expected_updated_at` 取值来源。

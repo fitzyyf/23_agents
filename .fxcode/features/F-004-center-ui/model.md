@@ -40,7 +40,7 @@ F-003 契约不改动。事件字段按下列规则落库与归纳。
 
 | 事件字段或 payload 键 | 落库或归纳用途 | 取值规则 |
 |---|---|---|
-| `source` | `projects.id` | 匹配 `/xcode/<project_id>`，取 `<project_id>` |
+| `source` | `projects.id` | 匹配 `/fxcode/<project_id>`，取 `<project_id>` |
 | `payload.feature` | `modules.code` | 直接取值；模块名同为 `payload.feature`，上报契约没有模块名称字段 |
 | `payload.acs[]` | `task_cards.id` 的 `<ac_id>` 段与 `task_ac.ac_id` | 每个元素建一张卡；卡名为 `ac_id`，上报契约没有任务卡名称字段 |
 | `payload.ac` | `events.ac_id` 与归属任务卡 | `step` 事件按该项目内 `ac_id` 唯一匹配任务卡 |

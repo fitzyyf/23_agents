@@ -2,11 +2,11 @@
 
 ## 1. 真实需求与约束
 
-- 公司有自建任务管理中心。接入方是「安装了 xcode Spec 的目标项目」，不是本仓库。
+- 公司有自建任务管理中心。接入方是「安装了 fxcode Spec 的目标项目」，不是本仓库。
 - 只发编号、阶段、结论、时间、设备。不发源码、diff、文件内容、密钥。
 - 默认关闭。未开启时零开销：不写配置、不建目录、不发请求。
 - 上报失败不得影响校验结论（退出码与证据不变）。
-- 令牌来自环境变量 `XCODE_CENTER_TOKEN`，不落盘。
+- 令牌来自环境变量 `FXCODE_CENTER_TOKEN`，不落盘。
 
 ## 2. 标准选择
 
@@ -18,7 +18,7 @@
 | `id` | UUID（每次事件唯一） | CE 1.0 §2.3 必填 |
 | `type` | `com.fxcode.spec.task` / `.step` / `.status` | CE 1.0 §2.4 必填，反向域名命名 |
 | `time` | RFC 3339 UTC | CE 1.0 §2.6 |
-| `source` | `/xcode/<project>`，`project` 取自配置 | CE 1.0 §2.5 URI-reference |
+| `source` | `/fxcode/<project>`，`project` 取自配置 | CE 1.0 §2.5 URI-reference |
 
 偏离说明：`device`、`operator` 作为 CE 扩展属性平铺在顶层，`payload` 作为 `data` 内容平铺。理由：任务中心自用，不需要 CE JSON Format 的严格封装（CE 3.1），平铺减少一层解析。
 
@@ -67,7 +67,7 @@
   └─ 上报任何异常都不改变退出码与证据
 ```
 
-队列写采用整文件重写（不做原子 rename）：最坏情况崩溃导致重复发送，任务中心按 `id` 幂等去重。令牌：`Authorization: Bearer $XCODE_CENTER_TOKEN`，未设置则不带。
+队列写采用整文件重写（不做原子 rename）：最坏情况崩溃导致重复发送，任务中心按 `id` 幂等去重。令牌：`Authorization: Bearer $FXCODE_CENTER_TOKEN`，未设置则不带。
 
 ## 6. 流程示意（组件）
 

@@ -58,7 +58,7 @@ type CardView = {
 ```
 POST /api/v1/events
   │
-  ├─ Authorization Bearer ≠ XCODE_CENTER_TOKEN ──► 401，不写库
+  ├─ Authorization Bearer ≠ FXCODE_CENTER_TOKEN ──► 401，不写库
   ├─ 字段校验失败 ──► 422，不写库
   ├─ id 已存在 ──► 202，不写库
   └─ 单事务写入 events 行；按事件类型归纳项目、模块、任务卡、验收条件关联 ──► 202
@@ -97,7 +97,7 @@ flowchart LR
 
 | 写入字段 | 来源 | 取值规则 |
 |---|---|---|
-| `projects.id` | `source` | 匹配 `/xcode/<project_id>`，取 `<project_id>` |
+| `projects.id` | `source` | 匹配 `/fxcode/<project_id>`，取 `<project_id>` |
 | `projects.name` | 推导 | 取 `projects.id` |
 | `modules.project_id` | `source` | 同 `projects.id` |
 | `modules.code` | `payload.feature` | 直接取值 |

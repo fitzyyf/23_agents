@@ -35,7 +35,7 @@
 | `id` | string | 是 | UUID 文本；唯一 | F-003 design.md |
 | `type` | string | 是 | `com.fxcode.spec.task` / `.step` / `.status` | F-003 design.md |
 | `time` | string | 是 | RFC 3339 UTC | F-003 design.md |
-| `source` | string | 是 | `/xcode/<project>` | F-003 design.md |
+| `source` | string | 是 | `/fxcode/<project>` | F-003 design.md |
 | `device` | object | 是 | 字符串键值对 | F-003 design.md |
 | `operator` | string | 是 | 非空 | F-003 design.md |
 | `payload` | object | 是 | 只含 F-003 约定的键 | F-003 design.md |
@@ -80,7 +80,7 @@
 
 ```gherkin
 场景: 有效事件写入任务中心（AC-001）
-  假如 上报令牌与环境变量 XCODE_CENTER_TOKEN 一致
+  假如 上报令牌与环境变量 FXCODE_CENTER_TOKEN 一致
   当 客户端提交一条 task 事件和一条 step 事件
   那么 接口返回 202
   并且 事件表新增两条记录
@@ -113,9 +113,9 @@
 
 ```gherkin
 场景: 普通用户只看已授权项目（AC-003）
-  假如 用户 dev002 只授权项目 xcode-spec
+  假如 用户 dev002 只授权项目 fxcode-spec
   当 dev002 请求项目列表与 sdpp-app 看板
-  那么 项目列表只含 xcode-spec
+  那么 项目列表只含 fxcode-spec
   并且 sdpp-app 看板返回 403
 场景: 管理员查看全部项目（AC-003）
   当 admin 请求项目列表
@@ -129,16 +129,16 @@
 ```gherkin
 场景: 一卡一 AC 归纳（AC-004）
   假如 上报令牌有效
-  当 客户端提交 task 事件，source=/xcode/xcode-spec，payload 含 feature=F-004 与 acs=[AC-001, AC-002]
+  当 客户端提交 task 事件，source=/fxcode/fxcode-spec，payload 含 feature=F-004 与 acs=[AC-001, AC-002]
   那么 接口返回 202
-  并且 系统查找或创建项目 xcode-spec 与模块 (xcode-spec, F-004)
-  并且 系统创建两张任务卡：xcode-spec:F-004:AC-001 与 xcode-spec:F-004:AC-002
+  并且 系统查找或创建项目 fxcode-spec 与模块 (fxcode-spec, F-004)
+  并且 系统创建两张任务卡：fxcode-spec:F-004:AC-001 与 fxcode-spec:F-004:AC-002
   并且 每张任务卡关联一条同名验收条件
 场景: step 事件归属（AC-004）
   假如 两张任务卡已存在
-  当 客户端提交 step 事件，source=/xcode/xcode-spec，payload 含 ac=AC-001 与 verdict=pass
+  当 客户端提交 step 事件，source=/fxcode/fxcode-spec，payload 含 ac=AC-001 与 verdict=pass
   那么 接口返回 202
-  并且 只有任务卡 xcode-spec:F-004:AC-001 的最新结论变为 pass
+  并且 只有任务卡 fxcode-spec:F-004:AC-001 的最新结论变为 pass
 场景: 普通用户触发归纳（AC-004）
   当 普通用户提交同一事件
   那么 接口返回 401
@@ -151,13 +151,13 @@
 
 ```gherkin
 场景: 画布视图显示任务卡进度（AC-005）
-  假如 项目 xcode-spec 有模块 F-003 与任务卡 xcode-spec:F-003:AC-001
+  假如 项目 fxcode-spec 有模块 F-003 与任务卡 fxcode-spec:F-003:AC-001
   并且 该卡关联 AC-001
   当 用户打开画布视图
   那么 该卡显示「通过」和「100%」
   并且 同一任务卡显示图标 ✓ 与文字「通过」
 场景: 无结论任务卡（AC-005）
-  当 任务卡 xcode-spec:F-004:AC-002 只有 task 事件，没有 verdict
+  当 任务卡 fxcode-spec:F-004:AC-002 只有 task 事件，没有 verdict
   那么 该卡显示「未开始」和「—」
 ```
 
@@ -204,7 +204,7 @@
   并且 审计表新增一行
   并且 响应不含口令、盐或哈希
 场景: 管理员更新项目授权（AC-008）
-  假如 项目 xcode-spec 存在且 expected_updated_at 与落库值一致
+  假如 项目 fxcode-spec 存在且 expected_updated_at 与落库值一致
   当 管理员提交 user_ids=[2, 3]
   那么 接口返回 200
   并且 该项目授权行被替换为 user_ids 对应行
