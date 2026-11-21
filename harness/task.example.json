@@ -6,31 +6,31 @@
   },
   "artifacts": {
     "p1": [
-      "docs/example/need.md"
+      ".fxcode/features/F-001-example/need.md"
     ],
     "p2": [
-      "docs/example/spec.md"
+      ".fxcode/features/F-001-example/spec.md"
     ],
     "p3": [
-      "docs/example/model.md"
+      ".fxcode/features/F-001-example/model.md"
     ],
     "p4": [
-      "docs/example/design.md",
-      "docs/example/tasks.md"
+      ".fxcode/features/F-001-example/design.md",
+      ".fxcode/features/F-001-example/tasks.md"
     ],
     "p5": [
-      "docs/example/design-review.json",
-      "docs/example/review-design.md"
+      ".fxcode/features/F-001-example/design-review.json",
+      ".fxcode/features/F-001-example/review-design.md"
     ],
     "p7": [
-      "docs/example/code-review.json",
-      "docs/example/review-code.md"
+      ".fxcode/features/F-001-example/code-review.json",
+      ".fxcode/features/F-001-example/review-code.md"
     ],
     "p8": [
-      "docs/example/integration.md"
+      ".fxcode/features/F-001-example/integration.md"
     ],
     "p9": [
-      "docs/example/acceptance.md"
+      ".fxcode/features/F-001-example/acceptance.md"
     ],
     "p10": [
       ".fxcode/delivery/F-001-example/signoff.json",

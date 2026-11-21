@@ -68,6 +68,10 @@ function projectFiles(project, version) {
             .map(({ name }) => ({
             name: `${projectFolder}/roles/${name}`, content: projectDoc(`roles/${name}`),
         })),
+        { name: "docs/README.md", content: projectDoc("templates/docs-readme.md") },
+        ...["bidding", "proposal", "solution", "communication", "research"].map((folder) => ({
+            name: `docs/${folder}/.gitkeep`, content: Buffer.alloc(0),
+        })),
         ...testProfiles(project),
     ];
 }
@@ -241,7 +245,7 @@ function uninstallProject(root, check) {
             for (let parent = dirname(path); parent !== root; parent = dirname(parent))
                 directories.push(parent);
         }
-        else if (file.name.startsWith(`${projectFolder}/`)) {
+        else if (file.name.startsWith(`${projectFolder}/`) || file.name.startsWith("docs/")) {
             skipped.push({ name: file.name, reason: "changed" });
         }
         else {

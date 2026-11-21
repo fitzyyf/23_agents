@@ -566,3 +566,64 @@ test("F-003 AC-004. Success drains the oldest 50 events and caps the queue at 50
     assert.equal(capped.length, 500);
     assert.equal(capped.some((event) => event.id === "full-0"), false);
 });
+
+// F005_FOCUS registers one AC at a time for red evidence. The full suite runs without it.
+const f005Focus = process.env.F005_FOCUS ?? "";
+function f005Test(ac, body) {
+    if (!f005Focus || f005Focus === ac) test(`F-005-${ac}`, body);
+}
+
+const docsFiles = [
+    "docs/README.md",
+    "docs/bidding/.gitkeep",
+    "docs/proposal/.gitkeep",
+    "docs/solution/.gitkeep",
+    "docs/communication/.gitkeep",
+    "docs/research/.gitkeep",
+];
+
+f005Test("AC-001", (context) => {
+    const root = tempProject(context);
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex"]).stdout);
+    for (const name of docsFiles) {
+        assert.equal(existsSync(join(root, name)), true, name);
+        assert.ok(report.files.created.includes(name), name);
+    }
+});
+
+f005Test("AC-002", (context) => {
+    const root = tempProject(context);
+    node(root, installer, [root, "--agent", "codex"]);
+    assert.equal(existsSync(join(root, "docs/README.md")), true);
+    const text = readFileSync(join(root, "docs/README.md"), "utf8");
+    assert.ok(text.includes("目录用途"));
+    assert.ok(text.includes("接入提示"));
+    assert.ok(text.includes(".fxcode/features/"));
+    assert.ok(text.includes(".fxcode/product/"));
+    assert.ok(text.includes("卸载只删除内容未变的文件"));
+});
+
+f005Test("AC-003", (context) => {
+    const root = tempProject(context);
+    node(root, installer, [root, "--agent", "codex"]);
+    assert.equal(existsSync(join(root, "docs/README.md")), true);
+    const edited = readFileSync(join(root, "docs/README.md"), "utf8") + "\n<!-- 手工修改 -->\n";
+    write(root, "docs/README.md", edited);
+    const report = JSON.parse(node(root, installer, [root, "--uninstall"]).stdout);
+    assert.equal(readFileSync(join(root, "docs/README.md"), "utf8"), edited);
+    assert.ok(report.files.skipped.some(({ name, reason }) => name === "docs/README.md" && reason === "changed"));
+});
+
+f005Test("AC-004", (context) => {
+    const root = tempProject(context);
+    for (const name of ["harness/task.example.json", ".fxcode/task.example.json"]) {
+        const text = readFileSync(join(source, name), "utf8");
+        assert.equal(text.includes("docs/example/"), false, `${name} contains docs/example`);
+        const config = JSON.parse(text);
+        for (const stage of ["p1", "p2", "p3", "p4", "p5", "p7", "p8", "p9"]) {
+            for (const path of config.artifacts[stage]) {
+                assert.ok(path.startsWith(".fxcode/features/F-001-example/"), `${name} ${stage}: ${path}`);
+            }
+        }
+    }
+});
