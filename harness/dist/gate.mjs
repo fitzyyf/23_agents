@@ -1,0 +1,561 @@
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookDenial, hookEdit, hookHost, hookPayload, } from "./hook-protocol.mjs";
+const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
+const CONFIG = ".xcode/task.json";
+const GATE = ".xcode/gate.mjs";
+const HOOK_PROTOCOL = ".xcode/hook-protocol.mjs";
+const REPORTER = ".xcode/test-reporter.mjs";
+const CONTRACT = ".xcode/CONTRACT.md";
+const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"];
+const RESPONSIBLE = [
+    "spec-owner、domain-expert", "spec-owner", "system-architect",
+    "system-architect", "design-reviewer", "实现者与单测角色",
+    "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "项目负责人",
+];
+const ATTESTATIONS = { p5: "reviewer", p7: "reviewer", p10: "signed_by" };
+const CASE_PATTERN = /^AC-[0-9]+$/u;
+const OUTCOMES = ["pass", "fail", "error", "skip"];
+function requireCondition(condition, message) {
+    if (!condition)
+        throw new Error(message);
+}
+function hasMember(items, value) {
+    return items.some((item) => item === value);
+}
+function isRecord(value) {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function object(value, message) {
+    requireCondition(isRecord(value), message);
+    return value;
+}
+function errorMessage(error) {
+    return error instanceof Error ? error.message : "发生未知错误";
+}
+function isAttestationStage(stage) {
+    return Object.hasOwn(ATTESTATIONS, stage);
+}
+function projectPath(name) {
+    const segments = name.split("/");
+    requireCondition(!isAbsolute(name) && !/[\\:\u0000]/u.test(name)
+        && segments.every((part) => part.length > 0 && part !== ".." && part !== "."), `无效项目路径：${name}`);
+    let current = ROOT;
+    for (const segment of segments) {
+        current = join(current, segment);
+        const stat = lstatSync(current, { throwIfNoEntry: false });
+        requireCondition(!stat?.isSymbolicLink(), `路径含符号链接：${name}`);
+    }
+    return current;
+}
+function isFile(path) {
+    return lstatSync(path, { throwIfNoEntry: false })?.isFile() ?? false;
+}
+function readObject(path, label) {
+    requireCondition(isFile(path), `缺少文件：${label}`);
+    try {
+        const parsed = JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/u, ""));
+        return object(parsed, "JSON 内容必须是对象");
+    }
+    catch {
+        throw new Error(`无法读取 JSON 对象：${label}`);
+    }
+}
+function fileDigest(path) {
+    return createHash("sha256").update(readFileSync(path)).digest("hex");
+}
+function snapshot(names, allowMissing = false) {
+    return Object.fromEntries(Array.from(names, (name) => {
+        const path = projectPath(name);
+        if (allowMissing && !existsSync(path))
+            return [name, null];
+        requireCondition(isFile(path), `缺少文件：${name}`);
+        return [name, fileDigest(path)];
+    }));
+}
+function paths(value) {
+    requireCondition(Array.isArray(value) && value.length > 0 && value.every((name) => typeof name === "string"), "文件清单必须是非空路径数组");
+    for (const name of value)
+        projectPath(name);
+    return value;
+}
+function relativeProject(path) {
+    const result = relative(ROOT, path).split(sep).join("/");
+    projectPath(result);
+    return result;
+}
+function store(path, record) {
+    const parent = dirname(path);
+    mkdirSync(parent, { recursive: true });
+    const temporary = mkdtempSync(join(parent, ".write-"));
+    try {
+        const pending = join(temporary, "record.json");
+        writeFileSync(pending, `${JSON.stringify({ ...record, time: new Date().toISOString() })}\n`, { encoding: "utf8", flag: "wx", mode: 0o600 });
+        renameSync(pending, path);
+    }
+    finally {
+        rmSync(join(temporary, "record.json"), { force: true });
+        rmSync(temporary, { recursive: true, force: true });
+    }
+}
+function git(...args) {
+    const result = spawnSync("git", args, { cwd: ROOT, windowsHide: true });
+    requireCondition(result.status === 0, `Git 检查失败：${args[0]}`);
+    return result.stdout;
+}
+function runTests(command) {
+    requireCondition(Array.isArray(command) && command.length > 0 && command.every((arg) => typeof arg === "string" && arg), "测试命令必须是非空 argv 数组");
+    const directory = mkdtempSync(join(tmpdir(), "harness-result-"));
+    const report = join(directory, "result.json");
+    try {
+        const [executable, ...args] = command;
+        const result = spawnSync(executable, args, {
+            cwd: ROOT, env: { ...process.env, HARNESS_REPORT: report },
+            stdio: ["ignore", "ignore", "ignore"], timeout: 120_000, windowsHide: true, killSignal: "SIGKILL",
+        });
+        if (result.error && "code" in result.error && result.error.code === "ETIMEDOUT") {
+            throw new Error("项目测试超过 120 秒");
+        }
+        requireCondition(!result.error && result.status !== null, "无法运行项目测试。请检查入口和运行环境");
+        requireCondition(isFile(report), "测试未生成报告。请直接运行项目测试命令排查");
+        const { cases: records } = readObject(report, "测试报告");
+        requireCondition(Array.isArray(records) && records.length > 0, "测试报告没有执行用例");
+        const cases = new Map();
+        for (const item of records) {
+            const { id, outcome } = object(item, "测试结果不是对象");
+            requireCondition(typeof id === "string" && id && !cases.has(id), "测试标识无效或重复");
+            requireCondition(hasMember(OUTCOMES, outcome), "测试结果无效");
+            cases.set(id, outcome);
+        }
+        return { code: result.status, cases };
+    }
+    finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+}
+function canonicalTarget(path) {
+    const trailing = [];
+    let current = path;
+    while (!existsSync(current)) {
+        trailing.unshift(basename(current));
+        const parent = dirname(current);
+        requireCondition(parent !== current, "项目文件没有可访问的父目录");
+        current = parent;
+    }
+    return join(realpathSync(current), ...trailing);
+}
+function editedPaths(edit) {
+    try {
+        const workdir = edit.cwd ? resolve(ROOT, edit.cwd) : ROOT;
+        return new Set(edit.paths.map((name) => relativeProject(canonicalTarget(resolve(workdir, name)))));
+    }
+    catch {
+        throw new Error("Hook 无法安全确定项目内的编辑位置");
+    }
+}
+function overlaps(left, right) {
+    for (const value of right)
+        if (left.has(value))
+            return true;
+    return false;
+}
+/** Validate and manage a feature's project-local phase and test evidence. */
+class Gate {
+    config = readObject(projectPath(CONFIG), CONFIG);
+    feature;
+    acceptance = new Map();
+    sources = new Set();
+    tests = new Set();
+    constructor() {
+        const { feature, acceptance } = this.config;
+        requireCondition(typeof feature === "string" && /^F-[0-9]+-[a-z0-9-]+$/u.test(feature), "功能编号无效");
+        this.feature = feature;
+        const entries = Object.entries(object(acceptance, "缺少验收条件"));
+        requireCondition(entries.length > 0, "缺少验收条件");
+        for (const [ac, value] of entries) {
+            requireCondition(CASE_PATTERN.test(ac), `验收条件编号无效：${ac}`);
+            const spec = object(value, `${ac} 测试配置无效`);
+            requireCondition(typeof spec.case === "string" && spec.case, `${ac} 缺少测试标识`);
+            const source = paths(spec.source);
+            const tests = paths(spec.tests);
+            this.acceptance.set(ac, { case: spec.case, source, tests, command: spec.command });
+            for (const name of source)
+                this.sources.add(name);
+            for (const name of tests)
+                this.tests.add(name);
+        }
+        requireCondition(!overlaps(this.sources, this.tests), "源码和测试路径重叠");
+    }
+    evidence(stage, name = "stage") {
+        return projectPath(`.xcode/evidence/${stage}/${this.feature}/${name}.json`);
+    }
+    artifacts(stage) {
+        return paths(object(this.config.artifacts, "缺少阶段产物配置")[stage]);
+    }
+    checkConfig(stage) {
+        return object(object(this.config.checks, "缺少测试校验配置")[stage], `缺少 ${stage} 测试配置`);
+    }
+    verify(stage) {
+        let previous = null;
+        for (const current of STAGES.slice(0, STAGES.indexOf(stage) + 1)) {
+            const path = this.evidence(current);
+            requireCondition(isFile(path), `缺少 ${current} 放行证据`);
+            const record = readObject(path, `${current} 放行证据`);
+            requireCondition(record.verdict === "pass" && record.previous === previous, `${current} 证据已失效`);
+            if (current === "p6")
+                for (const ac of this.acceptance.keys())
+                    this.greenRecord(ac);
+            const inputs = object(record.inputs, `${current} 缺少输入证据`);
+            requireCondition(isDeepStrictEqual(snapshot(Object.keys(inputs)), inputs), `${current} 输入已变更`);
+            previous = fileDigest(path);
+        }
+        requireCondition(previous !== null, "缺少阶段放行证据");
+        return previous;
+    }
+    checkAttestor(stage, actor) {
+        requireCondition(typeof actor === "string" && actor.trim(), `${stage} 缺少确认人`);
+        if (stage === "p10")
+            return;
+        const { implementer, reviewer } = object(this.config.roles, "缺少角色配置");
+        requireCondition(typeof implementer === "string" && implementer.trim() && typeof reviewer === "string"
+            && reviewer.trim() && implementer.trim() !== reviewer.trim() && actor === reviewer, `${stage} 需要独立评审人记录`);
+    }
+    attest(stage, actor) {
+        this.checkAttestor(stage, actor);
+        const previous = this.verify(STAGES[STAGES.indexOf(stage) - 1]);
+        const [artifact, ...attachments] = this.artifacts(stage);
+        const path = projectPath(artifact);
+        requireCondition(artifact.endsWith(".json"), `${stage} 的确认文件必须是 JSON`);
+        if (existsSync(path)) {
+            const existing = readObject(path, artifact);
+            requireCondition(["previous", "attachments", "time", ATTESTATIONS[stage]].every((key) => Object.hasOwn(existing, key)), `确认文件与现有文件冲突：${artifact}`);
+        }
+        store(path, {
+            verdict: "pass", [ATTESTATIONS[stage]]: actor, previous, attachments: snapshot(attachments),
+        });
+    }
+    verifyAttestation(stage, artifacts, previous) {
+        const [artifact, ...attachments] = artifacts;
+        const data = readObject(projectPath(artifact), artifact);
+        requireCondition(data.verdict === "pass", `${stage} 尚未通过`);
+        this.checkAttestor(stage, data[ATTESTATIONS[stage]]);
+        requireCondition(data.previous === previous && isDeepStrictEqual(data.attachments, snapshot(attachments)), `${stage} 确认对应旧版本。请重新评审或验收`);
+    }
+    check(stage) {
+        const index = STAGES.indexOf(stage);
+        const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
+        const path = this.evidence(stage);
+        const names = [CONFIG, GATE, CONTRACT];
+        if (stage === "p6") {
+            names.push(...this.sources);
+            for (const ac of this.acceptance.keys())
+                names.push(relativeProject(this.greenRecord(ac)));
+        }
+        else {
+            const artifacts = this.artifacts(stage);
+            names.push(...artifacts);
+            if (isAttestationStage(stage))
+                this.verifyAttestation(stage, artifacts, previous);
+        }
+        const tested = stage === "p8" || stage === "p9" ? this.testPhase(stage, names) : {};
+        const record = { verdict: "pass", previous, inputs: snapshot(names), ...tested };
+        if (isFile(path)) {
+            const existing = readObject(path, `${stage} 放行证据`);
+            if (Object.entries(record).every(([key, value]) => isDeepStrictEqual(value, existing[key])))
+                return;
+        }
+        store(path, record);
+    }
+    testPhase(stage, names) {
+        const configuration = this.checkConfig(stage);
+        const expected = object(configuration.cases, `${stage} 缺少用例配置`);
+        requireCondition(Object.keys(expected).length === this.acceptance.size && [...this.acceptance.keys()].every((ac) => Object.hasOwn(expected, ac)), `${stage} 必须为每条 AC 配置测试用例`);
+        const ids = [];
+        for (const cases of Object.values(expected)) {
+            requireCondition(Array.isArray(cases) && cases.length > 0 && cases.every((id) => typeof id === "string" && id), `${stage} 用例清单必须是非空数组`);
+            ids.push(...cases);
+        }
+        names.push(...paths(configuration.inputs));
+        const before = snapshot(names);
+        const { code, cases } = runTests(configuration.command);
+        requireCondition(code === 0 && [...cases.values()].every((value) => value === "pass"), `${stage} 测试未全部通过`);
+        requireCondition(ids.every((id) => cases.has(id)), `${stage} 缺少指定验收用例的结果`);
+        requireCondition(isDeepStrictEqual(snapshot(names), before), "测试执行期间输入已变化");
+        return { exit_code: code, cases: Object.fromEntries(cases) };
+    }
+    testCase(ac) {
+        const spec = this.acceptance.get(ac);
+        requireCondition(spec, `任务未声明 ${ac}`);
+        return spec;
+    }
+    testInputs(ac) {
+        return snapshot([CONFIG, GATE, REPORTER, ...this.testCase(ac).tests]);
+    }
+    redRecord(ac) {
+        const p5 = this.verify("p5");
+        const path = this.evidence("p6", `${ac}-red`);
+        requireCondition(isFile(path), `${ac} 缺少红测试证据`);
+        const record = readObject(path, `${ac} 红测试证据`);
+        requireCondition(record.verdict === "fail" && record.p5 === p5, `${ac} 红证据已失效`);
+        requireCondition(isDeepStrictEqual(record.inputs, this.testInputs(ac)), `${ac} 测试或配置已变化`);
+        return { path, record };
+    }
+    greenRecord(ac) {
+        const red = this.redRecord(ac);
+        const path = this.evidence("p6", `${ac}-green`);
+        requireCondition(isFile(path), `${ac} 缺少绿测试证据`);
+        const record = readObject(path, `${ac} 绿测试证据`);
+        requireCondition(record.verdict === "pass" && record.red === fileDigest(red.path), `${ac} 绿证据已失效`);
+        requireCondition(isDeepStrictEqual(record.source, snapshot(this.testCase(ac).source)), `${ac} 实现已变化。请重跑绿测试`);
+        return path;
+    }
+    tdd(phase, ac) {
+        const p5 = this.verify("p5");
+        const inputs = this.testInputs(ac);
+        const spec = this.testCase(ac);
+        const path = this.evidence("p6", `${ac}-${phase}`);
+        rmSync(path, { force: true });
+        const red = phase === "green" ? this.redRecord(ac) : undefined;
+        const sources = snapshot(spec.source, phase === "red");
+        const { code, cases } = runTests(spec.command);
+        requireCondition(isDeepStrictEqual(inputs, this.testInputs(ac)) && p5 === this.verify("p5")
+            && isDeepStrictEqual(sources, snapshot(spec.source, phase === "red")), "测试执行期间输入已变化");
+        const record = { exit_code: code, p5, inputs, cases: Object.fromEntries(cases), source: sources };
+        if (!red) {
+            requireCondition(code === 1 && cases.get(spec.case) === "fail"
+                && [...cases].every(([name, value]) => name === spec.case || value === "pass"), `${ac} 必须出现预期断言失败。执行错误、跳过或其他失败不算红`);
+            store(path, { ...record, verdict: "fail" });
+            return;
+        }
+        requireCondition(code === 0 && cases.has(spec.case) && [...cases.values()].every((value) => value === "pass"), `${ac} 测试未全部通过`);
+        requireCondition(!isDeepStrictEqual(sources, red.record.source), `${ac} 实现与红测试时相同`);
+        requireCondition(isDeepStrictEqual(red.record, readObject(red.path, `${ac} 红测试证据`)), `${ac} 红证据在测试执行期间已变化`);
+        store(path, { ...record, verdict: "pass", red: fileDigest(red.path) });
+    }
+    beforePatch(changed) {
+        requireCondition(![...changed].some((name) => name === ".xcode/evidence" || name.startsWith(".xcode/evidence/")), "证据由校验脚本写入");
+        for (const [ac, spec] of this.acceptance) {
+            if (!overlaps(changed, spec.source))
+                continue;
+            requireCondition(!overlaps(changed, this.tests), "实现与测试必须分开修改");
+            this.redRecord(ac);
+        }
+    }
+    afterPatch(changed) {
+        const registered = new Set([CONFIG, ...this.sources, ...this.tests]);
+        for (const phase of STAGES) {
+            if (phase !== "p6")
+                for (const name of this.artifacts(phase))
+                    registered.add(name);
+            if (phase === "p8" || phase === "p9") {
+                for (const name of paths(this.checkConfig(phase).inputs))
+                    registered.add(name);
+            }
+        }
+        if ([...changed].some((name) => !registered.has(name))) {
+            return "补丁包含任务配置之外的路径。请核对任务卡和改动范围。";
+        }
+        if (overlaps(changed, this.sources))
+            return "实现已修改。请运行对应 AC 的绿测试，再核对 P6。";
+        return "";
+    }
+    precommit(staged) {
+        const codeInputs = new Set([...this.sources, ...this.tests]);
+        let required;
+        for (const phase of STAGES) {
+            const protectedInputs = phase === "p6" ? codeInputs : new Set(this.artifacts(phase));
+            if (phase === "p8" || phase === "p9") {
+                // Source and tests can receive ordinary commits once P6 passes.
+                for (const name of paths(this.checkConfig(phase).inputs)) {
+                    if (!codeInputs.has(name))
+                        protectedInputs.add(name);
+                }
+            }
+            if (overlaps(staged, protectedInputs))
+                required = phase;
+        }
+        if (!required)
+            return;
+        this.verify(required);
+        const evidenceInputs = new Set([CONFIG, GATE, CONTRACT]);
+        for (const phase of STAGES.slice(0, STAGES.indexOf(required) + 1)) {
+            if (phase === "p6") {
+                for (const name of [...codeInputs, REPORTER])
+                    evidenceInputs.add(name);
+            }
+            else {
+                for (const name of this.artifacts(phase))
+                    evidenceInputs.add(name);
+            }
+            if (phase === "p8" || phase === "p9") {
+                for (const name of paths(this.checkConfig(phase).inputs))
+                    evidenceInputs.add(name);
+            }
+        }
+        for (const name of [...evidenceInputs].sort()) {
+            let indexed;
+            try {
+                indexed = git("rev-parse", "--verify", `:${name}`).toString("utf8").trim();
+            }
+            catch {
+                throw new Error(`暂存区缺少校验输入：${name}`);
+            }
+            const working = git("hash-object", "--no-filters", "--", projectPath(name)).toString("utf8").trim();
+            requireCondition(indexed === working, `暂存内容与校验输入不同：${name}`);
+        }
+    }
+    status() {
+        let latest;
+        for (const [index, stage] of STAGES.entries()) {
+            try {
+                this.verify(stage);
+            }
+            catch (error) {
+                return `功能 ${this.feature}，最新有效阶段 ${latest ?? "无"}。下一步 ${stage}，主责 ${RESPONSIBLE[index]}。${errorMessage(error)}。`;
+            }
+            latest = stage;
+        }
+        return "P10 证据有效。按批准的发布和复盘流程办理。";
+    }
+}
+function observationPath(host, event) {
+    return projectPath(`.xcode/evidence/hooks/${host}/${event}.json`);
+}
+function observeHook(host, event) {
+    try {
+        store(observationPath(host, event), { host, event });
+    }
+    catch {
+        console.error("无法记录本次 Hook 触发");
+    }
+}
+function hookObservations() {
+    const observed = {};
+    for (const host of [...HOOK_HOSTS, "git"]) {
+        for (const event of host === "git" ? ["pre-commit"] : HOOK_EVENTS) {
+            const path = observationPath(host, event);
+            if (!isFile(path))
+                continue;
+            const { time } = readObject(path, `${host} ${event} Hook 记录`);
+            requireCondition(typeof time === "string"
+                && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u.test(time), "Hook 记录时间无效");
+            (observed[host] ??= {})[event] = time;
+        }
+    }
+    return observed;
+}
+function hook(event, hostName) {
+    const payload = hookPayload(process.stdin.isTTY ? "" : readFileSync(0, "utf8"));
+    const host = hookHost(hostName, payload);
+    requireCondition(host, "未知 Hook 宿主");
+    if (payload)
+        observeHook(host, event);
+    let response;
+    if (event === "start") {
+        response = hookAdvice(host, event, "从 .xcode/START.md 开始。读取项目约定并判断用户意图。"
+            + "需要改动时，按现有 SPEC 进入对应阶段。");
+    }
+    else if (isFile(projectPath(CONFIG))) {
+        if (event === "stop") {
+            if (host === "codex" || host === "claude-code")
+                response = hookAdvice(host, event, new Gate().status());
+        }
+        else if (payload) {
+            try {
+                const edit = hookEdit(host, payload);
+                if (!edit)
+                    return;
+                const changed = editedPaths(edit);
+                const gate = new Gate();
+                if (event === "before")
+                    gate.beforePatch(changed);
+                else {
+                    const message = gate.afterPatch(changed);
+                    if (message)
+                        response = hookAdvice(host, event, message);
+                }
+            }
+            catch (error) {
+                if (event === "before")
+                    response = hookDenial(host, `开发校验：${errorMessage(error)}`);
+                else
+                    response = hookAdvice(host, event, "未能检查本次编辑范围。请运行阶段校验。");
+            }
+        }
+    }
+    if (response)
+        console.log(JSON.stringify(response));
+}
+function main(args) {
+    const [command, target, by, actor] = args;
+    if (command === "selfcheck" && args.length === 1) {
+        for (const name of [GATE, HOOK_PROTOCOL, REPORTER, CONTRACT, ".xcode/START.md", ".xcode/task.example.json"]) {
+            requireCondition(isFile(projectPath(name)), `缺少文件：${name}`);
+        }
+        readObject(projectPath(".xcode/task.example.json"), ".xcode/task.example.json");
+        console.log("自检通过");
+        return;
+    }
+    if (command === "hook" && hasMember(HOOK_EVENTS, target)
+        && (args.length === 2 || (args.length === 4 && by === "--host"))) {
+        hook(target, actor);
+        return;
+    }
+    if (command === "hooks" && args.length === 1) {
+        console.log(JSON.stringify({ observed: hookObservations() }));
+        return;
+    }
+    if (command === "git" && (args.length === 1 || (args.length === 2 && target === "--hook"))) {
+        const staged = new Set(git("diff", "--cached", "--name-only", "--no-renames", "-z").toString("utf8")
+            .split("\0").filter(Boolean));
+        if (target === "--hook")
+            observeHook("git", "pre-commit");
+        if (staged.size > 0)
+            new Gate().precommit(staged);
+        return;
+    }
+    if (command === "status" && args.length === 1) {
+        console.log(new Gate().status());
+        return;
+    }
+    if ((command === "check" || command === "verify") && args.length === 2 && hasMember(STAGES, target)) {
+        const gate = new Gate();
+        if (command === "verify") {
+            gate.verify(target);
+        }
+        else {
+            try {
+                gate.check(target);
+            }
+            catch (error) {
+                rmSync(gate.evidence(target), { force: true });
+                throw error;
+            }
+        }
+    }
+    else if (command === "attest" && args.length === 4 && hasMember(STAGES, target)
+        && isAttestationStage(target) && by === "--by" && actor) {
+        new Gate().attest(target, actor);
+    }
+    else if ((command === "red" || command === "green") && args.length === 2 && CASE_PATTERN.test(target)) {
+        new Gate().tdd(command, target);
+    }
+    else {
+        requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
+        console.log("gate.mjs <selfcheck | status | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
+        return;
+    }
+    console.log(`${command} ${target}：通过`);
+}
+try {
+    main(process.argv.slice(2));
+}
+catch (error) {
+    console.error(`校验未通过：${errorMessage(error)}`);
+    process.exitCode = 1;
+}

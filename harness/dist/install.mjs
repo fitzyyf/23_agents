@@ -1,0 +1,294 @@
+import { spawnSync } from "node:child_process";
+import { accessSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmdirSync, unlinkSync, writeFileSync, } from "node:fs";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+import { codingAgents, inspectProject } from "./detect.mjs";
+import { hostFiles } from "./host-config.mjs";
+const distribution = dirname(fileURLToPath(import.meta.url));
+const source = dirname(distribution);
+const packageRoot = dirname(source);
+const projectFolder = ".xcode";
+function projectDoc(name) {
+    const document = readFileSync(join(packageRoot, name), "utf8")
+        .replaceAll("SPEC-STANDARD.md", "CONTRACT.md")
+        .replaceAll("templates/issue.md", "issue.md");
+    return Buffer.from(document);
+}
+function fileInfo(path) {
+    try {
+        return lstatSync(path);
+    }
+    catch (error) {
+        const code = error.code;
+        if (code === "ENOENT" || code === "ENOTDIR")
+            return undefined;
+        throw error;
+    }
+}
+function cliOutput(command, args, cwd) {
+    const result = spawnSync(command, args, { cwd, encoding: "utf8", timeout: 5_000, windowsHide: true });
+    return result.status === 0 ? result.stdout.trim() : undefined;
+}
+function inside(root, path) {
+    const name = relative(root, path);
+    return name !== "" && !isAbsolute(name) && name !== ".." && !name.startsWith(`..${sep}`);
+}
+function projectGit(root) {
+    const version = cliOutput("git", ["--version"], root);
+    if (!version)
+        return { available: false, projectRoot: false };
+    const top = cliOutput("git", ["rev-parse", "--show-toplevel"], root);
+    return { available: true, projectRoot: top !== undefined && realpathSync(top) === root };
+}
+function template(name, data) {
+    return { name, content: Buffer.from(JSON.stringify(data, null, 2) + "\n") };
+}
+function projectFiles(project, version) {
+    const docs = {
+        "CONTRACT.md": "spec/SPEC-STANDARD.md",
+        "START.md": "templates/kickoff.md",
+        "issue.md": "templates/issue.md",
+        "agent-template.md": "templates/agent-template.md",
+        "SPEC-protocol.md": "spec/SPEC-protocol.md",
+        "gherkin.md": "spec/gherkin.md",
+        "dev-team.md": "spec/dev-team.md",
+    };
+    return [
+        ...Object.entries(docs).map(([name, path]) => ({ name: `${projectFolder}/${name}`, content: projectDoc(path) })),
+        template(`${projectFolder}/install.json`, { version }),
+        ...["gate.mjs", "hook-protocol.mjs", "test-reporter.mjs"].map((name) => ({
+            name: `${projectFolder}/${name}`, content: readFileSync(join(distribution, name)),
+        })),
+        ...["task.example.json", "pre-commit"].map((name) => ({
+            name: `${projectFolder}/${name}`, content: readFileSync(join(source, name)), executable: name === "pre-commit",
+        })),
+        ...readdirSync(join(packageRoot, "roles"), { withFileTypes: true })
+            .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+            .map(({ name }) => ({
+            name: `${projectFolder}/roles/${name}`, content: projectDoc(`roles/${name}`),
+        })),
+        ...testProfiles(project),
+    ];
+}
+function testProfiles(project) {
+    const languages = new Set(project.languages.map(({ name }) => name));
+    const profiles = [];
+    if (languages.has("TypeScript") || languages.has("JavaScript")) {
+        profiles.push("node");
+    }
+    if (languages.has("Java"))
+        profiles.push("java");
+    if (languages.has("Python"))
+        profiles.push("python");
+    return profiles.map((profile) => {
+        const path = `templates/test-config/${profile}.md`;
+        return { name: `${projectFolder}/${path}`, content: projectDoc(path) };
+    });
+}
+function hookFiles(root, choice, wantGit, project, git, hints) {
+    const selected = choice === "none" ? undefined : choice ??
+        (project.agents.length === 1 ? project.agents[0].name : undefined);
+    const agent = {
+        name: selected ?? null, state: choice === "none" ? "not-requested" : "unidentified",
+        authorization: "not-applicable", triggerVerified: false,
+    };
+    const gitHook = { name: "pre-commit", state: "not-requested", authorization: "not-applicable", triggerVerified: false };
+    const files = [];
+    const registrations = selected ? hostFiles(selected, source) : [];
+    if (registrations.length) {
+        files.push(...registrations.map((file) => (file.entry ? file : { ...file, hook: "agent" })));
+        agent.state = "planned";
+        agent.authorization = "unverified";
+        hints.push("按 Agent 提示核对项目 Hook 权限。运行 node .xcode/gate.mjs hooks 查看已收到的事件。");
+    }
+    else if (selected) {
+        agent.state = "unsupported";
+        hints.push("该 Agent 暂无项目 Hook 适配。由 Agent 直接运行 .xcode/gate.mjs。");
+    }
+    else if (choice !== "none") {
+        hints.push(`未能确定唯一的 Coding Agent。可用 --agent 指定：${codingAgents.join("、")}、none。`);
+    }
+    if (wantGit) {
+        const path = git.projectRoot
+            ? cliOutput("git", ["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"], root)
+            : undefined;
+        if (path && inside(root, path)) {
+            files.push({ name: relative(root, path), content: readFileSync(join(source, "pre-commit")), executable: true, hook: "git" });
+            gitHook.state = "planned";
+        }
+        else {
+            gitHook.state = "unavailable";
+            hints.push("目标目录没有可安全接入的 Git Hook。基础安装可继续。");
+        }
+    }
+    return { files, hooks: { agent, git: gitHook } };
+}
+function inspectFile(root, file) {
+    const path = join(root, file.name);
+    let parent = dirname(path);
+    let existingParent;
+    while (parent !== root) {
+        const current = fileInfo(parent);
+        if (current && !current.isDirectory()) {
+            return { state: "conflict", conflict: relative(root, parent).split(sep).join("/") };
+        }
+        if (current)
+            existingParent ??= parent;
+        parent = dirname(parent);
+    }
+    const existing = fileInfo(path);
+    if (!existing) {
+        accessSync(existingParent ?? root, constants.W_OK);
+        return { state: "planned" };
+    }
+    // A project's own entry file stays as it is. The report tells the maintainer what to add.
+    if (file.entry && !(existing.isFile() && readFileSync(path).equals(file.content)))
+        return { state: "skipped" };
+    const executable = !file.executable || process.platform === "win32" || (existing.mode & 0o100);
+    if (!existing.isFile() || !executable || !readFileSync(path).equals(file.content)) {
+        return { state: "conflict", conflict: file.name };
+    }
+    return { state: "reused" };
+}
+function makeDirectory(path, created) {
+    if (fileInfo(path)?.isDirectory())
+        return;
+    makeDirectory(dirname(path), created);
+    mkdirSync(path);
+    created.push(path);
+}
+function installFiles(root, files) {
+    const created = [];
+    const directories = [];
+    try {
+        for (const file of files) {
+            const path = join(root, file.name);
+            makeDirectory(dirname(path), directories);
+            writeFileSync(path, file.content, { flag: "wx", mode: file.executable ? 0o755 : 0o644 });
+            created.push(file);
+        }
+        const selfCheck = spawnSync(process.execPath, [join(root, projectFolder, "gate.mjs"), "selfcheck"], {
+            cwd: root, stdio: "ignore", timeout: 10_000, windowsHide: true,
+        });
+        if (selfCheck.status !== 0)
+            throw new Error("校验工具自检未通过。");
+    }
+    catch (error) {
+        let cleanupError = false;
+        for (const file of created.reverse()) {
+            const path = join(root, file.name);
+            try {
+                if (fileInfo(path)?.isFile() && readFileSync(path).equals(file.content))
+                    unlinkSync(path);
+            }
+            catch {
+                cleanupError = true;
+            }
+        }
+        for (const path of directories.reverse()) {
+            try {
+                if (fileInfo(path)?.isDirectory())
+                    rmdirSync(path);
+            }
+            catch {
+                cleanupError = true;
+            }
+        }
+        if (cleanupError) {
+            throw new Error("安装未完成，部分新建路径未能自动清理。请重新预检。", { cause: error });
+        }
+        throw error;
+    }
+}
+function main() {
+    if (Number(process.versions.node.split(".")[0]) < 22) {
+        throw new Error("需要 Node.js 22 或更新版本。请切换版本后重新运行。");
+    }
+    const parsed = parseArgs({
+        options: { agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" } },
+        allowPositionals: true,
+    });
+    const choice = parsed.values.agent;
+    if (parsed.values.help) {
+        console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--check]`);
+        return;
+    }
+    if (parsed.positionals.length > 1)
+        throw new Error("请提供一个项目目录。");
+    if (choice && choice !== "none" && !codingAgents.includes(choice)) {
+        throw new Error(`无法识别指定的 Coding Agent。可选：${codingAgents.join("、")}、none。`);
+    }
+    const root = realpathSync(parsed.positionals[0] ?? ".");
+    if (!fileInfo(root)?.isDirectory())
+        throw new Error("目标路径必须是已有目录。");
+    accessSync(root, constants.R_OK | constants.W_OK);
+    const hints = [];
+    const project = inspectProject(root);
+    const git = projectGit(root);
+    if (!project.languages.length)
+        hints.push("未识别项目语言。可继续使用基础规范。");
+    if (!project.frameworks.length)
+        hints.push("未识别项目框架。");
+    if (!project.databases.length)
+        hints.push("未识别数据库。");
+    if (fileInfo(join(root, ".harness")))
+        hints.push("检测到旧版 .harness。安装保留原目录。请根据项目需要手工合并 Hook。");
+    const selection = hookFiles(root, choice, parsed.values["git-hook"] === true, project, git, hints);
+    const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;
+    const candidates = [...projectFiles(project, version), ...selection.files]
+        .map((file) => ({ ...file, name: file.name.split(sep).join("/") }));
+    const files = [...new Map(candidates.map((file) => [file.name, file])).values()];
+    const results = new Map(files.map((file) => [file.name, inspectFile(root, file)]));
+    const conflicts = [...new Set([...results.values()].flatMap(({ conflict }) => conflict ? [conflict] : []))];
+    const planned = files.filter((file) => results.get(file.name)?.state === "planned");
+    const reused = files.filter((file) => results.get(file.name)?.state === "reused");
+    for (const file of files) {
+        if (results.get(file.name)?.state === "skipped") {
+            hints.push(`已有 ${file.name}，安装器未修改。请在其中加入一行：开工前读 .xcode/START.md 和 .xcode/CONTRACT.md。`);
+        }
+    }
+    const check = parsed.values.check === true;
+    if (conflicts.length) {
+        process.exitCode = 1;
+        hints.push("已有内容冲突。请核对报告中的路径和现有配置。安装器未写入文件。");
+        for (const target of selection.files) {
+            if (results.get(target.name.split(sep).join("/"))?.state !== "conflict")
+                continue;
+            if (target.hook)
+                selection.hooks[target.hook].state = "conflict";
+        }
+    }
+    else if (!check) {
+        installFiles(root, planned);
+        for (const hook of Object.values(selection.hooks)) {
+            if (hook.state === "planned")
+                hook.state = "configured";
+        }
+    }
+    console.log(JSON.stringify({
+        mode: check ? "check" : "install",
+        version,
+        environment: { node: process.versions.node, git },
+        project,
+        hooks: selection.hooks,
+        selfcheck: !check && !conflicts.length ? "passed" : "not-run",
+        files: {
+            created: !check && !conflicts.length ? planned.map(({ name }) => name) : [],
+            planned: check || conflicts.length ? planned.map(({ name }) => name) : [],
+            reused: reused.map(({ name }) => name),
+        },
+        conflicts,
+        hints,
+    }, null, 2));
+}
+try {
+    main();
+}
+catch (error) {
+    const code = error.code;
+    const message = code?.startsWith("ERR_PARSE_ARGS_") ? "安装参数无效。用 --help 查看用法。" :
+        error instanceof Error && code === undefined ? error.message : "无法访问目标目录或读写安装包文件。";
+    console.error(`安装失败：${message}`);
+    process.exitCode = 1;
+}

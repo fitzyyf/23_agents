@@ -1,0 +1,152 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+type Event = "start" | "before" | "after" | "stop";
+/** An entry file tells the host Agent to read the installed contract. The installer never replaces a project's own entry file. */
+type Registration = { name: string; content: Buffer; entry?: true };
+
+function json(name: string, data: unknown): Registration {
+  return { name, content: Buffer.from(JSON.stringify(data, null, 2) + "\n") };
+}
+
+// Agent hooks run from their own working directory. Resolve the installed gate without Git.
+function shellCommand(host: string, event: Event, rootVariable?: string): string {
+  const preferredRoot = rootVariable ? `process.env.${rootVariable}||` : "";
+  const launcher = [
+    "import{existsSync}from'node:fs'",
+    "import{dirname,join}from'node:path'",
+    "import{pathToFileURL}from'node:url'",
+    `let dir=${preferredRoot}process.cwd()`,
+    "let path",
+    "for(;;){path=join(dir,'.xcode/gate.mjs');if(existsSync(path))break;const parent=dirname(dir);if(parent===dir)process.exit(0);dir=parent}",
+    "process.argv.splice(1,0,path)",
+    "await import(pathToFileURL(path).href)",
+  ].join(";");
+  return `node --input-type=module -e ${JSON.stringify(launcher)} hook ${event} --host ${host}`;
+}
+
+function group<T>(hook: T, matcher?: string) {
+  return [{ ...(matcher ? { matcher } : {}), hooks: [hook] }];
+}
+
+function claudeCode(): Registration[] {
+  // Claude Code command hooks use executable form and expand CLAUDE_PROJECT_DIR in args.
+  const handler = (event: Event) => ({
+    type: "command",
+    command: "node",
+    args: ["${CLAUDE_PROJECT_DIR}/.xcode/gate.mjs", "hook", event, "--host", "claude-code"],
+  });
+  return [json(".claude/settings.json", {
+    hooks: {
+      SessionStart: group(handler("start")),
+      PreToolUse: group(handler("before"), "Write|Edit"),
+      PostToolUse: group(handler("after"), "Write|Edit"),
+      Stop: group(handler("stop")),
+    },
+  })];
+}
+
+function cursor(): Registration[] {
+  const handler = (event: Event, matcher?: string) => [{
+    command: shellCommand("cursor", event, "CURSOR_PROJECT_DIR"),
+    ...(matcher ? { matcher } : {}),
+  }];
+  return [json(".cursor/hooks.json", {
+    version: 1,
+    hooks: {
+      sessionStart: handler("start"),
+      preToolUse: handler("before", "Write|Edit|Delete"),
+      postToolUse: handler("after", "Write|Edit|Delete"),
+      stop: handler("stop"),
+    },
+  })];
+}
+
+function gemini(): Registration[] {
+  const handler = (event: Event) => ({
+    type: "command",
+    name: `xcode-${event}`,
+    command: shellCommand("gemini", event),
+  });
+  return [json(".gemini/settings.json", {
+    hooks: {
+      SessionStart: group(handler("start")),
+      BeforeTool: group(handler("before"), "^(write_file|replace)$"),
+      AfterTool: group(handler("after"), "^(write_file|replace)$"),
+    },
+  })];
+}
+
+function copilot(): Registration[] {
+  const handler = (event: Event, matcher?: string) => [{
+    type: "command",
+    command: shellCommand("copilot", event),
+    cwd: ".",
+    ...(matcher ? { matcher } : {}),
+  }];
+  const writeTools = "create|edit|str_replace_editor|apply_patch";
+  return [json(".github/hooks/xcode.json", {
+    version: 1,
+    hooks: {
+      sessionStart: handler("start"),
+      preToolUse: handler("before", writeTools),
+      postToolUse: handler("after", writeTools),
+      sessionEnd: handler("stop"),
+    },
+  })];
+}
+
+function grok(): Registration[] {
+  const handler = (event: Event) => ({
+    type: "command",
+    command: shellCommand("grok", event, "GROK_WORKSPACE_ROOT"),
+  });
+  return [json(".grok/hooks/xcode.json", {
+    hooks: {
+      SessionStart: group(handler("start")),
+      PreToolUse: group(handler("before"), "^apply_patch$"),
+      PostToolUse: group(handler("after"), "^apply_patch$"),
+      Stop: group(handler("stop")),
+    },
+  })];
+}
+
+function openCode(source: string): Registration[] {
+  return [
+    json(".opencode/plugins/xcode/package.json", {
+      name: "xcode-project-hooks",
+      type: "module",
+      exports: { ".": "./index.js" },
+    }),
+    {
+      name: ".opencode/plugins/xcode/index.js",
+      content: Buffer.from('export { default } from "../../../.xcode/opencode-plugin.mjs";\n'),
+    },
+    { name: ".xcode/opencode-plugin.mjs", content: readFileSync(join(source, "opencode-plugin.mjs")) },
+  ];
+}
+
+function entry(name: string, source: string, header = ""): Registration {
+  return { name, content: Buffer.from(header + readFileSync(join(source, "entry.md"), "utf8")), entry: true };
+}
+
+// Cursor loads project rules from .mdc files only when the front matter asks for it.
+const cursorHeader = "---\ndescription: 项目开发规范入口\nalwaysApply: true\n---\n\n";
+
+const registrations: Record<string, (source: string) => Registration[]> = {
+  codex: (source) => [
+    { name: ".codex/hooks.json", content: readFileSync(join(source, "hooks.json")) },
+    entry("AGENTS.md", source),
+  ],
+  "claude-code": (source) => [...claudeCode(), entry("CLAUDE.md", source)],
+  cursor: (source) => [...cursor(), entry(".cursor/rules/xcode.mdc", source, cursorHeader)],
+  gemini: (source) => [...gemini(), entry("GEMINI.md", source)],
+  copilot: (source) => [...copilot(), entry(".github/copilot-instructions.md", source)],
+  opencode: (source) => [...openCode(source), entry("AGENTS.md", source)],
+  grok: (source) => [...grok(), entry("AGENTS.md", source)],
+};
+
+/** Select project hook files for a known host. Each generated configuration follows its own host protocol. */
+export function hostFiles(host: string, source: string): Registration[] {
+  return Object.hasOwn(registrations, host) ? registrations[host](source) : [];
+}
