@@ -1,9 +1,9 @@
 ---
-name: xcode-spec
-description: xcode Spec 开发技能包。用户要求安装、接入、启用 xcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
+name: fxcode-spec
+description: fxcode Spec 开发技能包。用户要求安装、接入、启用 fxcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
 ---
 
-# xcode Spec 开发技能包
+# fxcode Spec 开发技能包
 
 本技能做两件事：把规范接入当前项目；项目接入后，指引按规范开工。
 

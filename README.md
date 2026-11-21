@@ -4,60 +4,50 @@
 
 Agent 用专业判断发现并纠正错误前提、逻辑缺口和目标冲突。Agent 先给证据，再提出可验证的最小方案。已授权且可逆的工程决定由责任人推进。未授权的业务口径和高风险契约变更须由有权限的人裁决。
 
-## 0. 本仓库目录
+## 0. 接入方式
 
-| 路径 | 内容 |
+对 Coding Agent 说一句话即可完成接入。Agent 取得安装包、预检、安装、授权 Hook，并报告结果。成员不手工运行安装命令。
+
+> 请安装 fxcode Spec 的开发技能包，地址 `<仓库地址>`。然后用 fxcode Spec 接入当前项目。
+
+技能包在 [`skills/fxcode-spec/SKILL.md`](skills/fxcode-spec/SKILL.md)。Agent 按该文件执行环境检查、冲突预检、安装和 Hook 触发验证。
+
+对 Coding Agent 说目标即可开始开发。Agent 从 `.fxcode/START.md` 进入，判断意图，按现有规格推进。
+
+> 用 fxcode Spec 开发「重复提交修复」。复现样本在附件里。
+
+文件分层如下。工程产物与商务文档分开存放。
+
+| 位置 | 内容 |
 |---|---|
-| `README.md`、`SPEC.md` | 使用说明和文档入口 |
-| `spec/` | 规范源文件：`SPEC-STANDARD.md`（唯一规则源）、`SPEC-protocol.md`、`gherkin.md`、`dev-team.md` |
-| `roles/` | 角色身份文件 |
-| `templates/` | 开工说明、问题、角色和看板模板，`test-config/` 为各语言测试接入模板 |
-| `harness/` | 校验与安装工具：`src/` 为 TypeScript 源码，`dist/` 为构建结果，另有 Hook 注册源和入口文件模板 |
-| `orchestrator/` | 辅助脚本：`main.sh` 查看阶段，`terminal.sh` 判定 rex 或 tmux |
-| `tests/` | 安装、Hook 与阶段校验测试 |
-| `.fxcode/features/` | 本仓库自身的功能规格、设计、任务和任务卡 |
-| `install.sh`、`install.ps1` | 安装入口 |
-| `skills/xcode-spec/` | Agent 技能包。含接入步骤，安装后由 Agent 按需加载 |
-| `.fxcode/`、`.claude/`、`CLAUDE.md` | 本仓库自用的安装产物，由安装器生成 |
+| 安装包 `spec/`、`roles/`、`templates/`、`harness/` | 规范源文件、角色、模板、校验与安装工具 |
+| 目标项目 `.fxcode/` | 工程产物。规范副本、角色、任务配置、阶段证据、Hook 脚本、产品与功能规格 |
+| 目标项目 `docs/` | 商务文档。招标文件、应标方案、解决方案、交流记录、调研记录 |
 
-安装器把 `spec/`、`roles/`、`templates/` 中的文件平铺复制到目标项目的 `.fxcode/`。
+`docs/` 下不放 harness 工程产物。安装器把 `spec/`、`roles/`、`templates/` 中的文件平铺复制到目标项目的 `.fxcode/`。
 
-## 1. 接入项目
+### `.fxcode/` 目录说明
 
-成员在目标项目目录发起安装。需要 Node.js 22 或更新版本。包内已提供编译后的 JavaScript，目标项目无需运行 `npm install`。
+`.fxcode/` 在开发项目中只存放工程产物。各文件的职责如下。
 
-```sh
-# macOS / Linux
-sh /path/to/23_agents/install.sh . --agent codex --check
-sh /path/to/23_agents/install.sh . --agent codex
-```
+| 路径 | 职责 |
+|---|---|
+| `START.md` | Agent 开工入口。总管 在此判断意图并选择处理流程 |
+| `CONTRACT.md` | 完整规范副本 |
+| `SPEC-protocol.md`、`gherkin.md`、`dev-team.md` | 规格原则、场景格式、组队与派工规则 |
+| `roles/`、`agent-template.md`、`team.md` | 角色定义、角色模板、当前任务的角色登记 |
+| `issue.md`、`cards/` | 问题记录、任务卡与回报 |
+| `gate.mjs`、`hook-protocol.mjs`、`test-reporter.mjs`、`pre-commit` | 阶段校验、Hook 适配、测试报告、Git 提交校验 |
+| `task.example.json`、`task.json` | 任务配置示例、当前任务配置 |
+| `templates/test-config/` | 按项目语言部署的测试接入模板 |
+| `install.json` | 安装版本 |
+| `product/`、`features/` | 产品术语与待办、功能规格与设计产物 |
+| `evidence/` | 校验脚本写入的阶段与 TDD 证据。Agent 不得手工修改 |
+| `board.log`、`logs/`、`screenshots/`、`delivery/`、`kb/` | 阶段日志、运行日志、截图、交付物、经验记录 |
 
-```powershell
-& 'C:\path\to\23_agents\install.ps1' . -Agent codex -Check
-& 'C:\path\to\23_agents\install.ps1' . -Agent codex
-```
+`evidence/`、`logs/`、`screenshots/` 下的文件由工具或指定角色写入。工程规格与设计产物放在 `.fxcode/product/`、`.fxcode/features/`，不放进 `docs/`。
 
-`.` 表示当前目录。`--check` 或 `-Check` 只读取项目。预检在终端列出语言、框架、数据库类型、Coding Agent、计划写入的文件和冲突。识别依据来自项目清单和已知配置。无法识别时查看提示。数据库检查只记录类型和依据，安装过程不连接数据库或读取凭据。
-
-有冲突时先按报告处理。安装器保留已有文件，重复安装时复用内容一致的文件。版本保存在 `.fxcode/install.json`。升级遇到内容差异时，请按冲突路径合并。所有写入都在目标项目内。全局建议是让 Node.js 和可选的 Git 在成员的命令行及 CI 环境中可用。成员自行维护 AI 工具的信任与权限。
-
-安装器把规范、角色、模板和校验工具直接写入 `.fxcode/`。阶段证据也保存在该目录下。宿主规定的 Hook 注册文件留在宿主路径，由它调用 `.fxcode/` 中的入口。项目源码和业务规格沿用项目既有目录。 [目录规范](spec/SPEC-STANDARD.md#23-项目目录规范)
-
-识别出 Java、Python 或 JavaScript/TypeScript 时，安装器将对应的测试接入模板放入 `.fxcode/templates/test-config/`。Agent 用模板接入项目已有的测试入口。
-
-安装报告包含自检结果。需要复查时，在目标项目运行 `node .fxcode/gate.mjs selfcheck`。
-
-### 安装技能包（推荐）
-
-对方不需要手工运行命令。对自己的 Coding Agent 说：
-
-> 请安装 xcode Spec 的开发技能包，地址 `<仓库地址>`。
-
-Agent 取得仓库，把 `skills/xcode-spec/` 放进自己的技能目录。常见位置：Claude Code 为 `~/.claude/skills/`，其他宿主多为 `~/.agents/skills/`（经验判断，以宿主文档为准）。
-
-之后在任一项目里说"用 xcode Spec 接入当前项目"，Agent 加载 [SKILL.md](skills/xcode-spec/SKILL.md)，检查环境、预检、等你确认后安装，并如实报告 Hook 是否已触发。已有的 `AGENTS.md` 等文件不会被修改，Agent 会先问你再加一行。项目接入后，同一技能指引 Agent 读 `.fxcode/START.md` 开工。
-
-## 2. 成员如何开始
+## 1. 成员如何开始
 
 接入后，成员可以直接告诉总管 想达到什么结果。例如：
 
@@ -80,7 +70,7 @@ cp .fxcode/task.example.json .fxcode/task.json
 
 项目包包含开发规范、设计原则、协作规则、Gherkin 约定、角色和模板。用 `.fxcode/issue.md` 记录问题。 [完整规范](spec/SPEC-STANDARD.md)
 
-## 3. Agent 如何走完一轮
+## 2. Agent 如何走完一轮
 
 以下命令是 Agent 的执行约定。总管 组织需求、规格、数据设计和技术设计。各阶段的执行 Agent 产出文件后运行对应校验。总管 核对证据后继续。
 
@@ -127,7 +117,7 @@ node .fxcode/gate.mjs check p10
 
 用 [问题模板](templates/issue.md) 记录单个缺口。按问题原因回到受影响阶段，复跑下游校验。
 
-## 4. 接入测试脚本
+## 3. 接入测试脚本
 
 `command` 是参数数组。用 Node.js 原生测试时，配置 `["node", "--test", "--test-reporter=./.fxcode/test-reporter.mjs", "test_example.mjs"]`。用测试名称作为 `case`，例如 `AC-001`。一次运行中的测试名称应唯一。
 
@@ -139,9 +129,9 @@ node .fxcode/gate.mjs check p10
 
 红要求指定用例出现断言失败，其他执行用例通过，进程退出码为 1。绿和 P8、P9 要求报告含全部登记用例、用例全部通过且进程退出码为 0。命令参数、报告和用例 ID 不得含机密或个人数据。代码和界面仍需独立复核和实际验收。
 
-## 5. 启用 Hook 并确认权限
+## 4. 启用 Hook 并确认权限
 
-- **Coding Agent。** 用 `--agent <宿主>` 安装项目级 Hook。可选宿主和注册文件：`codex`（`.codex/hooks.json`）、`claude-code`（`.claude/settings.json`）、`cursor`（`.cursor/hooks.json`）、`gemini`（`.gemini/settings.json`）、`copilot`（`.github/hooks/xcode.json`）、`opencode`（`.opencode/plugins/xcode/`）、`grok`（`.grok/hooks/xcode.json`）。PowerShell 用 `-Agent`。用 `none` 跳过 Agent Hook。报告提示配置和授权状态。授权后，用测试任务验证事件实际触发。
+- **Coding Agent。** 用 `--agent <宿主>` 安装项目级 Hook。可选宿主和注册文件：`codex`（`.codex/hooks.json`）、`claude-code`（`.claude/settings.json`）、`cursor`（`.cursor/hooks.json`）、`gemini`（`.gemini/settings.json`）、`copilot`（`.github/hooks/fxcode.json`）、`opencode`（`.opencode/plugins/fxcode/`）、`grok`（`.grok/hooks/fxcode.json`）。PowerShell 用 `-Agent`。用 `none` 跳过 Agent Hook。报告提示配置和授权状态。授权后，用测试任务验证事件实际触发。
 - **Git。** Git 项目可选择 `--git-hook` 或 `-GitHook`。找不到项目内的 Git Hook 路径时，安装器提示并继续基础安装。项目维护人可以把 `.fxcode/pre-commit` 接入已有流程。从项目根执行 `node .fxcode/gate.mjs git` 可以检查暂存内容。
 - **直接校验。** 其他智能体宿主或 Hook 未加载时，Agent 直接运行上面的阶段命令。覆盖范围和失败方式见 [Hook 规范](spec/SPEC-STANDARD.md#15-生命周期-hook-与校验入口)。
 
@@ -159,19 +149,19 @@ sh /path/to/23_agents/install.sh . --agent codex --git-hook
 
 角色定义参考 MetaGPT（arXiv:2308.00352）和 ChatDev（arXiv:2307.07924）。角色职责以 `roles/` 中的文件为准。
 
-## 6. Hook 机制
+## 5. Hook 机制
 
-### 6.1 三层关系
+### 5.1 三层关系
 
 | 层 | 文件 | 职责 |
 |---|---|---|
-| 宿主注册 | `.claude/settings.json` 等（见第 5 节） | 在宿主事件发生时调用 `.fxcode/gate.mjs hook <事件> --host <宿主>` |
+| 宿主注册 | `.claude/settings.json` 等（见第 4 节） | 在宿主事件发生时调用 `.fxcode/gate.mjs hook <事件> --host <宿主>` |
 | 协议适配 | `.fxcode/hook-protocol.mjs` | 把各宿主的载荷转成统一的文件路径，把结论转成该宿主的拒绝或提示格式 |
 | 阶段校验 | `.fxcode/gate.mjs` + `.fxcode/task.json` | 按任务配置里登记的文件，判断是否放行 |
 
 Hook 本身不记录阶段。阶段由 `.fxcode/task.json` 登记的实现文件、测试文件和各阶段产物决定。没有 `task.json` 时，`before` 和 `after` 事件放行。
 
-### 6.2 事件时序（泳道图）
+### 5.2 事件时序（泳道图）
 
 泳道从左到右：成员、宿主 Agent、宿主 Hook、`gate.mjs`、项目文件。
 
@@ -243,7 +233,7 @@ sequenceDiagram
 - 步骤 `hook X` 的 `X` 取自第 5 节的宿主名。Gemini 没有 `stop` 事件，OpenCode 由插件回调代替。
 - `evidence/hooks/` 只记录"这个 Hook 触发过没有"，不含载荷，也不关联阶段。
 
-### 6.3 Hook 与 P1–P10 的关联
+### 5.3 Hook 与 P1–P10 的关联
 
 ```mermaid
 sequenceDiagram
@@ -277,7 +267,7 @@ sequenceDiagram
 - 阶段证据只由 `check`、`red`、`green`、`attest` 写入。输入文件变化后，证据失效，须重新校验。
 - 其余阶段靠成员直接运行命令推进。Hook 不替代阶段校验。
 
-### 6.4 覆盖边界
+### 5.4 覆盖边界
 
 | 情况 | 结果 |
 |---|---|
@@ -286,18 +276,14 @@ sequenceDiagram
 | `git commit --no-verify` | 跳过 Git Hook。受保护的合入流程应执行同一校验 |
 | 同一身份可改源码和校验器 | 摘要只能发现正常变更，须独立复核 |
 
-## 7. 使用手册
+## 6. 使用手册
 
-### 7.1 命令速查
+### 6.1 命令速查
+
+安装、卸载与 Hook 授权由 Coding Agent 按第 0 节完成。下表是 Agent 在后续开发中使用的命令。人只在技能包无法执行时手工运行。
 
 | 目的 | 命令 | 谁运行 |
 |---|---|---|
-| 预检，不写文件 | `sh install.sh . --agent <宿主> --check` | 维护人 |
-| 安装 | `sh install.sh . --agent <宿主>`，可加 `--git-hook` | 维护人 |
-| 卸载预检 | `sh install.sh . --uninstall --check` | 维护人 |
-| 卸载 | `sh install.sh . --uninstall` | 维护人 |
-| 开启任务中心上报 | 安装时加 `--center <url> [--center-project <id>]` | 维护人 |
-| 跳过 Agent Hook | `--agent none` | 维护人 |
 | 自检 | `node .fxcode/gate.mjs selfcheck` | 任何人 |
 | 看当前阶段和下一步 | `node .fxcode/gate.mjs status` | 任何人 |
 | 登记并校验阶段 | `node .fxcode/gate.mjs check p1`…`p10` | 执行 Agent |
@@ -308,16 +294,16 @@ sequenceDiagram
 | 看 Hook 是否触发过 | `node .fxcode/gate.mjs hooks` | 任何人 |
 | 检查暂存内容 | `node .fxcode/gate.mjs git` | 任何人 |
 
-### 7.2 首次使用流程
+安装器参数由技能包使用，人不直接接触：`install.sh <项目> --agent <宿主> [--check] [--uninstall] [--center <url>] [--git-hook]`。
 
-1. 预检：`install.sh . --agent <宿主> --check`，读冲突和提示。
-2. 安装：去掉 `--check` 再运行。报告里"配置"、"授权"、"触发验证"分开显示。
-3. 授权：在宿主里允许项目 Hook。各宿主的授权方式以宿主文档为准。
-4. 准备任务：复制 `.fxcode/task.example.json` 为 `.fxcode/task.json`，改功能号、AC、实现和测试文件、阶段产物、测试命令。
-5. 验证触发：让 Agent 做一次编辑，运行 `node .fxcode/gate.mjs hooks`，看到对应宿主的 `before` 时间即触发成功。
-6. 按第 3 节推进 P1 至 P10。
+### 6.2 首次使用流程
 
-### 7.3 常见问题
+1. 对 Coding Agent 说一句接入指令（第 0 节）。Agent 完成预检、安装、Hook 授权和触发验证。
+2. 对 Agent 说开发目标。总管 从 `.fxcode/START.md` 进入，判断意图。
+3. 需要开发时，总管 复制 `.fxcode/task.example.json` 为 `.fxcode/task.json`，填写功能号、AC、实现和测试文件、阶段产物、测试命令。
+4. Agent 按第 2 节推进 P1 至 P10。
+
+### 6.3 常见问题
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
@@ -328,9 +314,9 @@ sequenceDiagram
 | `check` 报输入已变化 | 测试运行期间文件被改 | 停止修改后重跑 |
 | 旧评审结论失效 | 规格或设计变更 | 重新 `attest` 并 `check` |
 | 安装报冲突 | 目标已有不同内容的同名文件 | 手工合并，原文件不会被覆盖 |
-| `校验未通过：缺少文件：.fxcode/task.json` | 还没有任务配置 | 见 7.2 第 4 步 |
+| `校验未通过：缺少文件：.fxcode/task.json` | 还没有任务配置 | 见 6.2 第 4 步 |
 
-### 7.4 角色与权限
+### 6.4 角色与权限
 
 | 事项 | 负责人 |
 |---|---|
@@ -340,7 +326,7 @@ sequenceDiagram
 | 业务口径、高风险契约变更 | 有权限的人 |
 | Hook 授权、AI 工具信任 | 成员自行维护 |
 
-### 7.5 派工通道
+### 6.5 派工通道
 
 总管在会话开始时选一次通道，规则见 [dev-team.md 第 4.1 节](spec/dev-team.md)。
 
@@ -353,7 +339,7 @@ sequenceDiagram
 
 四种通道的任务卡、回报格式和复核隔离相同。回报写在 `.fxcode/cards/<卡名>-report.md`，末行为 `done:` 或 `blocked:`。
 
-### 7.6 卸载
+### 6.6 卸载
 
 按 term.md「卸载」定义：安装器只删除本安装器创建且内容未变的文件，并输出 JSON 清单。用户数据、已有改动与项目原有文件保留。
 
