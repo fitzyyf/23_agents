@@ -555,3 +555,250 @@ test("AC-008", async (t) => {
     const anonCreate = await call(base, "POST", "/api/v1/admin/users", { body: { username: "dev010", password: USER_PW, role: "user" } });
     assert.equal(anonCreate.status, 401);
 });
+
+/* ============================== F-006 中心监听任务画布 ============================== */
+
+// F-006 服务端验收测试。断言值来源：.fxcode/features/F-006-center-canvas/spec.md（AC-001…AC-005 场景、
+// 行为规则、异常边界）与 api.md（任务详情接口契约）、review-design.md（Y-01 跨项目 404、Y-02 首现升序）。
+// 红绿机制：F006_FOCUS 指定单个 AC 注册用例跑红证据；全量运行不设该变量
+// （与 tests/harness.test.mjs 的 F005_FOCUS 同机制）。
+const f006Focus = process.env.F006_FOCUS ?? "";
+
+function f006Test(ac, body) {
+    if (!f006Focus || f006Focus === ac) test(`F-006-${ac}`, body);
+}
+
+function getDetail(base, cookie, project, task) {
+    return call(base, "GET", `/api/v1/projects/${project}/tasks/${task}/detail`, { cookie });
+}
+
+/** F-006 各用例前置：独立临时库 + 管理员会话。 */
+async function f006Setup(t) {
+    const { base, dbPath } = await startCenter(t);
+    const admin = await asAdmin(base);
+    return { base, dbPath, admin };
+}
+
+/** 全量替换项目授权（语义同 F-008 用例内的 grantsGet/grantsPut）。 */
+async function grantProjectTo(base, admin, project, userIds) {
+    const grantsNow = await json(await call(base, "GET", `/api/v1/admin/projects/${project}/grants`, { cookie: admin }));
+    const put = await call(base, "PUT", `/api/v1/admin/projects/${project}/grants`, {
+        cookie: admin,
+        body: { user_ids: userIds, expected_updated_at: grantsNow.data.updated_at },
+    });
+    assert.equal(put.status, 200);
+}
+
+f006Test("AC-001", async (t) => {
+    const { base, admin } = await f006Setup(t);
+
+    // 假如 项目 fxcode-spec 有模块 F-003 与任务卡 fxcode-spec:F-003:AC-001、AC-002（AC-001 场景一）
+    assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-003", ["AC-001", "AC-002"]) })])).status, 202);
+
+    // 那么 树数据来自既有 /board：模块与卡两级齐备，响应结构不变（spec 规则 1、Q-03 定案）
+    const board = (await json(await getBoard(base, admin, "fxcode-spec"))).data;
+    assert.deepEqual(Object.keys(board).sort(), ["board_time", "modules", "project_id"]);
+    assert.equal(board.project_id, "fxcode-spec");
+    assert.equal(board.modules.length, 1);
+    assert.equal(board.modules[0].code, "F-003");
+    assert.deepEqual(board.modules[0].cards.map((card) => card.id).sort(),
+        ["fxcode-spec:F-003:AC-001", "fxcode-spec:F-003:AC-002"]);
+    assert.deepEqual(Object.keys(board.modules[0].cards[0]).sort(),
+        ["id", "last_event_time", "name", "passed", "progress", "rework", "state", "total"]);
+    // 卡带状态字段，树的状态图标（✓ ● ! ○）由它映射（spec 规则 13）
+    assert.deepEqual(board.modules[0].cards.map((card) => card.state), ["not_started", "not_started"]);
+
+    // 场景二：点树中另一张卡 = 前端按卡 id 请求详情；每张卡的详情均可访问
+    for (const card of board.modules[0].cards) {
+        const detail = await getDetail(base, admin, "fxcode-spec", card.id);
+        assert.equal(detail.status, 200, card.id);
+        assert.equal((await json(detail)).data.task_id, card.id);
+    }
+});
+
+f006Test("AC-002", async (t) => {
+    const { base, admin } = await f006Setup(t);
+
+    // 假如 任务卡 fxcode-spec:F-003:AC-001 有一条 verdict=pass 的 step 事件，操作者为 fd-001（AC-002 场景一）
+    assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-003", ["AC-001"]) })])).status, 202);
+    const t1 = "2026-11-22T09:00:01.000Z";
+    assert.equal((await sendEvents(base, [
+        envelope({
+            id: "f006-step-1",
+            operator: "fd-001",
+            type: "com.fxcode.spec.step",
+            time: t1,
+            payload: { ac: "AC-001", verdict: "pass", command: "green AC-001" },
+        }),
+    ])).status, 202);
+
+    // 当 已授权用户请求任务详情
+    // 那么 接口返回 200，字段齐全（api.md 响应结果、design.md TaskDetail）
+    const detail = await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001");
+    assert.equal(detail.status, 200);
+    const data = (await json(detail)).data;
+    assert.deepEqual(Object.keys(data).sort(), ["acs", "agents", "events", "name", "progress", "state", "task_id"]);
+    assert.equal(data.task_id, "fxcode-spec:F-003:AC-001");
+    assert.equal(data.name, "AC-001");
+    assert.equal(data.state, "passed");
+    assert.equal(data.progress, 100);
+    assert.deepEqual(data.acs, [{ ac_id: "AC-001", state: "passed", last_time: t1 }]);
+    assert.deepEqual(data.agents, ["fd-001"]);
+    assert.equal(data.events.length, 1);
+    assert.deepEqual(Object.keys(data.events[0]).sort(), ["ac_id", "id", "operator", "summary", "time", "type", "verdict"]);
+    assert.equal(data.events[0].id, "f006-step-1");
+    assert.equal(data.events[0].time, t1);
+    assert.equal(data.events[0].operator, "fd-001");
+    assert.equal(data.events[0].type, "com.fxcode.spec.step");
+    assert.equal(data.events[0].ac_id, "AC-001");
+    assert.equal(data.events[0].verdict, "pass");
+    assert.equal(data.events[0].summary, "green AC-001"); // summary 取 payload.command（api.md）
+
+    // 场景二：操作者 unknown 的事件 → agents 排除 unknown（AC-002 场景二）；events 保留该事件
+    const t2 = "2026-11-22T09:00:02.000Z";
+    assert.equal((await sendEvents(base, [
+        envelope({ id: "f006-step-2", operator: "unknown", type: "com.fxcode.spec.step", time: t2, payload: { ac: "AC-001", verdict: "fail", command: "red AC-001" } }),
+    ])).status, 202);
+    // 补一条无 command 的事件：summary 回退为事件类型（api.md summary 规则）；fd-002 首现晚于 fd-001
+    const t3 = "2026-11-22T09:00:03.000Z";
+    assert.equal((await sendEvents(base, [
+        envelope({ id: "f006-step-3", operator: "fd-002", type: "com.fxcode.spec.step", time: t3, payload: { ac: "AC-001", verdict: "pass" } }),
+    ])).status, 202);
+    const data2 = (await json(await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001"))).data;
+    // agents 按操作者首次出现时间升序（Q-05、Y-02）：fd-001 首现 t1、fd-002 首现 t3
+    assert.deepEqual(data2.agents, ["fd-001", "fd-002"]);
+    // events 按 time 降序；最新结论 pass → state=passed、progress=100（spec 输入输出：0–100）
+    assert.deepEqual(data2.events.map((event) => event.time), [t3, t2, t1]);
+    assert.equal(data2.state, "passed");
+    assert.equal(data2.progress, 100);
+    assert.deepEqual(data2.acs, [{ ac_id: "AC-001", state: "passed", last_time: t3 }]);
+    const byId = new Map(data2.events.map((event) => [event.id, event]));
+    assert.equal(byId.get("f006-step-2").operator, "unknown");
+    assert.equal(byId.get("f006-step-3").summary, "com.fxcode.spec.step");
+
+    // 场景三：201 条事件 → events 只含最新 200 条，按 time 降序（AC-002 场景三）
+    const batch = Array.from({ length: 201 }, (_, index) =>
+        envelope({
+            id: `f006-bulk-${String(index).padStart(3, "0")}`,
+            operator: "fd-001",
+            type: "com.fxcode.spec.step",
+            time: new Date(Date.parse("2026-11-22T10:00:00.000Z") + index * 1000).toISOString(),
+            payload: { ac: "AC-001", verdict: "pass" },
+        }));
+    assert.equal((await sendEvents(base, batch)).status, 202);
+    const data3 = (await json(await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001"))).data;
+    assert.equal(data3.events.length, 200);
+    // 最早一条（f006-bulk-000）被截断；progress 仍为 0–100，不随事件条数膨胀
+    assert.equal(data3.events.some((event) => event.id === "f006-bulk-000"), false);
+    const times3 = data3.events.map((event) => event.time);
+    assert.deepEqual(times3, [...times3].sort().reverse());
+    assert.equal(data3.state, "passed");
+    assert.equal(data3.progress, 100);
+});
+
+f006Test("AC-003", async (t) => {
+    const { base, admin } = await f006Setup(t);
+
+    // 前置：两个项目各有任务卡；dev002 只授权 fxcode-spec
+    assert.equal((await sendEvents(base, [
+        envelope({ payload: taskPayload("F-003", ["AC-001"]) }),
+        envelope({ source: "/fxcode/sdpp-app", payload: taskPayload("F-100", ["AC-001"]) }),
+    ])).status, 202);
+    const dev002Res = await createUser(base, admin, "dev002", "user");
+    assert.equal(dev002Res.status, 201);
+    const devId = (await json(dev002Res)).data.id;
+    await grantProjectTo(base, admin, "fxcode-spec", [devId]);
+    const devCookie = await loginSession(base, "dev002", USER_PW);
+
+    // 场景一：未登录 → 401（spec 规则 2）
+    assert.equal((await getDetail(base, undefined, "fxcode-spec", "fxcode-spec:F-003:AC-001")).status, 401);
+
+    // 场景二：未授权项目 → 403（AC-003 场景二）
+    assert.equal((await getDetail(base, devCookie, "sdpp-app", "sdpp-app:F-100:AC-001")).status, 403);
+
+    // 场景三：任务卡不存在 → 404（AC-003 场景三）
+    assert.equal((await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-999")).status, 404);
+
+    // Y-01：task_id 前缀与 project_id 不一致 → 与不存在同样 404，不区分原因（防跨项目枚举）
+    assert.equal((await getDetail(base, admin, "sdpp-app", "fxcode-spec:F-003:AC-001")).status, 404);
+
+    // 项目不存在 → 404（api.md 状态码）
+    assert.equal((await getDetail(base, admin, "no-such-project", "no-such-project:F-100:AC-001")).status, 404);
+
+    // 对照：已授权用户访问已授权项目的卡 → 200
+    assert.equal((await getDetail(base, devCookie, "fxcode-spec", "fxcode-spec:F-003:AC-001")).status, 200);
+    assert.equal((await getDetail(base, admin, "sdpp-app", "sdpp-app:F-100:AC-001")).status, 200);
+});
+
+f006Test("AC-004", async (t) => {
+    const { base, admin } = await f006Setup(t);
+
+    // 假如 卡 fxcode-spec:F-003:AC-001 有验收条件、参与 Agent 与关联事件；AC-002 无事件（AC-004 场景一）
+    assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-003", ["AC-001", "AC-002"]) })])).status, 202);
+    assert.equal((await sendEvents(base, [
+        envelope({ id: "f006-ev-1", operator: "fd-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass", command: "green AC-001" } }),
+        envelope({ id: "f006-ev-2", operator: "cr-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass" } }),
+    ])).status, 202);
+
+    // 画布四类节点的数据全部来自详情响应（spec 规则 7）：任务卡、acs、agents、events 三组节点数据齐备
+    const detail = await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001");
+    assert.equal(detail.status, 200);
+    const data = (await json(detail)).data;
+    assert.equal(data.task_id, "fxcode-spec:F-003:AC-001");
+    assert.equal(data.name, "AC-001");
+    assert.equal(data.state, "passed");
+    assert.equal(data.progress, 100);
+    // 验收条件节点：每条带 ac_id，供事件连线到对应验收条件节点
+    assert.deepEqual(data.acs.map((ac) => ac.ac_id), ["AC-001"]);
+    // 参与 Agent 节点：两个操作者按首现升序
+    assert.deepEqual(data.agents, ["fd-001", "cr-001"]);
+    // 事件节点：每条带 ac_id 与 verdict，供连线与配色
+    assert.deepEqual(data.events.map((event) => [event.ac_id, event.verdict]),
+        [["AC-001", "pass"], ["AC-001", "pass"]]);
+
+    // 场景四：无事件任务卡 → agents/events 为空数组；acs 仍有值（画布只有任务卡与验收条件节点）
+    const empty = (await json(await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-002"))).data;
+    assert.deepEqual(empty.agents, []);
+    assert.deepEqual(empty.events, []);
+    assert.deepEqual(empty.acs, [{ ac_id: "AC-002", state: "not_started", last_time: null }]);
+    assert.equal(empty.progress, null);
+    assert.equal(empty.state, "not_started");
+});
+
+f006Test("AC-005", async (t) => {
+    const { base, dbPath, admin } = await f006Setup(t);
+
+    // 假如 卡 fxcode-spec:F-003:AC-001 已通过；卡 fxcode-spec:F-004:AC-002 无结论；dev002 未授权 sdpp-app
+    assert.equal((await sendEvents(base, [
+        envelope({ payload: taskPayload("F-003", ["AC-001"]) }),
+        envelope({ payload: taskPayload("F-004", ["AC-002"]) }),
+        envelope({ source: "/fxcode/sdpp-app", payload: taskPayload("F-100", ["AC-001"]) }),
+    ])).status, 202);
+    assert.equal((await sendEvents(base, [envelope({ type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass" } })])).status, 202);
+    const dev002Res = await createUser(base, admin, "dev002", "user");
+    assert.equal(dev002Res.status, 201);
+    const devCookie = await loginSession(base, "dev002", USER_PW);
+
+    const before = (await json(await getBoard(base, admin, "fxcode-spec"))).data;
+
+    // 场景一：平移缩放只改浏览器视角——详情查询只读，服务端数据与看板口径不变（AC-005 场景一）
+    for (let i = 0; i < 3; i += 1) {
+        assert.equal((await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001")).status, 200);
+    }
+
+    // 场景四的四态状态码基础：前端按状态码映射三栏状态（200/401/403/404）
+    assert.equal((await getDetail(base, undefined, "fxcode-spec", "fxcode-spec:F-003:AC-001")).status, 401);
+    assert.equal((await getDetail(base, devCookie, "sdpp-app", "sdpp-app:F-100:AC-001")).status, 403);
+    assert.equal((await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-999")).status, 404);
+
+    // 异常边界：无结论卡 progress=null（页面显示「—」）、state=not_started
+    const untouched = (await json(await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-004:AC-002"))).data;
+    assert.equal(untouched.progress, null);
+    assert.equal(untouched.state, "not_started");
+
+    // 详情查询不产生任何写入
+    const after = (await json(await getBoard(base, admin, "fxcode-spec"))).data;
+    assert.deepEqual({ ...before, board_time: null }, { ...after, board_time: null });
+    assert.equal(count(dbPath, "events"), 4);
+    assert.equal(count(dbPath, "task_cards"), 3);
+});
