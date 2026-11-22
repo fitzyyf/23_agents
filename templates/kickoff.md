@@ -4,7 +4,7 @@
 
 意图需要开发时，总管 按 `.fxcode/dev-team.md` 第 6 节最少配置登记 `.fxcode/team.md` 并派工，再推进已授权的阶段。实现和复核必须是不同会话。单会话不得代跑 P6 至 P7 校验——gate 以 `.fxcode/board.log` 的 dispatch 事件为团队模式证据。各角色自行运行本阶段的测试和校验。需要业务裁决、高风险授权或 P10 交付签字时，向有权限的人提出请求。
 
-1. 读项目的 `AGENTS.md`、`.fxcode/CONTRACT.md`、`.fxcode/dev-team.md` 和受派角色文件。成员给出 PRD、原型或功能需求描述时，先按 `.fxcode/intake.md` 接入，再进入 P1。
+1. 读项目的 `AGENTS.md`、`.fxcode/START.md` 和受派角色文件。成员给出 PRD、原型或功能需求描述时，先按 `.fxcode/intake.md` 接入，再进入 P1。规则全文 `.fxcode/CONTRACT.md` 按需查：运行 `node .fxcode/gate.mjs reading [阶段]` 取本阶段必读清单，不整篇读。
 2. 读当前功能的需求、规格、设计、任务卡和对应测试。需要组队时，由总管 核对 `.fxcode/team.md` 和任务范围。
 3. 当前任务有 `.fxcode/task.json` 时，从项目根运行 `node .fxcode/gate.mjs status`。核对阶段和证据缺口。进入下一阶段前运行校验。
 4. 主动核验目标和前提。发现冲突时，用 `.fxcode/issue.md` 记录证据、原因、可验证的最小方案和价值裁决。高风险变更交有权限的人决定。

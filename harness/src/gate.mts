@@ -593,6 +593,41 @@ async function main(args: string[]): Promise<void> {
     await report({ type: "status", payload: { command: "status", summary } });
     return;
   }
+  // 章节按需读取：成员会话只读身份文件与当前阶段章节，不读 81 KB 全文。
+  // 给出行号区间，Agent 用一次 Read(offset,limit) 命中，省掉 grep 往返。
+  // 切换阶段时由各成员重跑，输出始终对应当前功能。
+  if (command === "reading" && (args.length === 1 || args.length === 2)) {
+    const gate = new Gate();
+    if (args.length === 2 && !STAGES.includes(target as Stage)) {
+      throw new Error(`阶段无效：${target}。可用 p1 至 p10，或不带阶段取当前阶段`);
+    }
+    const current = STAGES.includes(target as Stage) ? target as Stage : (() => {
+      for (const candidate of STAGES) {
+        try {
+          gate.verify(candidate);
+        } catch {
+          return candidate;
+        }
+      }
+      return "p1" as Stage;
+    })();
+    const chapter = {"p1": 5, "p2": 6, "p3": 7, "p4": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12, "p9": 13, "p10": 14}[current];
+    const lines = readFileSync(projectPath(CONTRACT), "utf8").split("\n");
+    const endOf = (start: number): number => {
+      const index = lines.findIndex((line, at) => at > start && line.startsWith("## "));
+      return index === -1 ? lines.length : index;
+    };
+    const range = (heading: string): string => {
+      const index = lines.findIndex((line) => line.startsWith(`## ${heading}`));
+      requireCondition(index >= 0, `规范缺少章节：${heading}`);
+      return `${index + 1}–${endOf(index)}`;
+    };
+    const sections = [`CONTRACT.md 第 ${chapter} 章＝第 ${range(String(chapter))} 行（本阶段规则）`,
+      `第 15 章＝第 ${range("15.")} 行（校验入口）`,
+      `dev-team.md 第 4.1 节（派工通道）、第 5 节（复核隔离）按节读`];
+    console.log(`当前阶段 ${current}。必读：.fxcode/START.md、你的角色身份文件 .fxcode/roles/。按行读：${sections.join("；")}。全文按需查，不整篇读。`);
+    return;
+  }
   if ((command === "check" || command === "verify") && args.length === 2 && hasMember(STAGES, target)) {
     const gate = new Gate();
     if (command === "verify") {
@@ -615,7 +650,7 @@ async function main(args: string[]): Promise<void> {
       args.length === 1 && (command === "--help" || command === "-h"),
       "命令无效。请运行 gate.mjs --help",
     );
-    console.log("gate.mjs <selfcheck | status | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
+    console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
     return;
   }
   console.log(`${command} ${target}：通过`);
