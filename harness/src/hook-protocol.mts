@@ -1,7 +1,7 @@
 export const HOOK_HOSTS = [
   "codex", "claude-code", "cursor", "gemini", "copilot", "opencode", "grok",
 ] as const;
-export const HOOK_EVENTS = ["start", "before", "after", "stop"] as const;
+export const HOOK_EVENTS = ["start", "before", "after", "stop", "complete"] as const;
 export type HookHost = typeof HOOK_HOSTS[number];
 export type HookEvent = typeof HOOK_EVENTS[number];
 type JsonObject = Record<string, unknown>;
@@ -95,6 +95,23 @@ export function hookDenial(host: HookHost, message: string): JsonObject {
       return {hookSpecificOutput: {
         hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: message,
       }};
+  }
+}
+
+/** Encode a blocked completion using the host's native continue/retry fields. */
+export function hookBlock(host: HookHost, message: string): JsonObject {
+  switch (host) {
+    case "cursor":
+      return {followup_message: message};
+    case "gemini":
+    case "grok":
+      return {decision: "deny", reason: message};
+    case "copilot":
+      return {decision: "block", reason: message};
+    case "opencode":
+      return {deny: true, message};
+    default:
+      return {decision: "block", reason: message};
   }
 }
 

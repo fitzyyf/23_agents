@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import test from "node:test";
 
 const source = fileURLToPath(new URL("../", import.meta.url));
@@ -342,6 +343,32 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     gate(root, ["check", "p10"]);
     gate(root, ["verify", "p10"]);
     assert.match(gate(root, ["hook", "stop"]).stdout, /P10/);
+
+    const paths = ["p1", "p10"].map((stage) => join(root, ".fxcode", "evidence", stage, config.feature, "stage.json"));
+    const originals = paths.map((path) => readFileSync(path));
+    const fortyDaysAgo = new Date(Date.now() - 40 * 86_400_000);
+    for (const path of paths) utimesSync(path, fortyDaysAgo, fortyDaysAgo);
+    const recent = join(root, ".fxcode", "evidence", "p2", config.feature, "stage.json");
+    const task = ".fxcode/task.json";
+    writeJson(root, task, {...config, feature: "F-002-current"});
+    assert.match(gate(root, ["archive"]).stdout, /压缩 0 个文件/);
+    writeJson(root, ".fxcode/archive.json", {afterDays: 30});
+    writeJson(root, task, config);
+    assert.match(gate(root, ["archive"]).stdout, /压缩 0 个文件/);
+    gate(root, ["verify", "p10"]);
+    writeJson(root, task, {...config, feature: "F-002-current"});
+    assert.match(gate(root, ["hook", "start"], {input: "{}"}).stdout, /SessionStart/);
+    for (const path of paths) assert.equal(existsSync(path), false);
+    assert.equal(existsSync(recent), true);
+    assert.match(gate(root, ["archive"]).stdout, /压缩 0 个文件/);
+    for (const [index, path] of paths.entries()) {
+        const restored = gunzipSync(readFileSync(`${path}.gz`));
+        assert.deepEqual(restored, originals[index]);
+        writeFileSync(path, restored, {flag: "wx"});
+    }
+    writeJson(root, task, config);
+    gate(root, ["verify", "p10"]);
+
     write(root, config.artifacts.p2[0], "Specification changed\n");
     gate(root, ["verify", "p10"], { expected: "failure" });
     for (const stage of ["p2", "p3", "p4"]) gate(root, ["check", stage]);
@@ -685,4 +712,72 @@ f005Test("AC-004", (context) => {
             }
         }
     }
+});
+
+function completionProject(context) {
+    const root = tempProject(context);
+    initTask(root, (config) => {
+        config.acceptance["AC-002"] = {...config.acceptance["AC-001"], case: "AC-002"};
+    });
+    write(root, "example.mjs", "export const value = 1;\n");
+    write(root, "test_example.mjs", `import test from "node:test";
+import assert from "node:assert/strict";
+import { value } from "./example.mjs";
+test("AC-001", () => assert.equal(value, 1));
+test("AC-002", () => assert.equal(value + 1, process.env.EXPECT_DIFFERENT_RESULT ? 3 : 2));
+`);
+    return root;
+}
+
+test("完成类 Hook：unit 命令写证据，--check 绑定源码摘要", (context) => {
+    const root = completionProject(context);
+    const run = gate(root, ["unit"], { env: { FXCODE_HOST: "codex", FXCODE_MODEL: "gpt-5" } });
+    assert.match(run.stdout, /执行 2，\s*通过 2，\s*未通过 0，\s*跳过 0/);
+    const record = readJson(root, ".fxcode/evidence/unit/F-001-example/stage.json");
+    assert.equal(record.verdict, "pass");
+    assert.equal(record.host, "codex");
+    assert.equal(record.model, "gpt-5");
+    assert.equal(record.cases["AC-001"], "pass");
+    gate(root, ["unit", "--check"]);
+    write(root, "example.mjs", "export const value = 2;\n");
+    const stale = gate(root, ["unit", "--check"], { expected: "failure" });
+    assert.match(stale.stderr + stale.stdout, /证据已失效/);
+});
+
+test("完成类 Hook：缺证据或重跑失败时按宿主格式阻断", (context) => {
+    const root = completionProject(context);
+    const blocked = node(root, gateFile, ["hook", "complete", "--host", "codex"], {
+        input: JSON.stringify({ model: "gpt-5" }),
+    });
+    const response = JSON.parse(blocked.stdout);
+    assert.equal(response.decision, "block");
+    assert.match(response.reason, /缺少单元测试证据/);
+    const observed = readJson(root, ".fxcode/evidence/hooks/codex/complete.json");
+    assert.equal(observed.model, "gpt-5");
+    gate(root, ["unit"]);
+    const allowed = node(root, gateFile, ["hook", "complete", "--host", "codex"], {
+        input: JSON.stringify({ model: "gpt-5" }),
+    });
+    assert.equal(allowed.stdout.trim(), "");
+
+    // Run the same input files in an environment that makes AC-002 fail.
+    const failed = gate(root, ["unit"], { expected: "failure", env: { EXPECT_DIFFERENT_RESULT: "1" } });
+    assert.match(failed.stdout, /执行 2，\s*通过 1，\s*未通过 1，\s*跳过 0/);
+    assert.match(failed.stderr, /AC-002.*fail/);
+    const rejected = gate(root, ["hook", "complete", "--host", "codex"], {
+        input: JSON.stringify({ model: "gpt-5", last_assistant_message: "开发已完成，测试全部通过。" }),
+    });
+    assert.equal(JSON.parse(rejected.stdout).decision, "block");
+});
+
+test("完成类 Hook：安装器注册宿主完成事件", (context) => {
+    const root = tempProject(context);
+    node(root, installer, [root, "--agent", "claude-code"]);
+    const settings = readJson(root, ".claude/settings.json");
+    assert.ok(settings.hooks.TaskCompleted);
+    assert.ok(settings.hooks.Stop.some((group) => group.hooks.some((hook) => JSON.stringify(hook).includes('"complete"'))));
+    const cursorRoot = tempProject(context);
+    node(cursorRoot, installer, [cursorRoot, "--agent", "cursor"]);
+    const cursor = readJson(cursorRoot, ".cursor/hooks.json");
+    assert.ok(cursor.hooks.stop.some((hook) => hook.command.includes("hook complete")));
 });

@@ -38,6 +38,10 @@
           {
             "type": "command",
             "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook stop"
+          },
+          {
+            "type": "command",
+            "command": "node --input-type=module -e \"import{existsSync}from'node:fs';import{dirname,join}from'node:path';import{pathToFileURL}from'node:url';let d=process.cwd();let p;for(;;){p=join(d,'.fxcode/gate.mjs');if(existsSync(p))break;const up=dirname(d);if(up===d)process.exit(0);d=up}process.argv.splice(1,0,p);await import(pathToFileURL(p).href)\" hook complete"
           }
         ]
       }

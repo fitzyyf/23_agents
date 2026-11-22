@@ -33,7 +33,8 @@ function claudeCode() {
                 SessionStart: group(handler("start")),
                 PreToolUse: group(handler("before"), "Write|Edit"),
                 PostToolUse: group(handler("after"), "Write|Edit"),
-                Stop: group(handler("stop")),
+                TaskCompleted: group(handler("complete")),
+                Stop: [...group(handler("stop")), ...group(handler("complete"))],
             },
         })];
 }
@@ -48,7 +49,7 @@ function cursor() {
                 sessionStart: handler("start"),
                 preToolUse: handler("before", "Write|Edit|Delete"),
                 postToolUse: handler("after", "Write|Edit|Delete"),
-                stop: handler("stop"),
+                stop: [...handler("stop"), ...handler("complete")],
             },
         })];
 }
@@ -63,6 +64,7 @@ function gemini() {
                 SessionStart: group(handler("start")),
                 BeforeTool: group(handler("before"), "^(write_file|replace)$"),
                 AfterTool: group(handler("after"), "^(write_file|replace)$"),
+                AfterAgent: group(handler("complete")),
             },
         })];
 }
@@ -81,6 +83,7 @@ function copilot() {
                 preToolUse: handler("before", writeTools),
                 postToolUse: handler("after", writeTools),
                 sessionEnd: handler("stop"),
+                agentStop: handler("complete"),
             },
         })];
 }
@@ -94,7 +97,7 @@ function grok() {
                 SessionStart: group(handler("start")),
                 PreToolUse: group(handler("before"), "^apply_patch$"),
                 PostToolUse: group(handler("after"), "^apply_patch$"),
-                Stop: group(handler("stop")),
+                Stop: [...group(handler("stop")), ...group(handler("complete"))],
             },
         })];
 }

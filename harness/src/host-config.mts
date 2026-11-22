@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-type Event = "start" | "before" | "after" | "stop";
+type Event = "start" | "before" | "after" | "stop" | "complete";
 /** An entry file tells the host Agent to read the installed contract. The installer never replaces a project's own entry file. */
 type Registration = { name: string; content: Buffer; entry?: true };
 
@@ -41,7 +41,8 @@ function claudeCode(): Registration[] {
       SessionStart: group(handler("start")),
       PreToolUse: group(handler("before"), "Write|Edit"),
       PostToolUse: group(handler("after"), "Write|Edit"),
-      Stop: group(handler("stop")),
+      TaskCompleted: group(handler("complete")),
+      Stop: [...group(handler("stop")), ...group(handler("complete"))],
     },
   })];
 }
@@ -57,7 +58,7 @@ function cursor(): Registration[] {
       sessionStart: handler("start"),
       preToolUse: handler("before", "Write|Edit|Delete"),
       postToolUse: handler("after", "Write|Edit|Delete"),
-      stop: handler("stop"),
+      stop: [...handler("stop"), ...handler("complete")],
     },
   })];
 }
@@ -73,6 +74,7 @@ function gemini(): Registration[] {
       SessionStart: group(handler("start")),
       BeforeTool: group(handler("before"), "^(write_file|replace)$"),
       AfterTool: group(handler("after"), "^(write_file|replace)$"),
+      AfterAgent: group(handler("complete")),
     },
   })];
 }
@@ -92,6 +94,7 @@ function copilot(): Registration[] {
       preToolUse: handler("before", writeTools),
       postToolUse: handler("after", writeTools),
       sessionEnd: handler("stop"),
+      agentStop: handler("complete"),
     },
   })];
 }
@@ -106,7 +109,7 @@ function grok(): Registration[] {
       SessionStart: group(handler("start")),
       PreToolUse: group(handler("before"), "^apply_patch$"),
       PostToolUse: group(handler("after"), "^apply_patch$"),
-      Stop: group(handler("stop")),
+      Stop: [...group(handler("stop")), ...group(handler("complete"))],
     },
   })];
 }

@@ -1,15 +1,16 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
-  existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync,
-  writeFileSync,
+  existsSync, linkSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync,
+  renameSync, rmSync, rmdirSync, utimesSync, writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
+import { gzipSync, gunzipSync } from "node:zlib";
 import {
-  HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookDenial, hookEdit, hookHost, hookPayload,
+  HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload,
   type HookEvent, type HookHost,
 } from "./hook-protocol.mjs";
 import { report } from "./center.mjs";
@@ -28,6 +29,7 @@ const RESPONSIBLE = [
 ];
 const ATTESTATIONS = {p5: "reviewer", p7: "reviewer", p10: "signed_by"} as const;
 const CASE_PATTERN = /^AC-[0-9]+$/u;
+const FEATURE_PATTERN = /^F-[0-9]+-[a-z0-9-]+$/u;
 const OUTCOMES = ["pass", "fail", "error", "skip"] as const;
 
 type Stage = typeof STAGES[number];
@@ -209,7 +211,7 @@ class Gate {
 
   constructor() {
     const {feature, acceptance} = this.config;
-    requireCondition(typeof feature === "string" && /^F-[0-9]+-[a-z0-9-]+$/u.test(feature), "功能编号无效");
+    requireCondition(typeof feature === "string" && FEATURE_PATTERN.test(feature), "功能编号无效");
     this.feature = feature;
     const entries = Object.entries(object(acceptance, "缺少验收条件"));
     requireCondition(entries.length > 0, "缺少验收条件");
@@ -432,6 +434,8 @@ class Gate {
       requireCondition(!overlaps(changed, this.tests), "实现与测试必须分开修改");
       this.redRecord(ac);
     }
+    const REPORT_PATH = /^\.fxcode\/cards\/.*-report\.md$/u;
+    if ([...changed].some((name) => REPORT_PATH.test(name))) this.unitCheck();
   }
 
   afterPatch(changed: Set<string>): string {
@@ -487,6 +491,91 @@ class Gate {
     }
   }
 
+  unitEvidence(): string {
+    return projectPath(`.fxcode/evidence/unit/${this.feature}/stage.json`);
+  }
+
+  unitInputs(): Record<string, string | null> {
+    return snapshot([CONFIG, GATE, REPORTER, ...this.tests, ...this.sources], true);
+  }
+
+  unitApplicable(): boolean {
+    return [...this.sources].some((name) => existsSync(projectPath(name)));
+  }
+
+  unit(): void {
+    const evidence = this.unitEvidence();
+    rmSync(evidence, {force: true});
+    try {
+      this.runUnit(evidence);
+    } catch (error) {
+      rmSync(evidence, {force: true});
+      throw error;
+    }
+  }
+
+  private runUnit(evidence: string): void {
+    const inputs = this.unitInputs();
+    const commands = new Map<string, {command: unknown; required: Map<string, string>}>();
+    for (const [ac, spec] of this.acceptance) {
+      const key = JSON.stringify(spec.command);
+      const group = commands.get(key) ?? {command: spec.command, required: new Map<string, string>()};
+      group.required.set(ac, spec.case);
+      commands.set(key, group);
+    }
+
+    const cases = new Map<string, Outcome>();
+    const counts = {pass: 0, fail: 0, error: 0, skip: 0};
+    const problems: string[] = [];
+    for (const {command, required} of commands.values()) {
+      const acs = [...required.keys()].join("、");
+      let run: ReturnType<typeof runTests>;
+      try {
+        run = runTests(command);
+      } catch (error) {
+        problems.push(`${acs} 无有效测试结果：${errorMessage(error)}`);
+        for (const [ac, id] of required) problems.push(`${ac} 缺少用例结果 ${JSON.stringify(id)}`);
+        continue;
+      }
+      const {code, cases: result} = run;
+      if (code !== 0) problems.push(`${acs} 的测试命令退出码为 ${code}`);
+      for (const [ac, id] of required) {
+        if (!result.has(id)) problems.push(`${ac} 缺少用例结果 ${JSON.stringify(id)}`);
+      }
+      for (const [name, value] of result) {
+        counts[value]++;
+        if (value !== "pass") problems.push(`${JSON.stringify(name)}：${value}`);
+        if (cases.has(name)) {
+          problems.push(`测试标识重复：${JSON.stringify(name)}`);
+          continue;
+        }
+        cases.set(name, value);
+      }
+    }
+    const failed = counts.fail + counts.error;
+    console.log(`单元测试用例：执行 ${counts.pass + failed}，通过 ${counts.pass}，未通过 ${failed}，跳过 ${counts.skip}`);
+    requireCondition(problems.length === 0, problems.join("\n"));
+    requireCondition(isDeepStrictEqual(inputs, this.unitInputs()), "测试执行期间输入已变化");
+    store(evidence, {
+      verdict: "pass", inputs, cases: Object.fromEntries(cases),
+      host: process.env.FXCODE_HOST ?? "unknown",
+      model: process.env.FXCODE_MODEL ?? "unknown",
+    });
+  }
+
+  unitCheck(): void {
+    if (!this.unitApplicable()) return;
+    const path = this.unitEvidence();
+    requireCondition(isFile(path), "缺少单元测试证据。请运行 node .fxcode/gate.mjs unit");
+    const record = readObject(path, "单元测试证据");
+    requireCondition(record.verdict === "pass", "单元测试证据未通过");
+    requireCondition(isDeepStrictEqual(record.inputs, this.unitInputs()), "单元测试证据已失效。请重新运行 node .fxcode/gate.mjs unit");
+    const cases = object(record.cases, "单元测试证据缺少用例结果");
+    requireCondition(Object.values(cases).every((value) => value === "pass"), "单元测试证据包含未通过或跳过的用例");
+    for (const [ac, spec] of this.acceptance)
+      requireCondition(cases[spec.case] === "pass", `${ac} 缺少单元测试通过记录`);
+  }
+
   status(): string {
     let latest: Stage | undefined;
     for (const [index, stage] of STAGES.entries()) {
@@ -501,13 +590,91 @@ class Gate {
   }
 }
 
+function archiveEvidenceFile(name: string, cutoff: number, active: string): boolean {
+  const source = projectPath(name);
+  const stat = lstatSync(source, {throwIfNoEntry: false});
+  if (!stat?.isFile() || stat.mtimeMs > cutoff) return false;
+  const contents = readFileSync(source);
+  // RFC 1952 preserves the bytes used to calculate evidence digests.
+  const compressed = gzipSync(contents);
+  if (compressed.length >= contents.length) return false;
+
+  const destination = projectPath(`${name}.gz`);
+  const directory = mkdtempSync(join(dirname(source), ".archive-"));
+  const prepared = join(directory, "record.json.gz");
+  const claimed = join(directory, "original.json");
+  try {
+    writeFileSync(prepared, compressed, {flag: "wx", mode: 0o600});
+    utimesSync(prepared, stat.atime, stat.mtime);
+    try {
+      linkSync(prepared, destination);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+    }
+    requireCondition(isFile(destination) && gunzipSync(readFileSync(destination)).equals(contents),
+      `归档与原文件不一致：${name}`);
+    requireCondition(readObject(projectPath(CONFIG), CONFIG).feature === active, "当前任务已切换，停止归档");
+    renameSync(source, claimed);
+    if (!readFileSync(claimed).equals(contents)) {
+      try {
+        linkSync(claimed, source);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+      throw new Error(`原文件在归档期间变化。保留待恢复文件 ${relativeProject(claimed)}`);
+    }
+    rmSync(claimed);
+    return true;
+  } finally {
+    rmSync(prepared, {force: true});
+    if (!existsSync(claimed)) rmdirSync(directory);
+  }
+}
+
+function archiveEvidence(): number {
+  const task = projectPath(CONFIG);
+  if (!existsSync(task)) return 0;
+  const {feature} = readObject(task, CONFIG);
+  requireCondition(typeof feature === "string" && FEATURE_PATTERN.test(feature), "功能编号无效");
+  const settings = projectPath(".fxcode/archive.json");
+  const afterDays = existsSync(settings) ? readObject(settings, "归档配置").afterDays : 60;
+  requireCondition(typeof afterDays === "number" && Number.isSafeInteger(afterDays) && afterDays > 0,
+    "归档配置 afterDays 必须是正整数");
+  const cutoff = Date.now() - afterDays * 86_400_000;
+  const delivered = projectPath(".fxcode/evidence/p10");
+  if (!existsSync(delivered)) return 0;
+
+  let archived = 0;
+  for (const entry of readdirSync(delivered, {withFileTypes: true})) {
+    if (!entry.isDirectory() || entry.name === feature || !FEATURE_PATTERN.test(entry.name)) continue;
+    const marker = projectPath(`.fxcode/evidence/p10/${entry.name}/stage.json`);
+    const completion = isFile(marker) ? marker : projectPath(`.fxcode/evidence/p10/${entry.name}/stage.json.gz`);
+    const stat = lstatSync(completion, {throwIfNoEntry: false});
+    if (!stat?.isFile() || stat.mtimeMs > cutoff) continue;
+    const record = completion === marker ? readObject(marker, "P10 放行证据")
+      : object(JSON.parse(gunzipSync(readFileSync(completion)).toString("utf8")), "无法读取已归档的 P10 放行证据");
+    if (record.verdict !== "pass") continue;
+    for (const stage of [...STAGES, "unit"]) {
+      const folder = `.fxcode/evidence/${stage}/${entry.name}`;
+      const directory = projectPath(folder);
+      if (!existsSync(directory)) continue;
+      for (const file of readdirSync(directory, {withFileTypes: true})) {
+        if (!file.isFile()) continue;
+        if (file.name !== "stage.json" && !(stage === "p6" && /^AC-[0-9]+-(red|green)\.json$/u.test(file.name))) continue;
+        if (archiveEvidenceFile(`${folder}/${file.name}`, cutoff, feature)) archived++;
+      }
+    }
+  }
+  return archived;
+}
+
 function observationPath(host: HookHost | "git", event: HookEvent | "pre-commit"): string {
   return projectPath(`.fxcode/evidence/hooks/${host}/${event}.json`);
 }
 
-function observeHook(host: HookHost | "git", event: HookEvent | "pre-commit"): void {
+function observeHook(host: HookHost | "git", event: HookEvent | "pre-commit", model?: string): void {
   try {
-    store(observationPath(host, event), {host, event});
+    store(observationPath(host, event), {host, event, model: model ?? "unknown"});
   } catch {
     console.error("无法记录本次 Hook 触发");
   }
@@ -532,12 +699,25 @@ function hook(event: HookEvent, hostName: string | undefined): void {
   const payload = hookPayload(process.stdin.isTTY ? "" : readFileSync(0, "utf8"));
   const host = hookHost(hostName, payload);
   requireCondition(host, "未知 Hook 宿主");
-  if (payload) observeHook(host, event);
+  const model = typeof payload?.model === "string" ? payload.model
+    : typeof payload?.model_id === "string" ? payload.model_id : undefined;
+  if (payload) observeHook(host, event, model);
 
   let response: RecordObject | undefined;
   if (event === "start") {
+    try {
+      archiveEvidence();
+    } catch (error) {
+      console.error(`历史证据归档未完成：${errorMessage(error)}`);
+    }
     response = hookAdvice(host, event, "从 .fxcode/START.md 开始。读取项目约定并判断用户意图。"
       + "需要改动时，按现有 SPEC 进入对应阶段。");
+  } else if (event === "complete") {
+    try {
+      new Gate().unitCheck();
+    } catch (error) {
+      response = hookBlock(host, `开发校验：${errorMessage(error)}`);
+    }
   } else if (isFile(projectPath(CONFIG))) {
     if (event === "stop") {
       if (host === "codex" || host === "claude-code") response = hookAdvice(host, event, new Gate().status());
@@ -580,6 +760,10 @@ async function main(args: string[]): Promise<void> {
     console.log(JSON.stringify({observed: hookObservations()}));
     return;
   }
+  if (command === "archive" && args.length === 1) {
+    console.log(`历史证据归档：压缩 ${archiveEvidence()} 个文件`);
+    return;
+  }
   if (command === "git" && (args.length === 1 || (args.length === 2 && target === "--hook"))) {
     const staged = new Set(git("diff", "--cached", "--name-only", "--no-renames", "-z").toString("utf8")
       .split("\0").filter(Boolean));
@@ -591,6 +775,13 @@ async function main(args: string[]): Promise<void> {
     const summary = new Gate().status();
     console.log(summary);
     await report({ type: "status", payload: { command: "status", summary } });
+    return;
+  }
+  if (command === "unit" && (args.length === 1 || (args.length === 2 && target === "--check"))) {
+    const gate = new Gate();
+    if (target === "--check") gate.unitCheck();
+    else gate.unit();
+    console.log(target === "--check" ? "unit --check：通过" : "unit：单元测试通过");
     return;
   }
   // 章节按需读取：成员会话只读身份文件与当前阶段章节，不读 81 KB 全文。
@@ -650,7 +841,7 @@ async function main(args: string[]): Promise<void> {
       args.length === 1 && (command === "--help" || command === "-h"),
       "命令无效。请运行 gate.mjs --help",
     );
-    console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
+    console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
     return;
   }
   console.log(`${command} ${target}：通过`);
