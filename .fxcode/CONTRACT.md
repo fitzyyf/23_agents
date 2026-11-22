@@ -136,6 +136,10 @@
 | 术语表 | `.fxcode/product/term.md` | spec-owner |
 | 需求池 | `.fxcode/product/backlog.md` | spec-owner |
 | 产品需求 | `.fxcode/product/prd.md` | spec-owner |
+| 需求原件 | `.fxcode/product/sources/` | spec-owner。只读 |
+| 来源映射 | `.fxcode/product/source-map.md` | spec-owner |
+| 原型盘点 | `.fxcode/features/<feature>/prototype-map.md` | frontend-dev |
+| 原型原件 | `.fxcode/features/<feature>/prototype/` | frontend-dev |
 | 模块设计 | `docs/02-design/modules/` | system-architect |
 | 系统架构 | `docs/02-design/architecture.md` | system-architect |
 | 需求 | `.fxcode/features/<feature>/need.md` | spec-owner |
@@ -175,6 +179,7 @@
 |---|---|
 | 问原因、检查或仅评审 | 读取现状和证据。报告结论。保留项目内容 |
 | 修复违反既定规格的问题 | 复用已有业务口径。定位需要复查的阶段和验收条件。按第 4 章及各阶段规则继续 |
+| 提供 PRD、原型或功能需求描述 | 按 `intake.md` 接入。产出来源映射、需求池和 `need.md` 草稿，再进入第 5 章 |
 | 新增或改变业务行为 | 核对原始业务证据和影响范围。按第 5 章进入需求分析，再按阶段推进 |
 | 调整当前任务 | 把新要求纳入当前任务。核对受影响的规格、测试和证据。按第 4 章决定返工阶段 |
 
@@ -487,7 +492,7 @@ flowchart TD
 | M-4.7.3 | 返工后必须从受影响节点重新校验 | MUST |
 | M-4.7.4 | 同一节点返工 2 次仍失败时，停。上报 team-lead，重定方案 | MUST |
 
-## 4.8 评审与验收 Agent
+### 4.8 评审与验收 Agent
 
 P7 的评审和 P9 的功能验收由独立 Agent 执行。P5 由御零使逐项确认设计争议与歧义。P10 的交付确认由御零使执行。
 
@@ -605,7 +610,7 @@ P10 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 | 环节 | 条件 |
 |---|---|
-| P | 已有业务要求或原始证据 |
+| P | 已有业务要求或原始证据。有 PRD、原型或描述时，`intake.md` 闭环条件已满足 |
 | D | `need.md` 七段齐全 |
 | C | 5.3 全部 MUST 判定通过；证据 `verdict=pass` |
 | A | 疑点全部关闭；spec-owner 交付 team-lead，流转 P2 |
@@ -1452,7 +1457,7 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 - 校验脚本以文件摘要核对任务、产物和测试输入。输入变化后，原证据失效。
 - 项目测试脚本使用环境变量 `HARNESS_REPORT` 提供的路径写报告。报告为 JSON，含 `cases` 数组。每个用例含 `id` 与 `outcome`。状态为 `pass`、`fail`、`error` 或 `skip`。
 - P8 和 P9 在任务配置中声明每条 AC 对应的测试 ID。校验脚本检查报告中每个已登记用例及其实际结果。
-- 评审人与签字人核对文件和业务结果后，本人用 `attest` 生成结论。P5、P7、P10 的首项产物配置为对应的结论 JSON。P5 由御零使逐项确认疑问和缺口后，由登记成员运行 `attest`；Agent 不代替人确认。结论绑定前置阶段证据。前置证据变化时须重新复核和签发。项目团队确认签发人的实际身份。
+- 评审人与签字人核对文件和业务结果后，本人用 `attest` 生成结论。P5、P7、P10 的首项产物配置为对应的结论 JSON。结论绑定前置阶段证据。前置证据变化时须重新复核和签发。项目团队确认签发人的实际身份。
 - 阶段证据只由校验脚本生成。不要把人工编辑的内容当作运行记录。证据中不得含明文机密或个人数据。
 
 ### 15.5 失败处置
@@ -1462,6 +1467,20 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 ### 15.6 执行边界
 
 工具前置检查只覆盖第 15.2 节列出的写入工具事件。通用 Shell、其他编辑工具和手工操作仍须遵守阶段校验。Git 本地 Hook 可以被跳过。项目需要强制合入控制时，受保护的合入流程应执行同一校验策略。同一身份能修改源码和校验器时，文件摘要用于检测正常变更。独立复核仍需确认真实性。
+
+### 15.7 任务中心上报开关
+
+安装器通过 `--center <url>` 开启上报。`--center-project <id>` 可选，覆盖上报中的项目标识。无 `--center` 时不写 `.fxcode/center.json`，不建遥测目录，不发请求。已有 `center.json` 内容一致时复用；内容不一致时按冲突处理（`harness/src/install.mts:144`）。
+
+地址必须是 http 或 https。`--center-project` 不能单独使用。安装报告 `center.state` 为 `configured` 或 `not-requested`（`harness/src/install.mts:307`）。
+
+### 15.8 上报事件与边界
+
+`check`、`attest`、`red`、`green`、`status` 成功后上报事件。`verify`、`hooks`、`git`、`selfcheck`、Hook 的 `before`/`after` 不上报（`harness/src/gate.mts:582`、`harness/src/gate.mts:614`）。事件信封采用 CloudEvents 1.0 子集，含 `id`、`type`、`time`、`source`、`device`、`operator`、`payload`。payload 只允许 `ac`、`phase`、`command`、`verdict`、`actor`、`feature`、`acs`、`roles`、`summary`。令牌只从环境变量 `FXCODE_CENTER_TOKEN` 读取（`harness/src/center.mts:86`）。
+
+### 15.9 失败旁路
+
+发送失败或超时后事件写入 `.fxcode/evidence/telemetry/queue.jsonl`，最多 500 条，超出丢弃最旧。下次发送成功时续传最早 50 条（`harness/src/center.mts:71`、`harness/src/center.mts:146`）。上报异常不改变校验退出码和证据（`harness/src/center.mts:120`、`harness/src/center.mts:154`）。
 
 ---
 
@@ -1483,7 +1502,7 @@ flowchart LR
 | # | 规则 | 等级 |
 |---|---|---|
 | M-16.0.1 | 一句一事实。一个句子只写一个动作或一个判断 | MUST |
-| M-16.0.2 | 先图后文。能用图说清的，先放图，文只写图外约束 | MUST |
+| M-16.0.2 | 先图后文。能用图说清的，先放图，文只写图外约束。内容分析类产物以图为主：先给示意图、流程图或对比表，文只写图外的约束和结论 | MUST |
 | M-16.0.3 | 对比、清单、判定用表格。不用长段落 | MUST |
 | M-16.0.4 | 图用 Mermaid 或文本示意图。图内名字与正文、产物字段一致 | MUST |
 | M-16.0.5 | 每节先给结论，再展开。删去重复修饰语 | MUST |
@@ -1599,7 +1618,7 @@ flowchart LR
 
 ---
 
-## 20. 知识库与经验复用（KB）
+## 20. 知识库与经验复用
 
 ### 20.1 目的
 
