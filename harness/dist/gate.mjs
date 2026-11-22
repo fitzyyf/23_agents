@@ -247,11 +247,22 @@ class Gate {
         this.checkAttestor(stage, data[ATTESTATIONS[stage]]);
         requireCondition(data.previous === previous && isDeepStrictEqual(data.attachments, snapshot(attachments)), `${stage} 确认对应旧版本。请重新评审或验收`);
     }
+    // M-4.5 每次派工写 board.log。P6/P7 校验以 dispatch 事件为团队模式证据，
+    // 防止单会话代跑整条链。事件行格式见 dev-team.md 第 4.1 节。
+    requireDispatch() {
+        const log = projectPath(".fxcode/board.log");
+        requireCondition(isFile(log), "未按团队模式派工：缺少 .fxcode/board.log。按 dev-team.md 第 4 节派工并写 dispatch 事件后重新校验");
+        const dispatched = readFileSync(log, "utf8").split("\n")
+            .some((line) => line.includes(`| dispatch | ${this.feature} |`));
+        requireCondition(dispatched, `未按团队模式派工：.fxcode/board.log 缺少 ${this.feature} 的 dispatch 事件。按 dev-team.md 第 4 节派工后再校验`);
+    }
     check(stage) {
         const index = STAGES.indexOf(stage);
         const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
         const path = this.evidence(stage);
         const names = [CONFIG, GATE, CONTRACT];
+        if (stage === "p6" || stage === "p7")
+            this.requireDispatch();
         if (stage === "p6") {
             names.push(...this.sources);
             for (const ac of this.acceptance.keys())

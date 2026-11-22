@@ -58,6 +58,8 @@ function initTask(root, customize = () => {}) {
     const config = readJson(root, ".fxcode/task.example.json");
     customize(config);
     writeJson(root, ".fxcode/task.json", config);
+    // 开工即按 dev-team.md M-4.5 写派工事件，作为 P6/P7 团队模式证据。
+    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | spec-owner | so-001 | test\n`);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
         const signoff = ["p5", "p7", "p10"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
@@ -279,6 +281,33 @@ test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callback
     gate(root, ["red", "AC-001"]);
     assert.doesNotThrow(() => before(edit));
     assert.ok(JSON.parse(gate(root, ["hooks"]).stdout).observed.opencode.before);
+});
+
+test("F-006 team mode. P6/P7 require a dispatch event for the feature in board.log", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
+    gate(root, ["red", "AC-001"], { expected: "failure" });
+    reviewDesign(root);
+    // board.log 缺 dispatch 事件：P6 校验拒绝，代表单会话代跑整条链。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
+    // 派工记录属于其他功能：同样拒绝。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | spec-owner | so-001 | test\n");
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
+    // 补上本功能的派工事件后放行。
+    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n`);
+    gate(root, ["red", "AC-001"]);
+    write(root, "example.mjs", "export const total = () => 1;\n");
+    gate(root, ["green", "AC-001"]);
+    gate(root, ["check", "p6"]);
+    gate(root, ["attest", "p7", "--by", "reviewer"]);
+    // P7 同样校验派工事件。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | done | F-001-example | p6 finished\n");
+    assert.match(gate(root, ["check", "p7"], { expected: "failure" }).stderr, /未按团队模式派工/);
+    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n`);
+    gate(root, ["check", "p7"]);
 });
 
 test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale review", (context) => {
