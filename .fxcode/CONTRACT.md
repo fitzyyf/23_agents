@@ -1445,12 +1445,16 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | OpenCode 插件回调 | `.opencode/plugins/fxcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
 | Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/fxcode.json` | 同上。写入工具为 `apply_patch` |
 | Git `pre-commit` | `.fxcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
+| Codex `Stop`、Claude Code `TaskCompleted`/`Stop`、Cursor `stop`、Copilot `agentStop`、Gemini CLI `AfterAgent`、Grok `Stop` | 各宿主 Hook 配置 | 完成类 Hook：调用 `unit --check`，缺单元测试证据或证据失效时阻断完成并要求重跑。Grok 的 `Stop` 只提示，报告写入由 `PreToolUse` 兜底 |
+| OpenCode 插件 | `.opencode/plugins/fxcode/` | 报告写入前的 `tool.execute.before` 校验单元证据 |
 
 Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)
 
 ### 15.3 直接运行
 
 总管 组织阶段流转。承担阶段任务的 Agent 在项目根目录运行校验。入口为 `node .fxcode/gate.mjs check <阶段>`。用 `status` 查看最新有效阶段和下一阶段角色。用 `verify <阶段>` 只读检查既有证据。P6 的红绿命令见第 10.8 节。
+
+`node .fxcode/gate.mjs unit` 按 `task.json` 登记的测试命令运行全部验收用例，写 `.fxcode/evidence/unit/<feature>/stage.json`。`unit --check` 只读校验证据与当前源码、测试、配置摘要一致，不跑测试。完成类 Hook 调用 `unit --check`；源码尚不存在时跳过校验。证据记录执行宿主与模型。
 
 Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核对证据后继续推进已授权的阶段。业务裁决、高风险授权和正式交付签字交给有权限的人。
 

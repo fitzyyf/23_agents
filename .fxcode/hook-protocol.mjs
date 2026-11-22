@@ -1,7 +1,7 @@
 export const HOOK_HOSTS = [
     "codex", "claude-code", "cursor", "gemini", "copilot", "opencode", "grok",
 ];
-export const HOOK_EVENTS = ["start", "before", "after", "stop"];
+export const HOOK_EVENTS = ["start", "before", "after", "stop", "complete"];
 const PATCH_PATH = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gmu;
 const EDIT_TOOLS = {
     codex: ["apply_patch"],
@@ -92,6 +92,22 @@ export function hookDenial(host, message) {
             return { hookSpecificOutput: {
                     hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: message,
                 } };
+    }
+}
+/** Encode a blocked completion using the host's native continue/retry fields. */
+export function hookBlock(host, message) {
+    switch (host) {
+        case "cursor":
+            return { followup_message: message };
+        case "gemini":
+        case "grok":
+            return { decision: "deny", reason: message };
+        case "copilot":
+            return { decision: "block", reason: message };
+        case "opencode":
+            return { deny: true, message };
+        default:
+            return { decision: "block", reason: message };
     }
 }
 /** Encode advisory feedback without scheduling another model turn. */

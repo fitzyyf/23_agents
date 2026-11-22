@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
-import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookDenial, hookEdit, hookHost, hookPayload, } from "./hook-protocol.mjs";
+import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload, } from "./hook-protocol.mjs";
 import { report } from "./center.mjs";
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 const CONFIG = ".fxcode/task.json";
@@ -357,6 +357,9 @@ class Gate {
             requireCondition(!overlaps(changed, this.tests), "实现与测试必须分开修改");
             this.redRecord(ac);
         }
+        const REPORT_PATH = /^\.fxcode\/cards\/.*-report\.md$/u;
+        if ([...changed].some((name) => REPORT_PATH.test(name)))
+            this.unitCheck();
     }
     afterPatch(changed) {
         const registered = new Set([CONFIG, ...this.sources, ...this.tests]);
@@ -421,6 +424,92 @@ class Gate {
             requireCondition(indexed === working, `暂存内容与校验输入不同：${name}`);
         }
     }
+    unitEvidence() {
+        return projectPath(`.fxcode/evidence/unit/${this.feature}/stage.json`);
+    }
+    unitInputs() {
+        return snapshot([CONFIG, GATE, REPORTER, ...this.tests, ...this.sources], true);
+    }
+    unitApplicable() {
+        return [...this.sources].some((name) => existsSync(projectPath(name)));
+    }
+    unit() {
+        // 与 harness/src/gate.mts runUnit() 同步：同一测试命令只跑一次（逐条 AC
+        // 运行会在去重检查里把公共用例误判为「测试标识重复」）
+        const evidence = this.unitEvidence();
+        rmSync(evidence, { force: true });
+        try {
+            this.runUnit(evidence);
+        }
+        catch (error) {
+            rmSync(evidence, { force: true });
+            throw error;
+        }
+    }
+    runUnit(evidence) {
+        const inputs = this.unitInputs();
+        const commands = new Map();
+        for (const [ac, spec] of this.acceptance) {
+            const key = JSON.stringify(spec.command);
+            const group = commands.get(key) ?? { command: spec.command, required: new Map() };
+            group.required.set(ac, spec.case);
+            commands.set(key, group);
+        }
+        const cases = new Map();
+        const counts = { pass: 0, fail: 0, error: 0, skip: 0 };
+        const problems = [];
+        for (const { command, required } of commands.values()) {
+            const acs = [...required.keys()].join("、");
+            let run;
+            try {
+                run = runTests(command);
+            }
+            catch (error) {
+                problems.push(`${acs} 无有效测试结果：${errorMessage(error)}`);
+                for (const [ac, id] of required)
+                    problems.push(`${ac} 缺少用例结果 ${JSON.stringify(id)}`);
+                continue;
+            }
+            const { code, cases: result } = run;
+            if (code !== 0)
+                problems.push(`${acs} 的测试命令退出码为 ${code}`);
+            for (const [ac, id] of required) {
+                if (!result.has(id))
+                    problems.push(`${ac} 缺少用例结果 ${JSON.stringify(id)}`);
+            }
+            for (const [name, value] of result) {
+                counts[value]++;
+                if (value !== "pass")
+                    problems.push(`${JSON.stringify(name)}：${value}`);
+                if (cases.has(name)) {
+                    problems.push(`测试标识重复：${JSON.stringify(name)}`);
+                    continue;
+                }
+                cases.set(name, value);
+            }
+        }
+        const failed = counts.fail + counts.error;
+        console.log(`单元测试用例：执行 ${counts.pass + failed}，通过 ${counts.pass}，未通过 ${failed}，跳过 ${counts.skip}`);
+        requireCondition(problems.length === 0, problems.join("\n"));
+        requireCondition(isDeepStrictEqual(inputs, this.unitInputs()), "测试执行期间输入已变化");
+        store(evidence, {
+            verdict: "pass", inputs, cases: Object.fromEntries(cases),
+            host: process.env.FXCODE_HOST ?? "unknown",
+            model: process.env.FXCODE_MODEL ?? "unknown",
+        });
+    }
+    unitCheck() {
+        if (!this.unitApplicable())
+            return;
+        const path = this.unitEvidence();
+        requireCondition(isFile(path), "缺少单元测试证据。请运行 node .fxcode/gate.mjs unit");
+        const record = readObject(path, "单元测试证据");
+        requireCondition(record.verdict === "pass", "单元测试证据未通过");
+        requireCondition(isDeepStrictEqual(record.inputs, this.unitInputs()), "单元测试证据已失效。请重新运行 node .fxcode/gate.mjs unit");
+        const cases = object(record.cases, "单元测试证据缺少用例结果");
+        for (const [ac, spec] of this.acceptance)
+            requireCondition(cases[spec.case] === "pass", `${ac} 缺少单元测试通过记录`);
+    }
     status() {
         let latest;
         for (const [index, stage] of STAGES.entries()) {
@@ -438,9 +527,9 @@ class Gate {
 function observationPath(host, event) {
     return projectPath(`.fxcode/evidence/hooks/${host}/${event}.json`);
 }
-function observeHook(host, event) {
+function observeHook(host, event, model) {
     try {
-        store(observationPath(host, event), { host, event });
+        store(observationPath(host, event), { host, event, model: model ?? "unknown" });
     }
     catch {
         console.error("无法记录本次 Hook 触发");
@@ -465,12 +554,22 @@ function hook(event, hostName) {
     const payload = hookPayload(process.stdin.isTTY ? "" : readFileSync(0, "utf8"));
     const host = hookHost(hostName, payload);
     requireCondition(host, "未知 Hook 宿主");
+    const model = typeof payload?.model === "string" ? payload.model
+        : typeof payload?.model_id === "string" ? payload.model_id : undefined;
     if (payload)
-        observeHook(host, event);
+        observeHook(host, event, model);
     let response;
     if (event === "start") {
         response = hookAdvice(host, event, "从 .fxcode/START.md 开始。读取项目约定并判断用户意图。"
             + "需要改动时，按现有 SPEC 进入对应阶段。");
+    }
+    else if (event === "complete") {
+        try {
+            new Gate().unitCheck();
+        }
+        catch (error) {
+            response = hookBlock(host, `开发校验：${errorMessage(error)}`);
+        }
     }
     else if (isFile(projectPath(CONFIG))) {
         if (event === "stop") {
@@ -537,6 +636,15 @@ async function main(args) {
         await report({ type: "status", payload: { command: "status", summary } });
         return;
     }
+    if (command === "unit" && (args.length === 1 || (args.length === 2 && target === "--check"))) {
+        const gate = new Gate();
+        if (target === "--check")
+            gate.unitCheck();
+        else
+            gate.unit();
+        console.log(target === "--check" ? "unit --check：通过" : "unit：单元测试通过");
+        return;
+    }
     // 章节按需读取：成员会话只读身份文件与当前阶段章节，不读 81 KB 全文。
     // 给出行号区间，Agent 用一次 Read(offset,limit) 命中，省掉 grep 往返。
     // 切换阶段时由各成员重跑，输出始终对应当前功能。
@@ -597,7 +705,7 @@ async function main(args) {
     }
     else {
         requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
-        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
+        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | hooks | git>");
         return;
     }
     console.log(`${command} ${target}：通过`);
