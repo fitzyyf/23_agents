@@ -549,6 +549,86 @@ function getBoard(app, user, projectId) {
         body: { data: { project_id: projectId, board_time: nowIso(), modules: moduleViews } },
     };
 }
+/** 画布详情页数据：状态/进度沿用看板口径；agents 按首现升序排除 unknown；events 按 time 降序截断 200 条。 */
+function getTaskDetail(app, user, projectId, taskId) {
+    // 权限与项目校验同看板：项目不存在 404；普通用户未授权 403。
+    assertBoardAccess(app, user, projectId);
+    // task_id 形如 "<projectId>:<feature>:<AC>"：前缀与项目不一致视为不存在（同 404，防跨项目枚举）。
+    const card = queryOne(app, "SELECT id, name FROM task_cards WHERE project_id = ? AND id = ?", projectId, taskId);
+    if (card === undefined)
+        throw new HttpError(404, "not_found", "任务卡不存在");
+    const acRows = queryAll(app, "SELECT ac_id FROM task_ac WHERE task_id = ? ORDER BY position, ac_id", taskId);
+    const latestVerdict = new Map();
+    const latestTime = new Map();
+    for (const row of queryAll(app, "SELECT ac_id, verdict, time FROM events WHERE task_id = ? AND verdict IN ('pass', 'fail') AND ac_id IS NOT NULL ORDER BY time, rowid", taskId)) {
+        const acId = String(row.ac_id);
+        const verdict = String(row.verdict) === "pass" ? "pass" : "fail";
+        latestVerdict.set(acId, verdict);
+        latestTime.set(acId, String(row.time));
+    }
+    // progress 按验收条件粒度：已通过条件数 / 总条件数，钳在 0–100（api.md、spec 输入输出）。
+    const total = acRows.length;
+    const passedAcs = acRows.filter((row) => latestVerdict.get(String(row.ac_id)) === "pass").length;
+    const hasAnyVerdict = latestVerdict.size > 0;
+    const progress = hasAnyVerdict && total > 0 ? Math.round((passedAcs * 100) / total) : null;
+    const latestOverall = total > 0 ? latestVerdict.get(String(acRows[0].ac_id)) : undefined;
+    const state = !hasAnyVerdict
+        ? "not_started"
+        : latestOverall === "fail"
+            ? "rework"
+            : passedAcs >= total
+                ? "passed"
+                : "active";
+    const acs = acRows.map((row) => {
+        const acId = String(row.ac_id);
+        const latest = latestVerdict.get(acId);
+        const acState = latest === undefined
+            ? "not_started"
+            : latest === "fail"
+                ? "rework"
+                : "passed";
+        return {
+            ac_id: acId,
+            state: acState,
+            last_time: latestTime.get(acId) ?? null,
+        };
+    });
+    // agents：排除 unknown，按该 operator 最早事件升序（Y-02）；time 并列时按插入序（rowid），与看板口径一致。
+    const agents = [];
+    const seenOperators = new Set();
+    for (const row of queryAll(app, "SELECT operator FROM events WHERE task_id = ? AND operator != 'unknown' ORDER BY time, rowid", taskId)) {
+        const operator = String(row.operator);
+        if (!seenOperators.has(operator)) {
+            seenOperators.add(operator);
+            agents.push(operator);
+        }
+    }
+    // events：按 time 降序，最多 200 条（Y-03/Z-03）；summary 取 payload.command，缺省回退事件类型。
+    const eventRows = queryAll(app, "SELECT id, time, operator, type, ac_id, verdict, payload_json FROM events WHERE task_id = ? ORDER BY time DESC, rowid DESC LIMIT 200", taskId);
+    const events = eventRows.map((row) => {
+        const payload = JSON.parse(String(row.payload_json ?? "{}"));
+        const command = payload.command;
+        return {
+            id: String(row.id),
+            time: String(row.time),
+            operator: String(row.operator),
+            type: String(row.type),
+            ac_id: row.ac_id === null ? null : String(row.ac_id),
+            verdict: row.verdict === null ? null : String(row.verdict) === "pass" ? "pass" : "fail",
+            summary: typeof command === "string" && command !== "" ? command : String(row.type),
+        };
+    });
+    const detail = {
+        task_id: String(card.id),
+        name: String(card.name),
+        state,
+        progress,
+        acs,
+        agents,
+        events,
+    };
+    return { status: 200, body: { data: detail } };
+}
 /* ============================== 管理（目标模块 admin.mts） ============================== */
 function requireProject(app, projectId) {
     const project = queryOne(app, "SELECT id, updated_at FROM projects WHERE id = ?", projectId);
@@ -646,6 +726,11 @@ function buildRoutes(app, config) {
             method: "GET",
             pattern: "/api/v1/projects/:project_id/board",
             handler: (ctx) => getBoard(app, requireSessionUser(app, ctx.req), ctx.params.project_id),
+        },
+        {
+            method: "GET",
+            pattern: "/api/v1/projects/:project_id/tasks/:task_id/detail",
+            handler: (ctx) => getTaskDetail(app, requireSessionUser(app, ctx.req), ctx.params.project_id, ctx.params.task_id),
         },
         {
             method: "POST",
