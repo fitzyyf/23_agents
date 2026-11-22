@@ -24,3 +24,17 @@
 | 项目负责人 | 23.yyf | 人工 | P5 疑问逐项确认、P10 签字 | 待确认 |
 
 复核隔离：design-reviewer 与 P3、P4 设计者不同会话；code-reviewer 与实现者不同会话。复核者写报告，不写实现。
+
+## F-006 团队登记
+
+| 角色 | 会话标识 | 通道 | 职责 | 状态 |
+|---|---|---|---|---|
+| team-lead | 当前窗格 | rex | 组织、派工、验收；不写业务代码 | 活跃 |
+| spec-owner | 当前窗格 | rex | F-006 P1、P2 需求与规格 | 活跃 |
+| system-architect | 待派工 | 子代理 | F-006 P3、P4 模型与设计 | 待派工 |
+| frontend-dev | 待派工 | 子代理 | F-006 P6 界面实现 | 待派工 |
+| design-reviewer | 待派工 | 子代理 | F-006 P5 独立评审，未参与 P3、P4 | 待派工 |
+| code-reviewer | 待派工 | 子代理 | F-006 P7 独立复核 | 待派工 |
+| 项目负责人 | 23.yyf | 人工 | P5 疑问逐项确认、P10 签字 | 待确认 |
+
+复核隔离：design-reviewer 与 system-architect 不同会话；code-reviewer 与 frontend-dev 不同会话。复核者写报告，不写实现。
