@@ -5,13 +5,36 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 
 # fxcode Spec 开发技能包
 
-本技能做两件事：把规范接入当前项目；项目接入后，指引按规范开工。
+本技能做三件事：把规范接入当前项目；项目接入后，指引按规范开工；成员给出 PRD、原型或需求描述时，按需求接入整理后进入 P1。
 
 ## 一、已接入的项目
 
-项目里有 `.fxcode/START.md` 时，已经接入。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
+项目里有 `.fxcode/START.md` 时，已经接入。成员给出 PRD、原型或需求描述时，按第二节处理。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
 
-## 二、接入当前项目
+## 二、需求接入（PRD、原型、需求描述）
+
+项目已接入，成员给出 PRD、原型或一段需求描述时使用。规则全文在 `.fxcode/intake.md`。
+
+| 成员给了 | 模式 |
+|---|---|
+| PRD 文件或链接 | A。`intake.md` 第 3 节 |
+| 一句或几段描述 | B。第 4 节 |
+| 已有 PRD 的新版本或补充 | C。第 5 节 |
+| 原型（任意模式附带） | 另走第 6 节 |
+
+1. 原件存入 `.fxcode/product/sources/`。不改原件。
+2. 总管按 `.fxcode/dev-team.md` 第 4.1 节选派工通道，用 `.fxcode/templates/intake/card-intake-so.md` 写卡，派给 spec-owner。
+3. 有原型时，另写卡派给 frontend-dev 做原型盘点。文件范围不重叠时可并行。
+4. 收到 `done:` 后，用 `card-intake-de.md` 派给 domain-expert 复核。不得用执行者的会话。
+5. 复核问题和疑点合并成一轮提问。最多 10 项，按影响排序，每项给选项和推荐。成员回「按推荐」时逐条写确认日期。
+6. 疑点全部定案后，按 `intake.md` 第 8 节准备 `task.json`，运行 `node .fxcode/gate.mjs check p1`。
+7. 当前还有未签字的功能时，新功能只进需求池，签字后再开 P1。
+
+回报用户：功能清单和顺序；段落覆盖数（无去向必须为 0）；本轮疑点；下一步。
+
+不写 AC、方案、代码。不把推断写进范围。不跳过 domain-expert 复核。
+
+## 三、接入当前项目
 
 目标项目是用户当前打开的目录。
 
@@ -92,4 +115,3 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 | 所有阶段 | 先图后文。一句一事实。对比用表。少字 |
 | P5 | 设计完成后列争议点与逻辑歧义点。用演绎法推理。御零使逐项确认 |
 | P5 禁止 | AI 不写「通过 / 需改 / 驳回」。人未确认不进 P6 |
-

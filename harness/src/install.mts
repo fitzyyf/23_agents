@@ -66,6 +66,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
     "SPEC-protocol.md": "spec/SPEC-protocol.md",
     "gherkin.md": "spec/gherkin.md",
     "dev-team.md": "spec/dev-team.md",
+    "intake.md": "spec/intake.md",
   };
   return [
     ...Object.entries(docs).map(([name, path]) => ({ name: `${projectFolder}/${name}`, content: projectDoc(path) })),
@@ -85,6 +86,11 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
     ...["bidding", "proposal", "solution", "communication", "research"].map((folder) => ({
       name: `docs/${folder}/.gitkeep`, content: Buffer.alloc(0),
     })),
+    ...readdirSync(join(packageRoot, "templates/intake"), { withFileTypes: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
+      .map(({ name }) => ({
+        name: `${projectFolder}/templates/intake/${name}`, content: projectDoc(`templates/intake/${name}`),
+      })),
     ...testProfiles(project),
   ];
 }

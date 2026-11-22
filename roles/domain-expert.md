@@ -19,6 +19,7 @@
 
 ## 输入（Watches）
 
+- 需求接入产物（`source-map.md`、`need.md` 草稿、`prototype-map.md`） ← spec-owner、frontend-dev
 - spec.md 草稿 ← spec-owner
 - 业务规则工作表 / 业务稿 ← 项目侧
 - 口径争议 ← 任一角色

@@ -136,6 +136,10 @@
 | 术语表 | `.fxcode/product/term.md` | spec-owner |
 | 需求池 | `.fxcode/product/backlog.md` | spec-owner |
 | 产品需求 | `.fxcode/product/prd.md` | spec-owner |
+| 需求原件 | `.fxcode/product/sources/` | spec-owner。只读 |
+| 来源映射 | `.fxcode/product/source-map.md` | spec-owner |
+| 原型盘点 | `.fxcode/features/<feature>/prototype-map.md` | frontend-dev |
+| 原型原件 | `.fxcode/features/<feature>/prototype/` | frontend-dev |
 | 模块设计 | `docs/02-design/modules/` | system-architect |
 | 系统架构 | `docs/02-design/architecture.md` | system-architect |
 | 需求 | `.fxcode/features/<feature>/need.md` | spec-owner |
@@ -175,6 +179,7 @@
 |---|---|
 | 问原因、检查或仅评审 | 读取现状和证据。报告结论。保留项目内容 |
 | 修复违反既定规格的问题 | 复用已有业务口径。定位需要复查的阶段和验收条件。按第 4 章及各阶段规则继续 |
+| 提供 PRD、原型或功能需求描述 | 按 `intake.md` 接入。产出来源映射、需求池和 `need.md` 草稿，再进入第 5 章 |
 | 新增或改变业务行为 | 核对原始业务证据和影响范围。按第 5 章进入需求分析，再按阶段推进 |
 | 调整当前任务 | 把新要求纳入当前任务。核对受影响的规格、测试和证据。按第 4 章决定返工阶段 |
 
@@ -605,7 +610,7 @@ P10 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 | 环节 | 条件 |
 |---|---|
-| P | 已有业务要求或原始证据 |
+| P | 已有业务要求或原始证据。有 PRD、原型或描述时，`intake.md` 闭环条件已满足 |
 | D | `need.md` 七段齐全 |
 | C | 5.3 全部 MUST 判定通过；证据 `verdict=pass` |
 | A | 疑点全部关闭；spec-owner 交付 team-lead，流转 P2 |
@@ -1614,7 +1619,7 @@ flowchart LR
 
 ---
 
-## 20. 知识库与经验复用（KB）
+## 20. 知识库与经验复用
 
 ### 20.1 目的
 
