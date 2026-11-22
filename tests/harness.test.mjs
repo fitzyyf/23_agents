@@ -403,6 +403,36 @@ function receivedEvents(center) {
     return center.records().flatMap((item) => item.events);
 }
 
+test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfills missing ones and keeps user data", (context) => {
+    const root = tempProject(context, true);
+    node(root, installer, [root, "--agent", "codex"]);
+    write(root, ".fxcode/task.json", JSON.stringify({ feature: "F-900-kept" }));
+    write(root, ".fxcode/team.md", "# team\n");
+    write(root, ".fxcode/evidence/p1/note.txt", "kept\n");
+    // 漂移一个规范文件，删掉一个新版本文件。
+    write(root, ".fxcode/START.md", readFileSync(join(root, ".fxcode/START.md"), "utf8") + "\n<!-- drift -->\n");
+    rmSync(join(root, ".fxcode/intake.md"));
+
+    const preview = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade", "--check"]).stdout);
+    assert.equal(preview.mode, "upgrade-check");
+    assert.ok(preview.files.planned.includes(".fxcode/START.md"));
+    assert.ok(preview.files.missing.includes(".fxcode/intake.md"));
+    assert.equal(existsSync(join(root, ".fxcode/intake.md")), false);
+    assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8").includes("drift"), true);
+
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
+    assert.equal(report.mode, "upgrade");
+    assert.equal(report.selfcheck, "passed");
+    assert.deepEqual(report.files.updated, [".fxcode/START.md"]);
+    assert.ok(report.files.missing.includes(".fxcode/intake.md"));
+    assert.equal(existsSync(join(root, ".fxcode/intake.md")), true);
+    assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8").includes("drift"), false);
+    // 项目数据与证据保持原样。
+    assert.equal(readJson(root, ".fxcode/task.json").feature, "F-900-kept");
+    assert.equal(readFileSync(join(root, ".fxcode/team.md"), "utf8"), "# team\n");
+    assert.equal(readFileSync(join(root, ".fxcode/evidence/p1/note.txt"), "utf8"), "kept\n");
+});
+
 test("F-004 T-010. Uninstall removes only unchanged installer files and keeps user data", (context) => {
     const root = tempProject(context, true);
     const endpoint = "http://center.example/api/v1/events";

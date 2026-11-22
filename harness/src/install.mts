@@ -223,14 +223,25 @@ function installFiles(root: string, files: File[]): void {
   }
 }
 
-// Uninstall keeps everything except files whose bytes still equal what this package writes.
-function uninstallCandidates(root: string, version: string): File[] {
+// Installer-owned files: everything this package may write except entry files and host hooks.
+// Upgrade overwrites these in place when their content differs from the package.
+function installerOwnedFiles(root: string, version: string): File[] {
   const project = inspectProject(root);
   const files: File[] = [...projectFiles(project, version)];
   for (const profile of ["node", "java", "python"]) {
     const path = `templates/test-config/${profile}.md`;
     files.push({ name: `${projectFolder}/${path}`, content: projectDoc(path) });
   }
+  return [...new Map(files.map((file) => {
+    const name = file.name.split(sep).join("/");
+    return [name, { ...file, name, entry: undefined }];
+  })).values()];
+}
+
+// Uninstall keeps everything except files whose bytes still equal what this package writes.
+function uninstallCandidates(root: string, version: string): File[] {
+  const project = inspectProject(root);
+  const files: File[] = [...projectFiles(project, version)];
   for (const agent of codingAgents) files.push(...hostFiles(agent, source));
   const git = projectGit(root);
   const hookPath = git.projectRoot
@@ -306,6 +317,60 @@ function uninstallProject(root: string, check: boolean): void {
   }, null, 2));
 }
 
+// Upgrade aligns installer-owned spec and tool files to the package. Entry files and
+// project data (task.json, center.json, evidence/, team.md, cards/, product/, features/) stay.
+function upgradeProject(root: string, check: boolean): void {
+  const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;
+  const updated: string[] = [];
+  const reused: string[] = [];
+  const missing: string[] = [];
+  const hints: string[] = [];
+  for (const file of installerOwnedFiles(root, version)) {
+    const path = join(root, file.name);
+    const info = fileInfo(path);
+    if (!info?.isFile()) {
+      // 新版本新增的规范文件直接补齐。旧版本安装后新文件不存在属预期。
+      if (!check) {
+        makeDirectory(dirname(path), []);
+        writeFileSync(path, file.content, { flag: "wx", mode: file.executable ? 0o755 : 0o644 });
+      }
+      missing.push(file.name);
+      continue;
+    }
+    if (readFileSync(path).equals(file.content)) {
+      reused.push(file.name);
+      continue;
+    }
+    if (!check) {
+      makeDirectory(dirname(path), []);
+      writeFileSync(path, file.content, { mode: info.mode });
+    }
+    updated.push(file.name);
+  }
+  if (!fileInfo(join(root, projectFolder))) {
+    hints.push("未检测到 .fxcode 安装目录。请先安装再升级。");
+    process.exitCode = 1;
+  }
+  if (check && updated.length) hints.push("预览模式，未写入文件。重新运行去掉 --check 执行升级。");
+  if (!check && updated.length) hints.push("重开会话使更新后的 Hook 生效。");
+  if (missing.length) hints.push(`补齐 ${missing.length} 个本地缺少的安装器文件（如新版本新增的规范文件）。`);
+  if (!check) {
+    const selfCheck = spawnSync(process.execPath, [join(root, projectFolder, "gate.mjs"), "selfcheck"], {
+      cwd: root, stdio: "ignore", timeout: 10_000, windowsHide: true,
+    });
+    if (selfCheck.status !== 0) {
+      throw new Error("升级后自检未通过。请核对报告中的 updated 清单。");
+    }
+  }
+  console.log(JSON.stringify({
+    mode: check ? "upgrade-check" : "upgrade",
+    version,
+    files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [] },
+    selfcheck: !check ? "passed" : "not-run",
+    hints,
+  }, null, 2));
+}
+
 function main(): void {
   if (Number(process.versions.node.split(".")[0]) < 22) {
     throw new Error("需要 Node.js 22 或更新版本。请切换版本后重新运行。");
@@ -313,13 +378,13 @@ function main(): void {
   const parsed = parseArgs({
     options: {
       agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" },
-      center: { type: "string" }, "center-project": { type: "string" }, uninstall: { type: "boolean" },
+      center: { type: "string" }, "center-project": { type: "string" }, uninstall: { type: "boolean" }, upgrade: { type: "boolean" },
     },
     allowPositionals: true,
   });
   const choice = parsed.values.agent;
   if (parsed.values.help) {
-    console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--uninstall] [--check] [--center <url> [--center-project <id>]]`);
+    console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--uninstall] [--upgrade] [--check] [--center <url> [--center-project <id>]]`);
     return;
   }
   const center = parsed.values.center;
@@ -345,6 +410,12 @@ function main(): void {
   if (parsed.values.uninstall) {
     if (center || centerProject) throw new Error("--uninstall 不接受 --center 或 --center-project。");
     uninstallProject(root, parsed.values.check === true);
+    return;
+  }
+  if (parsed.values.upgrade) {
+    if (center || centerProject) throw new Error("--upgrade 不接受 --center 或 --center-project。需要改上报配置时重新安装。");
+    if (parsed.values["git-hook"]) throw new Error("--upgrade 不接受 --git-hook。需要改 Hook 时重新安装。");
+    upgradeProject(root, parsed.values.check === true);
     return;
   }
 
