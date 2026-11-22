@@ -47,6 +47,7 @@ Agent 取得安装包、预检、安装、授权 Hook，并报告结果。技能
 | `gate.mjs`、`hook-protocol.mjs`、`test-reporter.mjs`、`pre-commit` | 阶段校验、Hook 适配、测试报告、Git 提交校验 |
 | `task.example.json`、`task.json` | 任务配置示例、当前任务配置 |
 | `templates/test-config/` | 按项目语言部署的测试接入模板 |
+| `intake.md`、`templates/intake/` | 需求接入规则，以及来源映射、需求、规格、原型盘点模板和接入任务卡 |
 | `install.json` | 安装版本 |
 | `product/`、`features/` | 产品术语与待办、功能规格与设计产物 |
 | `evidence/` | 校验脚本写入的阶段与 TDD 证据。Agent 不得手工修改 |
@@ -59,6 +60,12 @@ Agent 取得安装包、预检、安装、授权 Hook，并报告结果。技能
 接入后，成员可以直接告诉总管 想达到什么结果。例如：
 
 > 帮我修一下重复提交的问题。附件是两个复现样本。
+
+已有 PRD、原型或只有一段需求描述时，直接交给 Agent：
+
+> 用 fxcode Spec 接入这份 PRD 和原型，拆功能并列出要我确认的疑点。
+
+Agent 按 [`spec/intake.md`](spec/intake.md) 保存原件、写来源映射、拆功能、写 `need.md` 草稿，再进入 P1。技能入口仍是 [`skills/fxcode-spec/SKILL.md`](skills/fxcode-spec/SKILL.md)。
 
 Agent 从 `.fxcode/START.md` 进入。总管 判断意图后，按现有 SPEC 选择处理入口。执行 Agent 跑测试和校验。P5 由御零使逐项确认设计争议与逻辑歧义。独立复核 Agent 确认 P7。业务裁决、高风险授权和 P10 交付签字由有权限的人负责。 [意图判定](spec/SPEC-STANDARD.md#17-意图判定)
 
@@ -358,6 +365,35 @@ sequenceDiagram
 | 卸载（Windows） | `powershell -File install.ps1 -Uninstall`，预览加 `-Check` |
 
 卸载报告的 `files` 含三个清单：`deleted`（已删除）、`skipped`（保留并写明原因 `changed`／`user-data`／`project-original`）、`retained`（`.fxcode/` 下其余保留文件）。安装器创建的空目录一并移除；非空目录与项目根目录保留。`.fxcode/evidence/`、`.fxcode/center.json`、`.fxcode/task.json` 不删除。
+
+### 6.7 pstack 助手技能
+
+`skills/pstack/` 存放来自 [cursor/plugins](https://github.com/cursor/plugins) 仓库 `pstack/skills/` 的 9 个助手技能。这些技能与 fxcode Spec 规范无关，装到本机 `~/.claude/skills/` 供日常对话使用，不进项目安装器。
+
+| 技能 | 用途 |
+|---|---|
+| `in-your-own-words` | 用自己的话复述成员目标，确认理解一致 |
+| `sharpen` | 把任务改深不改大，重写提示词 |
+| `how` | 从代码回答「怎么工作」 |
+| `why` | 从提交与 PR 记录回答「为什么这样设计」 |
+| `teach` | 调 `how` 与 `why`，合成一份讲解 |
+| `recall` | 重建近期工作上下文，输出现状简报 |
+| `reflect` | 从会话记录提炼对已有技能的修改建议 |
+| `unslop` | 去除 AI 腔的写作规则 |
+| `statechart` | 用 TLA+ 检查状态机并画 Mermaid 状态图 |
+
+清单在 `skills/pstack/skills.lock.json`。新增技能：先在 `skills` 数组加名字，再跑 `pull`。排除上游子目录用 `exclude` 数组（当前排除 `statechart/scripts/test` 测试套件）。
+
+升级与安装由 Agent 自主执行，输出 JSON，无交互：
+
+```sh
+node scripts/pstack-sync.mjs check     # 比对本地与上游。退出码 2 表示有可升级内容
+node scripts/pstack-sync.mjs pull      # 拉取上游到 skills/pstack/，只改有差异的文件
+node scripts/pstack-sync.mjs install   # 复制到 ~/.claude/skills/，已存在的同名技能跳过
+node scripts/pstack-sync.mjs upgrade   # pull + install 一次完成
+```
+
+`check`、`pull` 通过 git 浅克隆取上游（临时目录缓存 10 分钟），不调用 GitHub API，不受匿名限流影响。`install` 不覆盖已安装技能；升级已装技能时先删除 `~/.claude/skills/<名>` 再跑 `install`，或直接手工确认后覆盖。
 
 ## 维护验证
 
