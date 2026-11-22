@@ -1,0 +1,19 @@
+{
+  "source": "https://github.com/cursor/plugins",
+  "path": "pstack/skills",
+  "ref": "main",
+  "skills": [
+    "how",
+    "why",
+    "teach",
+    "unslop",
+    "sharpen",
+    "recall",
+    "reflect",
+    "statechart",
+    "in-your-own-words"
+  ],
+  "exclude": [
+    "statechart/scripts/test"
+  ]
+}
