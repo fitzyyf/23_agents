@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookDenial, hookEdit, hookHost, hookPayload, } from "./hook-protocol.mjs";
+import { report } from "./center.mjs";
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 const CONFIG = ".fxcode/task.json";
 const GATE = ".fxcode/gate.mjs";
@@ -16,7 +17,7 @@ const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"];
 const RESPONSIBLE = [
     "spec-owner、domain-expert", "spec-owner", "system-architect",
     "system-architect", "design-reviewer", "实现者与单测角色",
-    "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "项目负责人",
+    "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "御零使",
 ];
 const ATTESTATIONS = { p5: "reviewer", p7: "reviewer", p10: "signed_by" };
 const CASE_PATTERN = /^AC-[0-9]+$/u;
@@ -246,11 +247,22 @@ class Gate {
         this.checkAttestor(stage, data[ATTESTATIONS[stage]]);
         requireCondition(data.previous === previous && isDeepStrictEqual(data.attachments, snapshot(attachments)), `${stage} 确认对应旧版本。请重新评审或验收`);
     }
+    // M-4.5 每次派工写 board.log。P6/P7 校验以 dispatch 事件为团队模式证据，
+    // 防止单会话代跑整条链。事件行格式见 dev-team.md 第 4.1 节。
+    requireDispatch() {
+        const log = projectPath(".fxcode/board.log");
+        requireCondition(isFile(log), "未按团队模式派工：缺少 .fxcode/board.log。按 dev-team.md 第 4 节派工并写 dispatch 事件后重新校验");
+        const dispatched = readFileSync(log, "utf8").split("\n")
+            .some((line) => line.includes(`| dispatch | ${this.feature} |`));
+        requireCondition(dispatched, `未按团队模式派工：.fxcode/board.log 缺少 ${this.feature} 的 dispatch 事件。按 dev-team.md 第 4 节派工后再校验`);
+    }
     check(stage) {
         const index = STAGES.indexOf(stage);
         const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
         const path = this.evidence(stage);
         const names = [CONFIG, GATE, CONTRACT];
+        if (stage === "p6" || stage === "p7")
+            this.requireDispatch();
         if (stage === "p6") {
             names.push(...this.sources);
             for (const ac of this.acceptance.keys())
@@ -491,7 +503,7 @@ function hook(event, hostName) {
     if (response)
         console.log(JSON.stringify(response));
 }
-function main(args) {
+async function main(args) {
     const [command, target, by, actor] = args;
     if (command === "selfcheck" && args.length === 1) {
         for (const name of [GATE, HOOK_PROTOCOL, REPORTER, CONTRACT, ".fxcode/START.md", ".fxcode/task.example.json"]) {
@@ -520,7 +532,45 @@ function main(args) {
         return;
     }
     if (command === "status" && args.length === 1) {
-        console.log(new Gate().status());
+        const summary = new Gate().status();
+        console.log(summary);
+        await report({ type: "status", payload: { command: "status", summary } });
+        return;
+    }
+    // 章节按需读取：成员会话只读身份文件与当前阶段章节，不读 81 KB 全文。
+    // 给出行号区间，Agent 用一次 Read(offset,limit) 命中，省掉 grep 往返。
+    // 切换阶段时由各成员重跑，输出始终对应当前功能。
+    if (command === "reading" && (args.length === 1 || args.length === 2)) {
+        const gate = new Gate();
+        if (args.length === 2 && !STAGES.includes(target)) {
+            throw new Error(`阶段无效：${target}。可用 p1 至 p10，或不带阶段取当前阶段`);
+        }
+        const current = STAGES.includes(target) ? target : (() => {
+            for (const candidate of STAGES) {
+                try {
+                    gate.verify(candidate);
+                }
+                catch {
+                    return candidate;
+                }
+            }
+            return "p1";
+        })();
+        const chapter = { "p1": 5, "p2": 6, "p3": 7, "p4": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12, "p9": 13, "p10": 14 }[current];
+        const lines = readFileSync(projectPath(CONTRACT), "utf8").split("\n");
+        const endOf = (start) => {
+            const index = lines.findIndex((line, at) => at > start && line.startsWith("## "));
+            return index === -1 ? lines.length : index;
+        };
+        const range = (heading) => {
+            const index = lines.findIndex((line) => line.startsWith(`## ${heading}`));
+            requireCondition(index >= 0, `规范缺少章节：${heading}`);
+            return `${index + 1}–${endOf(index)}`;
+        };
+        const sections = [`CONTRACT.md 第 ${chapter} 章＝第 ${range(String(chapter))} 行（本阶段规则）`,
+            `第 15 章＝第 ${range("15.")} 行（校验入口）`,
+            `dev-team.md 第 4.1 节（派工通道）、第 5 节（复核隔离）按节读`];
+        console.log(`当前阶段 ${current}。必读：.fxcode/START.md、你的角色身份文件 .fxcode/roles/。按行读：${sections.join("；")}。全文按需查，不整篇读。`);
         return;
     }
     if ((command === "check" || command === "verify") && args.length === 2 && hasMember(STAGES, target)) {
@@ -547,15 +597,23 @@ function main(args) {
     }
     else {
         requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
-        console.log("gate.mjs <selfcheck | status | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
+        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | hooks | git>");
         return;
     }
     console.log(`${command} ${target}：通过`);
+    const config = new Gate().config;
+    const base = { command, feature: config.feature, acs: Object.keys(config.acceptance ?? {}), roles: config.roles };
+    if (command === "red" || command === "green") {
+        await report({ type: "step", payload: { ...base, ac: target, phase: "p6", verdict: command === "red" ? "fail" : "pass" } });
+    }
+    else if (command === "check" || command === "attest") {
+        const payload = { ...base, phase: target, verdict: "pass" };
+        if (command === "attest")
+            payload.actor = actor;
+        await report({ type: "step", payload, actor });
+    }
 }
-try {
-    main(process.argv.slice(2));
-}
-catch (error) {
+main(process.argv.slice(2)).catch((error) => {
     console.error(`校验未通过：${errorMessage(error)}`);
     process.exitCode = 1;
-}
+});
