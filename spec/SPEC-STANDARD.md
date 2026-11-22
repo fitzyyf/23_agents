@@ -1003,6 +1003,8 @@ flowchart LR
 | M-10.3.9 | 失败可追溯到真实用例、运行结果与原因 | MUST | 核对受保护的日志或测试运行记录 |
 | M-10.3.10 | 适用埋点先有失败测试再实现 | MUST | 事件名和预期结果可追溯 |
 
+优先用已有测试覆盖当前 AC。新增用例必须覆盖尚未验证的验收结果、独立的失败路径或已确认的回归风险。相同前置条件、动作和预期结果只验证一次。每个用例必须断言可观察的结果。独立复核人检查每个新增用例的依据。
+
 ### 10.4 测试 DSL
 
 以 `spec.md` 中的 Gherkin 场景为准。项目可以直接从 AC 编写现有测试框架用例。项目使用生成器时，从同一规格生成 `.feature` 文件。生成器缺失时，使用可追踪的框架测试。
@@ -1445,6 +1447,8 @@ Page API 可用面：`label`、`spaceId`、`openedBy`、`targetId`、`url()`、`
 | OpenCode 插件回调 | `.opencode/plugins/fxcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
 | Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/fxcode.json` | 同上。写入工具为 `apply_patch` |
 | Git `pre-commit` | `.fxcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
+| Codex `Stop`、Claude Code `TaskCompleted`/`Stop`、Cursor `stop`、Copilot `agentStop`、Gemini CLI `AfterAgent`、Grok `Stop` | 各宿主 Hook 配置 | 完成类 Hook：调用 `unit --check`，缺单元测试证据或证据失效时阻断完成并要求重跑。Grok 的 `Stop` 只提示，报告写入由 `PreToolUse` 兜底 |
+| OpenCode 插件 | `.opencode/plugins/fxcode/` | 报告写入前的 `tool.execute.before` 校验单元证据 |
 
 Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)
 
@@ -1452,12 +1456,17 @@ Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验�
 
 总管 组织阶段流转。承担阶段任务的 Agent 在项目根目录运行校验。入口为 `node .fxcode/gate.mjs check <阶段>`。用 `status` 查看最新有效阶段和下一阶段角色。用 `verify <阶段>` 只读检查既有证据。P6 的红绿命令见第 10.8 节。
 
+`node .fxcode/gate.mjs unit` 运行 `task.json` 登记的测试命令。多条 AC 共用同一命令时，只运行一次。重跑时撤下旧单元证据。所有报告用例通过且指定用例齐全时，写入 `.fxcode/evidence/unit/<feature>/stage.json`。证据记录执行宿主和模型。
+
+`unit --check` 核对证据和当前输入摘要。支持阻断的宿主用此检查阻断缺少有效单元证据的收尾。配置中的源码尚不存在时，跳过此检查。阶段完成必须另用 `verify <阶段>` 核对。
+
 Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核对证据后继续推进已授权的阶段。业务裁决、高风险授权和正式交付签字交给有权限的人。
 
 ### 15.4 证据与报告
 
 - 校验脚本以文件摘要核对任务、产物和测试输入。输入变化后，原证据失效。
 - 项目测试脚本使用环境变量 `HARNESS_REPORT` 提供的路径写报告。报告为 JSON，含 `cases` 数组。每个用例含 `id` 与 `outcome`。状态为 `pass`、`fail`、`error` 或 `skip`。
+- 测试回报必须列出执行数、通过数和未通过数。执行数包含 `pass`、`fail`、`error`。未通过数包含 `fail` 和 `error`。跳过数单列。按用例 ID 列出失败、错误、跳过和缺少结果的必做用例。测试命令没有提供有效报告时，只统计有效报告内的用例，并说明缺少的结果。
 - P8 和 P9 在任务配置中声明每条 AC 对应的测试 ID。校验脚本检查报告中每个已登记用例及其实际结果。
 - 评审人与签字人核对文件和业务结果后，本人用 `attest` 生成结论。P5、P7、P10 的首项产物配置为对应的结论 JSON。结论绑定前置阶段证据。前置证据变化时须重新复核和签发。项目团队确认签发人的实际身份。
 - 阶段证据只由校验脚本生成。不要把人工编辑的内容当作运行记录。证据中不得含明文机密或个人数据。
@@ -1483,6 +1492,16 @@ Hook 未加载时，承担阶段任务的 Agent 直接运行校验。总管 核�
 ### 15.9 失败旁路
 
 发送失败或超时后事件写入 `.fxcode/evidence/telemetry/queue.jsonl`，最多 500 条，超出丢弃最旧。下次发送成功时续传最早 50 条（`harness/src/center.mts:71`、`harness/src/center.mts:146`）。上报异常不改变校验退出码和证据（`harness/src/center.mts:120`、`harness/src/center.mts:154`）。
+
+### 15.10 历史证据归档
+
+会话启动 Hook 检查历史证据。可以运行 `node .fxcode/gate.mjs archive` 手动检查。默认保留 60 天。可以在 `.fxcode/archive.json` 将 `afterDays` 设为正整数。
+
+当前任务以 `.fxcode/task.json` 为准。缺少任务配置时，跳过自动归档。其他功能的 P10 放行记录和待归档文件都必须达到保留天数。归档范围为阶段、红绿测试和单元测试证据。
+
+归档使用 [RFC 1952](https://www.rfc-editor.org/rfc/rfc1952) gzip 格式。归档文件与原文件同目录。脚本验证解压后的字节与原文件一致，再移除原文件。压缩冲突或错误时保留原文件。
+
+恢复历史功能前，解压其 `.json.gz` 文件到原路径。恢复只还原原始记录。证据是否有效仍由 `verify` 判定。看板日志、任务中心数据库和离线队列使用原有流程。
 
 ---
 
