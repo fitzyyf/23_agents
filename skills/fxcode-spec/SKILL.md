@@ -1,6 +1,6 @@
 ---
 name: fxcode-spec
-description: fxcode Spec 开发技能包。用户要求安装、接入、启用 fxcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
+description: fxcode Spec 开发技能包。用户要求安装、接入、启用、升级、卸载 fxcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
 ---
 
 # fxcode Spec 开发技能包
@@ -10,6 +10,23 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 ## 一、已接入的项目
 
 项目里有 `.fxcode/START.md` 时，已经接入。成员给出 PRD、原型或需求描述时，按第二节处理。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
+
+### 升级已接入的项目
+
+用户说「升级 fxcode」「更新规范副本」「升级到最新规范」时，按第三节步骤 1、2、3 取包和定宿主，然后运行一步升级：
+
+```sh
+sh <安装包>/install.sh . --agent <宿主> --upgrade
+```
+
+Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
+
+1. 先预览：加 `--check`。报告里 `planned` 是将被覆盖的文件，`missing` 是将补齐的新文件。`reused` 是已一致的文件。
+2. 用户确认后去掉 `--check` 执行。安装器只覆盖安装器自己的规范和工具文件，自动保留 `task.json`、`team.md`、`product/`、`features/`、`evidence/`、`cards/` 等项目数据和入口文件。
+3. 读报告：`selfcheck` 必须为 `passed`，`hints` 逐条转告用户（含「重开会话使 Hook 生效」）。
+4. 回报用户：更新了哪些文件、补齐了哪些文件、保留了哪些、selfcheck 结果。
+
+规则：不执行 `git commit`、`git push`。升级后不重复安装。
 
 ## 二、需求接入（PRD、原型、需求描述）
 
@@ -49,12 +66,11 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 ### 步骤
 
 1. 确认环境。运行 `node -v`。版本须为 22 或更新。不满足时停止，告诉用户升级 Node.js。
-2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则按下面的顺序取包。第一个成功的命令即为安装包。
+2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则按下面的命令取包。第一个成功的命令即为安装包。`${TMPDIR:-/tmp}/23_agents` 已存在且是 10 分钟内的克隆时直接复用，不重新克隆。
 
    ```sh
-   # 国内优先
-   git clone --depth 1 https://gitee.com/fitzyyf/23_agents.git "${TMPDIR:-/tmp}/23_agents" \
-     || git clone --depth 1 https://github.com/fitzyyf/23_agents.git "${TMPDIR:-/tmp}/23_agents"
+   # 国内优先。缓存 10 分钟：clone 后打时间戳标记，标记存在且未过期直接用
+   P="${TMPDIR:-/tmp}/23_agents"; [ -d "$P/.git" ] && [ -n "$(find "$P/.fxcode-fresh" -mmin -10 2>/dev/null)" ] || { rm -rf "$P" && (git clone --depth 1 https://gitee.com/fitzyyf/23_agents.git "$P" || git clone --depth 1 https://github.com/fitzyyf/23_agents.git "$P") && touch "$P/.fxcode-fresh"; }
    ```
 
    若 Gitee 失败且 GitHub 也不可用，停止并报告两个命令的原文输出。不要换用其他地址。
@@ -95,6 +111,29 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用 
 
    授权后重开会话，再运行 `hooks`。输出里出现你的宿主名和 `start` 时间，才算 Hook 已触发。未出现时，如实告诉用户"未验证触发"。
 9. 回报用户：安装了哪些文件、提示了什么、Hook 是否已触发、下一步是读 `.fxcode/START.md`。
+
+### 卸载已接入的项目
+
+用户说「卸载 fxcode」「移除 fxcode 规范」时，按第三节步骤 1、2、3 取包和定宿主，然后：
+
+1. 预览，不删文件：
+
+   ```sh
+   sh <安装包>/install.sh . --agent <宿主> --uninstall --check
+   ```
+
+   Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Uninstall -Check`。
+2. 读预览报告的三组清单：`deleted`（内容与安装包一致，正式卸载时删除）、`skipped`（`changed` = 有本地改动；`project-original` = 项目原有文件；`user-data` = `task.json`、`center.json`、`evidence/`）、`retained`（其余保留文件）。
+3. 把 `skipped` 和 `retained` 里的路径给用户看。用户确认后正式卸载：
+
+   ```sh
+   sh <安装包>/install.sh . --agent <宿主> --uninstall
+   ```
+
+4. 验证：`.fxcode/` 只剩用户数据和有改动的文件；项目入口文件（CLAUDE.md 等）里「开工前读 .fxcode/START.md」一行由用户决定去留。
+5. 回报用户：删除了多少文件、保留了什么、遗留的手工清理项。
+
+规则：卸载只删与安装包内容完全一致的文件。项目数据、阶段证据、有本地改动的文件一律保留。不执行 `git commit`、`git push`。
 
 ### 安装后
 
