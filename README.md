@@ -366,7 +366,111 @@ sequenceDiagram
 
 卸载报告的 `files` 含三个清单：`deleted`（已删除）、`skipped`（保留并写明原因 `changed`／`user-data`／`project-original`）、`retained`（`.fxcode/` 下其余保留文件）。安装器创建的空目录一并移除；非空目录与项目根目录保留。`.fxcode/evidence/`、`.fxcode/center.json`、`.fxcode/task.json` 不删除。
 
-### 6.7 pstack 助手技能
+### 6.7 全过程 UML
+
+一次「从接入到交付」的完整过程。安装升级是一次性动作，P1 至 P10 协作环按功能循环。
+
+#### 接入与升级（一次性）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as 成员
+    participant A as 宿主 Agent
+    participant I as install.sh
+    participant P as 目标项目
+
+    U->>A: 「接入 fxcode」/「升级 fxcode」
+    A->>A: 取安装包（技能自带 → 克隆缓存 10 分钟 → Gitee → GitHub）
+    A->>I: 预检 --check（或 --upgrade --check）
+    I->>P: 只读盘点：语言、框架、冲突
+    I-->>A: JSON 报告（planned / reused / conflict）
+    A->>U: 报告冲突与提示，等确认
+    U->>A: 确认
+    A->>I: 正式安装 / --upgrade
+    I->>P: 写入 .fxcode/（升级只覆盖安装器文件，补齐缺失，保留 task.json、evidence/ 等项目数据）
+    I->>P: gate selfcheck
+    I-->>A: 报告（selfcheck: passed）
+    A->>U: 提示授权 Hook、重开会话
+```
+
+#### 开工与组队（每轮）
+
+```mermaid
+flowchart TD
+    S[成员给出目标<br/>PRD / 原型 / 一句话] --> J{总管判意图<br/>CONTRACT 1.7}
+    J -- 只问原因 / 查检 --> QA[查证回答，不改代码]
+    J -- 修复缺陷 --> FIX[复用已有规格，走受影响阶段]
+    J -- 新增 / 改行为 --> INTAKE[intake.md 需求接入<br/>原件入 product/sources/]
+    INTAKE --> TM{组队：强制}
+    TM --> TL[总管按 dev-team.md 第 6 节<br/>登记 team.md]
+    TL --> CH[运行通道判定命令<br/>rex → tmux → 询问 → 子代理<br/>写 board.log channel 事件]
+    CH --> CARD[写任务卡：金字塔 + MECE<br/>5W2H/OODA 仅信息不全时用]
+    CARD --> DIS{卡之间文件范围<br/>是否重叠?}
+    DIS -- 不重叠 --> PAR[并行派工<br/>逐卡写 dispatch 事件]
+    DIS -- 重叠 --> SER[串行派工]
+```
+
+#### 开发循环（P1 至 P10，每条功能走一遍）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant TL as 总管
+    participant W as 执行会话
+    participant R as 复核会话
+    participant G as gate.mjs
+    participant H as 人（御零使）
+
+    Note over TL,H: P1–P4 产出链：need → spec → model → design/api
+    TL->>W: 派卡（dispatch 事件）
+    W->>G: check p1…p4（各阶段证据链逐环校验）
+    G-->>TL: 放行证据 verdict=pass
+
+    rect rgb(255,245,240)
+    Note over TL,H: P5 歧义收敛（人确认）
+    TL->>W: 派卡给 design-reviewer
+    W-->>H: 争议点 + 歧义点 + 最小示意图
+    H-->>W: 逐项确认
+    W->>G: attest p5 --by 御零使 → check p5
+    end
+
+    rect rgb(240,255,240)
+    Note over TL,G: P6 TDD（每条 AC 一轮红绿）
+    TL->>W: 派卡给实现者 + unit-tester
+    W->>G: red AC-001（断言失败才记红）
+    W->>W: 实现，编辑被 before Hook 放行
+    W->>G: green AC-001
+    W->>G: check p6（gate 核对 board.log dispatch 事件，<br/>未派工即拒绝）
+    end
+
+    TL->>R: 派复核卡（与会话 W 不同）
+    R->>G: attest p7 --by 评审人 → check p7
+    R->>G: check p8 / p9（真实运行配置的测试）
+    H->>G: attest p10 --by 御零使（签字）
+    TL->>G: check p10
+    G-->>TL: P10 证据有效，闭环
+    Note over TL,H: 知识沉淀 → 需求池取下一批
+```
+
+#### 失败与返工
+
+```mermaid
+flowchart LR
+    FAIL[校验失败 / 复核发现问题] --> ROOT{定位根因}
+    ROOT -- 需求/规格 --> P12[回 P1 或 P2]
+    ROOT -- 模型/设计 --> P34[回 P3 或 P4]
+    ROOT -- 实现 --> P6[回 P6 同一 AC]
+    ROOT -- 测试覆盖 --> P8[回 P8]
+    P12 & P34 & P6 & P8 --> RE[写原因与缺陷编号<br/>复跑受影响节点及其下游]
+    RE --> SAME{同一节点失败 2 次?}
+    SAME -- 是 --> STOP[停。上报总管重定方案]
+    SAME -- 否 --> NEXT[继续循环]
+```
+
+规则速记：证据只能由 gate 写，Agent 改不了；实现者与复核者永远不同会话；红必须是断言失败；派工必有 dispatch 事件，收工必有 done 事件。
+
+### 6.8 pstack 助手技能
 
 `skills/pstack/` 存放来自 [cursor/plugins](https://github.com/cursor/plugins) 仓库 `pstack/skills/` 的 9 个助手技能。这些技能与 fxcode Spec 规范无关，装到本机 `~/.claude/skills/` 供日常对话使用，不进项目安装器。
 
