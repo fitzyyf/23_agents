@@ -81,6 +81,9 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 
 | 缺口 | 派给 | 输入 | 产出 |
 |---|---|---|---|
+| 有 PRD、原型或描述，未接入 | spec-owner | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
+| 原型未盘点 | frontend-dev | 原型原件 | `prototype-map.md` |
+| 接入未复核 | domain-expert | 原件、接入产物 | 接入复核报告 |
 | need.md 缺失 | spec-owner | PRD、业务口径 | `need.md` |
 | AC 不可判定 | spec-owner | `need.md` | `spec.md` |
 | model.md 不完整 | system-architect | `spec.md` | `model.md` |
