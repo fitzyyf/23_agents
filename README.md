@@ -306,9 +306,10 @@ sequenceDiagram
 | 记红 | `node .fxcode/gate.mjs red AC-001` | 开发 Agent |
 | 记绿 | `node .fxcode/gate.mjs green AC-001` | 开发 Agent |
 | 看 Hook 是否触发过 | `node .fxcode/gate.mjs hooks` | 任何人 |
+| 按阶段定位规范行号 | `node .fxcode/gate.mjs reading [p<N>]` | 执行 Agent |
 | 检查暂存内容 | `node .fxcode/gate.mjs git` | 任何人 |
 
-安装器参数由技能包使用，人不直接接触：`install.sh <项目> --agent <宿主> [--check] [--uninstall] [--center <url>] [--git-hook]`。
+安装器参数由技能包使用，人不直接接触：`install.sh <项目> --agent <宿主> [--check] [--uninstall] [--upgrade] [--center <url> [--center-project <id>]] [--git-hook]`。`--center` 写入 `.fxcode/center.json` 后，gate 的事件上报见 6.7 最后一图。
 
 ### 6.2 首次使用流程
 
@@ -466,6 +467,31 @@ flowchart LR
     RE --> SAME{同一节点失败 2 次?}
     SAME -- 是 --> STOP[停。上报总管重定方案]
     SAME -- 否 --> NEXT[继续循环]
+```
+
+#### 事件上报（可选，--center 开启）
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant G as gate.mjs
+    participant C as center.mjs
+    participant Q as queue.jsonl（本地队列）
+    participant S as center-server
+    participant B as center-web 看板
+
+    Note over G: Hook 的 start/before/after/stop<br/>只写本地 evidence，不上报
+    G->>G: 运行 status / red / green / check / attest
+    G->>C: report()（CloudEvents 1.0 信封）
+    C->>C: task 事件按内容摘要去重
+    alt 服务端可达
+        C->>S: POST /api/v1/events（3 秒超时，<br/>FXCODE_CENTER_TOKEN 走 Bearer）
+        S->>S: 按项目入库
+        S-->>B: 看板读取 /api/v1/projects/:id/board
+    else 服务端不可达
+        C->>Q: 追加队列（上限 500 条，<br/>超出丢最旧）
+        Note over C,Q: 之后每次上报成功<br/>先补传最旧 50 条
+    end
 ```
 
 规则速记：证据只能由 gate 写，Agent 改不了；实现者与复核者永远不同会话；红必须是断言失败；派工必有 dispatch 事件，收工必有 done 事件。
