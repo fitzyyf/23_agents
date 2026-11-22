@@ -5,11 +5,11 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用�
 
 # fxcode Spec 开发技能包
 
-本技能做三件事：把规范接入当前项目；项目接入后，指引按规范开工；成员给出 PRD、原型或需求描述时，按需求接入整理后进入 P1。
+本技能做三件事：把规范接入当前项目；项目接入后，指引按规范开工；成员给出 PRD、原型、需求清单或需求描述时，按需求接入整理后进入 P1。
 
 ## 一、已接入的项目
 
-项目里有 `.fxcode/START.md` 时，已经接入。成员给出 PRD、原型或需求描述时，按第二节处理。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
+项目里有 `.fxcode/START.md` 时，已经接入。成员给出 PRD、原型、需求清单或需求描述时，按第二节处理。开工前读 `.fxcode/START.md`，规则全文在 `.fxcode/CONTRACT.md`。运行 `node .fxcode/gate.mjs status` 查看阶段。不要重复安装。
 
 ### 升级已接入的项目
 
@@ -21,23 +21,24 @@ sh <安装包>/install.sh . --agent <宿主> --upgrade
 
 Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 
-1. 先预览：加 `--check`。报告里 `planned` 是将被覆盖的文件，`missing` 是将补齐的新文件。`reused` 是已一致的文件。
-2. 用户确认后去掉 `--check` 执行。安装器只覆盖安装器自己的规范和工具文件，自动保留 `task.json`、`team.md`、`product/`、`features/`、`evidence/`、`cards/` 等项目数据和入口文件。
-3. 读报告：`selfcheck` 必须为 `passed`，`hints` 逐条转告用户（含「重开会话使 Hook 生效」）。
-4. 回报用户：更新了哪些文件、补齐了哪些文件、保留了哪些、selfcheck 结果。
+1. 用户要求升级时，直接执行。用户只要求预览时，加 `--check`。
+2. 检查报告的 `selfcheck` 和 `hints`。升级后 `selfcheck` 必须为 `passed`。
+3. 回报更新和补齐的文件。安装器保留任务配置、功能规格、证据文件和宿主配置。
+4. 当前项目有阶段任务时，核对阶段证据。校验输入变化时，报告证据失效的位置。
+5. 新版本增加 Hook 事件时，检查宿主配置。报告缺少的注册。重开会话后，核对实际触发记录。
 
 规则：不执行 `git commit`、`git push`。升级后不重复安装。
 
-## 二、需求接入（PRD、原型、需求描述）
+## 二、需求接入（PRD、原型、需求清单、需求描述）
 
-项目已接入，成员给出 PRD、原型或一段需求描述时使用。规则全文在 `.fxcode/intake.md`。
+项目已接入，成员给出 PRD、原型、需求清单或一段需求描述时使用。规则全文在 `.fxcode/intake.md`。
 
 | 成员给了 | 模式 |
 |---|---|
 | PRD 文件或链接 | A。`intake.md` 第 3 节 |
-| 一句或几段描述 | B。第 4 节 |
+| 一句、几段描述，或只有功能名的需求清单 | B。第 4 节。清单逐条判断功能边界 |
 | 已有 PRD 的新版本或补充 | C。第 5 节 |
-| 原型（任意模式附带） | 另走第 6 节 |
+| 原型（附带或单独给出） | 第 6 节。单独给出时，推断项只进疑点 |
 
 1. 原件存入 `.fxcode/product/sources/`。不改原件。
 2. 总管按 `.fxcode/dev-team.md` 第 4.1 节选派工通道，用 `.fxcode/templates/intake/card-intake-so.md` 写卡，派给 spec-owner。
