@@ -318,6 +318,17 @@ function uninstallProject(root: string, check: boolean): void {
   }, null, 2));
 }
 
+// Installer-owned files that earlier versions wrote and this package no longer ships.
+// Upgrade overwrites installer-owned files regardless of local edits, so it removes these the same way.
+const retiredFiles = [
+  `${projectFolder}/roles/code-reviewer.md`,
+  `${projectFolder}/roles/design-reviewer.md`,
+  `${projectFolder}/roles/unit-tester.md`,
+  `${projectFolder}/roles/e2e-tester.md`,
+  `${projectFolder}/roles/acceptance-tester.md`,
+  `${projectFolder}/templates/intake/card-intake-de.md`,
+];
+
 // Upgrade aligns installer-owned spec and tool files to the package. Entry files and
 // project data (task.json, center.json, evidence/, team.md, cards/, product/, features/) stay.
 function upgradeProject(root: string, check: boolean): void {
@@ -348,12 +359,20 @@ function upgradeProject(root: string, check: boolean): void {
     }
     updated.push(file.name);
   }
+  const retired: string[] = [];
+  for (const name of retiredFiles) {
+    const path = join(root, name);
+    if (!fileInfo(path)?.isFile()) continue;
+    if (!check) unlinkSync(path);
+    retired.push(name);
+  }
   if (!fileInfo(join(root, projectFolder))) {
     hints.push("未检测到 .fxcode 安装目录。请先安装再升级。");
     process.exitCode = 1;
   }
-  if (check && updated.length) hints.push("预览模式，未写入文件。重新运行去掉 --check 执行升级。");
+  if (check && (updated.length || retired.length)) hints.push("预览模式，未写入文件。重新运行去掉 --check 执行升级。");
   if (!check && updated.length) hints.push("重开会话使更新后的 Hook 生效。");
+  if (retired.length) hints.push(`${check ? "将删除" : "已删除"} ${retired.length} 个新版本不再提供的安装器文件。`);
   if (missing.length) hints.push(`补齐 ${missing.length} 个本地缺少的安装器文件（如新版本新增的规范文件）。`);
   if (!check) {
     const selfCheck = spawnSync(process.execPath, [join(root, projectFolder, "gate.mjs"), "selfcheck"], {
@@ -366,7 +385,7 @@ function upgradeProject(root: string, check: boolean): void {
   console.log(JSON.stringify({
     mode: check ? "upgrade-check" : "upgrade",
     version,
-    files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [] },
+    files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [], retired },
     selfcheck: !check ? "passed" : "not-run",
     hints,
   }, null, 2));

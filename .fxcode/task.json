@@ -2,7 +2,7 @@
   "feature": "F-006-center-canvas",
   "roles": {
     "implementer": "fd-006",
-    "reviewer": "cr-006"
+    "approver": "23.yyf"
   },
   "artifacts": {
     "p1": [
@@ -25,16 +25,10 @@
       ".fxcode/features/F-006-center-canvas/review-design.md"
     ],
     "p7": [
-      ".fxcode/features/F-006-center-canvas/code-review.json",
-      ".fxcode/features/F-006-center-canvas/review-code.md"
-    ],
-    "p8": [
-      ".fxcode/features/F-006-center-canvas/integration.md"
-    ],
-    "p9": [
+      ".fxcode/features/F-006-center-canvas/integration.md",
       ".fxcode/features/F-006-center-canvas/acceptance.md"
     ],
-    "p10": [
+    "p8": [
       ".fxcode/delivery/F-006-center-canvas/signoff.json",
       ".fxcode/delivery/F-006-center-canvas/manifest.json",
       ".fxcode/delivery/F-006-center-canvas/acceptance/checklist.md",
@@ -119,37 +113,7 @@
     }
   },
   "checks": {
-    "p8": {
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "tests/center-server.test.mjs"
-      ],
-      "inputs": [
-        "tests/center-server.test.mjs",
-        "center-server/src/index.mts",
-        "center-web/src"
-      ],
-      "cases": {
-        "AC-001": [
-          "F-006-AC-001"
-        ],
-        "AC-002": [
-          "F-006-AC-002"
-        ],
-        "AC-003": [
-          "F-006-AC-003"
-        ],
-        "AC-004": [
-          "F-006-AC-004"
-        ],
-        "AC-005": [
-          "F-006-AC-005"
-        ]
-      }
-    },
-    "p9": {
+    "p7": {
       "command": [
         "node",
         "--test",

@@ -21,14 +21,20 @@ const GATE = ".fxcode/gate.mjs";
 const HOOK_PROTOCOL = ".fxcode/hook-protocol.mjs";
 const REPORTER = ".fxcode/test-reporter.mjs";
 const CONTRACT = ".fxcode/CONTRACT.md";
-const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10"] as const;
+const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"] as const;
 const RESPONSIBLE = [
   "spec-owner、domain-expert", "spec-owner", "system-architect",
-  "system-architect", "design-reviewer", "实现者与单测角色",
-  "code-reviewer", "e2e-dev、e2e-tester", "acceptance-tester", "御零使",
+  "system-architect", "system-architect（有待裁决项时御零使确认）", "backend-dev 或 frontend-dev",
+  "e2e-dev", "御零使",
 ];
-const ATTESTATIONS = {p5: "reviewer", p7: "reviewer", p10: "signed_by"} as const;
+const ATTESTATIONS = {p5: "approver", p8: "signed_by"} as const;
+// P6 is proven by test evidence, so task.json registers no documents for it.
+const EVIDENCE_STAGES: readonly Stage[] = ["p6"];
+// Keys that only exist in the ten-stage task.json layout (old P8 and P9 merged into P7, old P10 became P8).
+const LEGACY_ARTIFACTS = ["p9", "p10"];
+const LEGACY_CHECKS = ["p8", "p9"];
 const CASE_PATTERN = /^AC-[0-9]+$/u;
+const PENDING_PATTERN = /^待裁决[：:]\s*([0-9]+)\s*$/gmu;
 const FEATURE_PATTERN = /^F-[0-9]+-[a-z0-9-]+$/u;
 const OUTCOMES = ["pass", "fail", "error", "skip"] as const;
 
@@ -232,11 +238,28 @@ class Gate {
     return projectPath(`.fxcode/evidence/${stage}/${this.feature}/${name}.json`);
   }
 
+  private requireCurrentLayout(): void {
+    const artifacts = object(this.config.artifacts, "缺少阶段产物配置");
+    const checks = isRecord(this.config.checks) ? this.config.checks : {};
+    requireCondition(
+      !LEGACY_ARTIFACTS.some((key) => Object.hasOwn(artifacts, key)) && !LEGACY_CHECKS.some((key) => Object.hasOwn(checks, key)),
+      "task.json 仍是十阶段格式。原 artifacts.p8、p9 合并为 p7，原 p10 改为 p8；原 checks.p8、p9 合并为 checks.p7。见 CONTRACT.md 第 4.4 节",
+    );
+    const roles = isRecord(this.config.roles) ? this.config.roles : {};
+    requireCondition(
+      !Object.hasOwn(roles, "reviewer"),
+      "task.json 中 roles.reviewer 已改名为 roles.approver（P5 确认人，即御零使）。请改名后重试",
+    );
+  }
+
   private artifacts(stage: Stage): string[] {
+    this.requireCurrentLayout();
+    if (EVIDENCE_STAGES.includes(stage)) return [];
     return paths(object(this.config.artifacts, "缺少阶段产物配置")[stage]);
   }
 
-  private checkConfig(stage: "p8" | "p9"): RecordObject {
+  private checkConfig(stage: "p7"): RecordObject {
+    this.requireCurrentLayout();
     return object(object(this.config.checks, "缺少测试校验配置")[stage], `缺少 ${stage} 测试配置`);
   }
 
@@ -258,12 +281,12 @@ class Gate {
 
   private checkAttestor(stage: AttestationStage, actor: unknown): void {
     requireCondition(typeof actor === "string" && actor.trim(), `${stage} 缺少确认人`);
-    if (stage === "p10") return;
-    const {implementer, reviewer} = object(this.config.roles, "缺少角色配置");
+    if (stage === "p8") return;
+    const {implementer, approver} = object(this.config.roles, "缺少角色配置");
     requireCondition(
-      typeof implementer === "string" && implementer.trim() && typeof reviewer === "string"
-        && reviewer.trim() && implementer.trim() !== reviewer.trim() && actor === reviewer,
-      `${stage} 需要独立评审人记录`,
+      typeof implementer === "string" && implementer.trim() && typeof approver === "string"
+        && approver.trim() && implementer.trim() !== approver.trim() && actor === approver,
+      `${stage} 确认人须为 roles.approver 登记人（御零使），且不同于实现者`,
     );
   }
 
@@ -292,11 +315,21 @@ class Gate {
     this.checkAttestor(stage, data[ATTESTATIONS[stage]]);
     requireCondition(
       data.previous === previous && isDeepStrictEqual(data.attachments, snapshot(attachments)),
-      `${stage} 确认对应旧版本。请重新评审或验收`,
+      `${stage} 确认对应旧版本。请重新确认`,
     );
   }
 
-  // M-4.5 每次派工写 board.log。P6/P7 校验以 dispatch 事件为团队模式证据，
+  // M-9.6 P5 报告的「待裁决：N」行。N 为争议点与歧义点之和；N=0 时 P5 不需要人工确认。
+  private pendingDecisions(artifacts: string[]): number {
+    requireCondition(artifacts.length >= 2, "p5 产物须为确认文件加设计歧义报告");
+    const report = artifacts[1];
+    requireCondition(isFile(projectPath(report)), `缺少文件：${report}`);
+    const counts = [...readFileSync(projectPath(report), "utf8").matchAll(PENDING_PATTERN)];
+    requireCondition(counts.length === 1, `${report} 须有且只有一行「待裁决：N」`);
+    return Number(counts[0][1]);
+  }
+
+  // M-4.5 每次派工写 board.log。P6 校验以 dispatch 事件为团队模式证据，
   // 防止单会话代跑整条链。事件行格式见 dev-team.md 第 4.1 节。
   private requireDispatch(): void {
     const log = projectPath(".fxcode/board.log");
@@ -311,16 +344,23 @@ class Gate {
     const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
     const path = this.evidence(stage);
     const names = [CONFIG, GATE, CONTRACT];
-    if (stage === "p6" || stage === "p7") this.requireDispatch();
     if (stage === "p6") {
+      this.requireDispatch();
       names.push(...this.sources);
       for (const ac of this.acceptance.keys()) names.push(relativeProject(this.greenRecord(ac)));
+      requireCondition(this.unitApplicable(), "p6 缺少已实现的源码");
+      this.unitCheck();
+      names.push(...this.tests, relativeProject(this.unitEvidence()));
     } else {
       const artifacts = this.artifacts(stage);
-      names.push(...artifacts);
-      if (isAttestationStage(stage)) this.verifyAttestation(stage, artifacts, previous);
+      if (stage === "p5" && this.pendingDecisions(artifacts) === 0) {
+        names.push(...artifacts.slice(1));
+      } else {
+        names.push(...artifacts);
+        if (isAttestationStage(stage)) this.verifyAttestation(stage, artifacts, previous);
+      }
     }
-    const tested = stage === "p8" || stage === "p9" ? this.testPhase(stage, names) : {};
+    const tested = stage === "p7" ? this.testPhase(stage, names) : {};
     const record = {verdict: "pass", previous, inputs: snapshot(names), ...tested};
     if (isFile(path)) {
       const existing = readObject(path, `${stage} 放行证据`);
@@ -329,7 +369,7 @@ class Gate {
     store(path, record);
   }
 
-  private testPhase(stage: "p8" | "p9", names: string[]): RecordObject {
+  private testPhase(stage: "p7", names: string[]): RecordObject {
     const configuration = this.checkConfig(stage);
     const expected = object(configuration.cases, `${stage} 缺少用例配置`);
     requireCondition(
@@ -441,8 +481,8 @@ class Gate {
   afterPatch(changed: Set<string>): string {
     const registered = new Set([CONFIG, ...this.sources, ...this.tests]);
     for (const phase of STAGES) {
-      if (phase !== "p6") for (const name of this.artifacts(phase)) registered.add(name);
-      if (phase === "p8" || phase === "p9") {
+      for (const name of this.artifacts(phase)) registered.add(name);
+      if (phase === "p7") {
         for (const name of paths(this.checkConfig(phase).inputs)) registered.add(name);
       }
     }
@@ -458,7 +498,7 @@ class Gate {
     let required: Stage | undefined;
     for (const phase of STAGES) {
       const protectedInputs = phase === "p6" ? codeInputs : new Set(this.artifacts(phase));
-      if (phase === "p8" || phase === "p9") {
+      if (phase === "p7") {
         // Source and tests can receive ordinary commits once P6 passes.
         for (const name of paths(this.checkConfig(phase).inputs)) {
           if (!codeInputs.has(name)) protectedInputs.add(name);
@@ -475,7 +515,7 @@ class Gate {
       } else {
         for (const name of this.artifacts(phase)) evidenceInputs.add(name);
       }
-      if (phase === "p8" || phase === "p9") {
+      if (phase === "p7") {
         for (const name of paths(this.checkConfig(phase).inputs)) evidenceInputs.add(name);
       }
     }
@@ -577,6 +617,11 @@ class Gate {
   }
 
   status(): string {
+    try {
+      this.requireCurrentLayout();
+    } catch (error) {
+      return `功能 ${this.feature}：${errorMessage(error)}。`;
+    }
     let latest: Stage | undefined;
     for (const [index, stage] of STAGES.entries()) {
       try {
@@ -586,7 +631,7 @@ class Gate {
       }
       latest = stage;
     }
-    return "P10 证据有效。按批准的发布和复盘流程办理。";
+    return "P8 证据有效。按批准的发布和复盘流程办理。";
   }
 }
 
@@ -641,19 +686,20 @@ function archiveEvidence(): number {
   requireCondition(typeof afterDays === "number" && Number.isSafeInteger(afterDays) && afterDays > 0,
     "归档配置 afterDays 必须是正整数");
   const cutoff = Date.now() - afterDays * 86_400_000;
-  const delivered = projectPath(".fxcode/evidence/p10");
+  const delivered = projectPath(".fxcode/evidence/p8");
   if (!existsSync(delivered)) return 0;
 
   let archived = 0;
   for (const entry of readdirSync(delivered, {withFileTypes: true})) {
     if (!entry.isDirectory() || entry.name === feature || !FEATURE_PATTERN.test(entry.name)) continue;
-    const marker = projectPath(`.fxcode/evidence/p10/${entry.name}/stage.json`);
-    const completion = isFile(marker) ? marker : projectPath(`.fxcode/evidence/p10/${entry.name}/stage.json.gz`);
+    const marker = projectPath(`.fxcode/evidence/p8/${entry.name}/stage.json`);
+    const completion = isFile(marker) ? marker : projectPath(`.fxcode/evidence/p8/${entry.name}/stage.json.gz`);
     const stat = lstatSync(completion, {throwIfNoEntry: false});
     if (!stat?.isFile() || stat.mtimeMs > cutoff) continue;
-    const record = completion === marker ? readObject(marker, "P10 放行证据")
-      : object(JSON.parse(gunzipSync(readFileSync(completion)).toString("utf8")), "无法读取已归档的 P10 放行证据");
-    if (record.verdict !== "pass") continue;
+    const record = completion === marker ? readObject(marker, "P8 放行证据")
+      : object(JSON.parse(gunzipSync(readFileSync(completion)).toString("utf8")), "无法读取已归档的 P8 放行证据");
+    // Ten-stage installs stored integration-test results under p8; those carry test cases and mean "not delivered".
+    if (record.verdict !== "pass" || Object.hasOwn(record, "cases")) continue;
     for (const stage of [...STAGES, "unit"]) {
       const folder = `.fxcode/evidence/${stage}/${entry.name}`;
       const directory = projectPath(folder);
@@ -790,7 +836,7 @@ async function main(args: string[]): Promise<void> {
   if (command === "reading" && (args.length === 1 || args.length === 2)) {
     const gate = new Gate();
     if (args.length === 2 && !STAGES.includes(target as Stage)) {
-      throw new Error(`阶段无效：${target}。可用 p1 至 p10，或不带阶段取当前阶段`);
+      throw new Error(`阶段无效：${target}。可用 p1 至 p8，或不带阶段取当前阶段`);
     }
     const current = STAGES.includes(target as Stage) ? target as Stage : (() => {
       for (const candidate of STAGES) {
@@ -802,7 +848,7 @@ async function main(args: string[]): Promise<void> {
       }
       return "p1" as Stage;
     })();
-    const chapter = {"p1": 5, "p2": 6, "p3": 7, "p4": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12, "p9": 13, "p10": 14}[current];
+    const chapter = {"p1": 5, "p2": 6, "p3": 7, "p4": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12}[current];
     const lines = readFileSync(projectPath(CONTRACT), "utf8").split("\n");
     const endOf = (start: number): number => {
       const index = lines.findIndex((line, at) => at > start && line.startsWith("## "));
@@ -814,8 +860,8 @@ async function main(args: string[]): Promise<void> {
       return `${index + 1}–${endOf(index)}`;
     };
     const sections = [`CONTRACT.md 第 ${chapter} 章＝第 ${range(String(chapter))} 行（本阶段规则）`,
-      `第 15 章＝第 ${range("15.")} 行（校验入口）`,
-      `dev-team.md 第 4.1 节（派工通道）、第 5 节（复核隔离）按节读`];
+      `第 13 章＝第 ${range("13.")} 行（校验入口）`,
+      `dev-team.md 第 4.1 节（派工通道）、第 5 节（执行者自验）按节读`];
     console.log(`当前阶段 ${current}。必读：.fxcode/START.md、你的角色身份文件 .fxcode/roles/。按行读：${sections.join("；")}。全文按需查，不整篇读。`);
     return;
   }
@@ -841,7 +887,7 @@ async function main(args: string[]): Promise<void> {
       args.length === 1 && (command === "--help" || command === "-h"),
       "命令无效。请运行 gate.mjs --help",
     );
-    console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p10 | verify p1…p10 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
+    console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
     return;
   }
   console.log(`${command} ${target}：通过`);

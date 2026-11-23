@@ -18,6 +18,9 @@ const leadWidth = 40;
 const leadHeight = 10;
 const memberShare = 35;
 const waitForSize = 250;
+// Codex treats Enter as a newline for 120 ms after a burst of typed characters
+// (codex-rs/tui/src/bottom_pane/paste_burst.rs, PASTE_ENTER_SUPPRESS_WINDOW).
+const submitDelay = 500;
 const token = /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
 const modelName = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/;
 
@@ -106,9 +109,10 @@ function rexTerminal() {
     alive(id) {
       return Boolean(json("block", "call", "process", "-b", id, ...scope).child?.pid);
     },
-    send(id, prompt) {
+    async send(id, prompt) {
       run("send-key", ...scope, "-b", id, "ctrl+u");
       run("send", ...scope, "-b", id, prompt);
+      await delay(submitDelay);
       run("send-key", ...scope, "-b", id, "enter");
     },
     close(id) { run("block", "close", id, ...scope); },
@@ -147,9 +151,13 @@ function tmuxTerminal() {
       run("resize-pane", "-t", lead, horizontal ? "-x" : "-y", String(size));
     },
     alive(id) { return run("display-message", "-p", "-t", id, "#{pane_dead}") === "0"; },
-    send(id, prompt) {
+    async send(id, prompt) {
+      const buffer = `fxcode-${id}`;
       run("send-keys", "-t", id, "C-u");
-      run("send-keys", "-t", id, "-l", prompt);
+      // tmux adds bracketed-paste markers only when the member program requested them.
+      run("set-buffer", "-b", buffer, "--", prompt);
+      run("paste-buffer", "-p", "-d", "-b", buffer, "-t", id);
+      await delay(submitDelay);
       run("send-keys", "-t", id, "Enter");
     },
     close(id) { run("kill-pane", "-t", id); },
@@ -382,12 +390,12 @@ async function dispatch(host, state, root, options) {
   }
   try {
     let handedOff = false;
-    const handOff = (pane, name, selectedModel, failures = []) => {
+    const handOff = async (pane, name, selectedModel, failures = []) => {
       const placed = host.snapshot(state.prefix);
       requireValue(placed.some(({ id }) => id === pane) && geometryMatches(placed, host.lead, plan.horizontal),
         "成员窗格归属或布局核对失败");
       requireValue(host.alive(pane), `${name} 在交卡前退出`);
-      host.send(pane, `请读取并执行任务卡 ${card}`);
+      await host.send(pane, `请读取并执行任务卡 ${card}`);
       handedOff = true;
       const details = ["terminal-verified", host.kind, name, selectedModel ?? "默认模型", pane, card, ...failures].join(" ");
       appendFileSync(board, `${new Date().toISOString()} | dispatch | ${feature} | ${stage} | ${role} | ${member} | ${details}\n`);
@@ -398,7 +406,7 @@ async function dispatch(host, state, root, options) {
       requireValue(previous.model === (modelFor(previous.agent) ?? "默认模型"),
         "该成员的模型与本次派工不同。请使用新的成员编号");
       await arrange(host, state.prefix, plan);
-      handOff(existing.id, previous.agent, modelFor(previous.agent));
+      await handOff(existing.id, previous.agent, modelFor(previous.agent));
       startWatcher(host, state);
       process.stdout.write(`已交卡 ${member} ${host.kind} ${previous.agent}\n`);
       return;
@@ -427,7 +435,7 @@ async function dispatch(host, state, root, options) {
             failures.push(`${name}:交卡前退出`);
             continue;
           }
-          handOff(pane, name, selectedModel, failures);
+          await handOff(pane, name, selectedModel, failures);
           startWatcher(host, state);
           process.stdout.write(`已交卡 ${member} ${host.kind} ${name}\n`);
           return;

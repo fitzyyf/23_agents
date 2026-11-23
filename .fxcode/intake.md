@@ -7,7 +7,7 @@
 | 项 | 规则 |
 |---|---|
 | 入口 | 成员给出 PRD、原型、需求描述中的任意一项 |
-| 主责 | spec-owner。原型由 frontend-dev 盘点。domain-expert 复核覆盖 |
+| 主责 | spec-owner。原型由 frontend-dev 盘点。疑点涉及业务口径时，domain-expert 提供口径与业务证据 |
 | 出口 | 原件留存 + 来源映射 + 需求池条目 + 每个功能一份 `need.md` 草稿 |
 | 不做 | 不写 AC 实现、不写方案、不编造 PRD 没有的功能 |
 
@@ -88,7 +88,7 @@ B 模式规则：
 | C1 | 新版本另存。按段落编号比对新旧版本，列新增、修改、删除 |
 | C2 | 用 `source-map.md` 找出受影响的功能和 AC |
 | C3 | 按 CONTRACT 第 1.7 节判定：调整当前任务，或新功能进需求池 |
-| C4 | 受影响功能从最早受影响阶段返工。已签发的 P5、P7 结论按第 4.7 节重签 |
+| C4 | 受影响功能从最早受影响阶段返工。已签发的 P5、P8 结论按第 4.7 节重签 |
 
 ## 6. 原型盘点
 
@@ -119,12 +119,12 @@ B 模式规则：
 | P2 | `need.md`、PRD 业务规则段、`prototype-map.md` | AC 的 Given/When/Then。界面约束四要素 |
 | P3 | PRD 数据段、字段表 | 实体、字段、状态机 |
 | P4 | PRD 非功能段、`prototype-map.md` | 设计、接口、`ui-prototype.html`、`tasks.md` |
-| P9 | `source-map.md` | 核对每个纳入段落都有 AC 验收 |
+| P7 | `source-map.md` | 核对每个纳入段落都有 AC 验收 |
 
 追溯链：
 
 ```text
-PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 AC-004 → P9 验收
+PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 AC-004 → P7 验收
 ```
 
 ## 8. task.json 定稿时机
@@ -136,7 +136,7 @@ PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 
 | P1 前 | 从示例复制 `task.json`。`acceptance` 先放一条占位 AC，`source`、`tests` 写计划路径 |
 | P2 后 | 按 `spec.md` 补全 AC 编号。从 `check p1` 依次重跑到 `check p2` |
 | P4 后 | 按 `tasks.md` 填 `source`、`tests`、`checks`，定稿。从 `check p1` 依次重跑到 `check p4` |
-| P5 后 | 不再修改。确需修改时按返工处理，重新 `attest p5` |
+| P5 后 | 不再修改。确需修改时按返工处理，重新完成 P5 |
 
 ## 9. 禁令
 
@@ -156,5 +156,5 @@ PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 
 |---|---|
 | P | 成员给出 PRD、原型或描述 |
 | D | 第 2 节产物落盘 |
-| C | domain-expert 复核：`source-map.md` 无无去向段落；每份 `need.md` 七段齐全；原型四态缺口已登记 |
+| C | spec-owner 自查：`source-map.md` 无无去向段落；每份 `need.md` 七段齐全；原型四态缺口已登记。疑点由御零使逐项确认 |
 | A | spec-owner 交 team-lead。需求池取第一个功能进入 P1 |

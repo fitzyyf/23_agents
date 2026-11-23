@@ -29,11 +29,6 @@
 | backend-dev | — | — | 待命 | 闲 |
 | e2e-dev | — | — | 待命 | 闲 |
 | frontend-dev | — | — | 待命 | 闲 |
-| unit-tester | — | — | 待命 | 闲 |
-| e2e-tester | — | — | 待命 | 闲 |
-| code-reviewer | — | — | 待命 | 闲 |
-| design-reviewer | — | — | 待命 | 闲 |
-| acceptance-tester | — | — | 待命 | 闲 |
 | knowledge-manager | — | — | 待命 | 闲 |
 
 ## 阻塞看板

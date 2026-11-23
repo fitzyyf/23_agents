@@ -7,7 +7,7 @@
 
 ## 1. 目的
 
-定义本次开发由哪些角色参与、谁做实现、谁做复核、谁写看板。
+定义本次开发由哪些角色参与、谁做哪项任务、谁写看板。验证交给执行者自己完成。本规范不设评审、复核、专职测试或验收角色。
 
 角色身份写在 `roles/*.md`。接入项目后，按 `.fxcode/START.md` 读取项目规则、规范、角色和任务卡。
 
@@ -26,11 +26,6 @@
 | backend-dev | BD | `bd` | `roles/backend-dev.md` |
 | frontend-dev | FD | `fd` | `roles/frontend-dev.md` |
 | e2e-dev | ED | `ed` | `roles/e2e-dev.md` |
-| unit-tester | UT | `ut` | `roles/unit-tester.md` |
-| e2e-tester | ET | `et` | `roles/e2e-tester.md` |
-| code-reviewer | CR | `cr` | `roles/code-reviewer.md` |
-| design-reviewer | DR | `dr` | `roles/design-reviewer.md` |
-| acceptance-tester | AT | `at` | `roles/acceptance-tester.md` |
 | knowledge-manager | KM | `km` | `roles/knowledge-manager.md` |
 
 | # | 规则 | 等级 |
@@ -83,29 +78,29 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 |---|---|---|---|
 | 有 PRD、原型或描述，未接入 | spec-owner | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
 | 原型未盘点 | frontend-dev | 原型原件 | `prototype-map.md` |
-| 接入未复核 | domain-expert | 原件、接入产物 | 接入复核报告 |
+| 接入疑点涉及业务口径 | domain-expert | 原件、`need.md` 草稿的疑点 | 口径结论与业务证据 |
 | need.md 缺失 | spec-owner | PRD、业务口径 | `need.md` |
 | AC 不可判定 | spec-owner | `need.md` | `spec.md` |
 | model.md 不完整 | system-architect | `spec.md` | `model.md` |
 | 设计缺失 | system-architect | `model.md` | `design.md`、`api.md` |
 | 实现缺失 | backend-dev / frontend-dev | `design.md` | 代码 |
-| 测试缺失 | unit-tester / e2e-dev | `spec.md`、`design.md` | 测试 |
-| 评审缺失 | code-reviewer | 代码、测试 | `review-code.md` |
-| 设计歧义收敛缺失 | system-architect 列点，御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图） |
-| 验收缺失 | acceptance-tester | P7 证据 | 验收报告 |
+| 单元测试缺失 | 承担实现的 backend-dev / frontend-dev | `spec.md`、`design.md` | 单元测试、红绿证据、单元证据、P6 证据 |
+| e2e 或接口测试缺失 | e2e-dev | `spec.md`、`design.md` | e2e 与接口测试、运行结果 |
+| 设计歧义收敛缺失 | system-architect 列点。`待裁决：N` 大于 0 时御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图、`待裁决：N`） |
+| 验收缺失 | e2e-dev | `spec.md`、P6 证据 | 验收报告、验收清单、P7 证据 |
 | 知识未沉淀 | knowledge-manager | 各阶段失败项 | `index.jsonl` 条目 |
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-4.1 | 派工前必须扫描证据，确定缺口。不许按固定顺序派工 | MUST |
 | M-4.2 | 派工必须写明阶段、AC 编号、产出路径、出口条件 | MUST |
-| M-4.3 | 实现者与复核者必须是不同会话 | MUST |
+| M-4.3 | 卡里写明执行者自己运行的测试命令和校验命令 | MUST |
 | M-4.4 | 缺口未闭环时不许派下一阶段 | MUST |
 | M-4.5 | 每次派工写 `.fxcode/board.log` | MUST |
 
 ### 4.1 派工通道
 
-team-lead 在会话开始时选一次通道。通道只决定「怎样把任务卡交给角色、怎样收回报」。阶段、卡内容、复核隔离、证据规则对所有通道相同。
+team-lead 在会话开始时选一次通道。通道只决定「怎样把任务卡交给角色、怎样收回报」。阶段、卡内容、证据规则对所有通道相同。
 
 #### 4.1.1 选择顺序
 
@@ -120,7 +115,7 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 两个变量同时非空时取 rex。通道不可用（命令失败、窗格被关）时，降到下一序，并写 `channel` 事件说明原因。四种通道都不可用时，停止派工并报告缺口。
 
-通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令，把结果写进 `channel` 事件。Rex 与 tmux 可用 `node .fxcode/team-terminal.mjs detect` 判定。未运行判定命令不得派工；P6/P7 的 gate 校验会核对派工事件。
+通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令，把结果写进 `channel` 事件。Rex 与 tmux 可用 `node .fxcode/team-terminal.mjs detect` 判定。未运行判定命令不得派工；P6 的 gate 校验会核对派工事件。
 
 #### 4.1.2 各通道做法
 
@@ -157,26 +152,27 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 | 项 | 规则 |
 |---|---|
 | 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色缩写>.md`，由 team-lead 写 |
-| 卡内容 | 满足 M-4.2：阶段、AC 编号、产出路径、出口条件。另写：角色定义、可改文件清单、禁止事项、报告路径；用金字塔原理先写结论，再分层展开；用 5W2H 写清角色与任务；用演绎推理写判定标准；用 MECE 检查范围互斥且穷尽；用第一性原理写真实要求与不变量。5W2H 与 OODA 为可选框架，卡信息不完整时才用 |
+| 卡内容 | 按 `CONTRACT.md` 第 4.8.1 节的任务卡模板写。满足 M-4.2 |
 | 报告文件 | `.fxcode/cards/<卡名>-report.md`，由接卡角色写 |
+| 接卡检查与报告 | 按 `CONTRACT.md` 第 4.8.1 节模板的「报告」「接卡检查」两段和第 4.8.2 节 |
 | 报告末行 | `done: <完成内容>` 或 `blocked: <原因与需要谁处理>` |
-| 看板 | 派工写 `dispatch`，收到 `done:` 写 `done`，收到 `blocked:` 写 `blocked` |
+| 看板 | 派工写 `dispatch`。收到 `done:` 且四项检查结论齐全时写 `done`；不齐全时退回，不写 `done`。收到 `blocked:` 写 `blocked` |
 
 #### 4.1.4 规则
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-4.6 | 会话开始时按 4.1.1 选通道并记录。禁止跳过判定直接选通道 | MUST |
-| M-4.7 | 通道只影响传递方式。卡内容、复核隔离、证据规则不因通道改变 | MUST |
+| M-4.7 | 通道只影响传递方式。卡内容、证据规则不因通道改变 | MUST |
 | M-4.8 | 只在项目目录内的窗格或会话里派工。别的项目的窗格不派工、不发消息、不关闭 | MUST |
 | M-4.9 | 交卡后必须确认接卡方已开工。未开工时重发一次，仍未开工则降级通道 | MUST |
 | M-4.10 | 并行只发生在文件范围互不重叠的卡之间。同一文件不得同时派给两个会话。文件范围不重叠的卡必须并行派工，不许串行排队 | MUST |
-| M-4.11 | 子代理通道下，实现者和复核者必须是不同的子代理。复核卡不含实现者的推理，只给产物路径和判定标准 | MUST |
+| M-4.11 | 子代理通道下，每张卡派给一个子代理。子代理自己运行本卡的测试和校验命令 | MUST |
 | M-4.12 | 子代理通道下，卡文件是唯一的上下文来源。子代理不依赖 team-lead 的对话历史 | MUST |
 | M-4.13 | 询问用户通道下，一次只问一件事。问题写明卡路径、角色、期望的回复 | MUST |
 | M-4.14 | 阶段收工仍以 `gate.mjs` 证据为准。通道回报不代替证据 | MUST |
 | M-4.15 | 卡里写明 Git 红线：成员不执行改变工作区、暂存区、提交历史的命令 | MUST |
-| M-4.16 | 卡里的角色定义、任务描述、判定标准使用金字塔原理、演绎推理。范围用 MECE 核对，要求用第一性原理展开。5W2H 与 OODA 仅在卡信息不完整时补充使用 | MUST |
+| M-4.16 | 卡按 `CONTRACT.md` 第 4.8.1 节模板写。段落齐全，不留空 | MUST |
 
 #### 4.1.5 通道选择流程
 
@@ -199,31 +195,20 @@ flowchart TD
 
 ---
 
-## 5. 复核隔离矩阵
+## 5. 执行者自验
 
-| 产出物 | 实现者 | 复核者 |
-|---|---|---|
-| `need.md` | spec-owner | domain-expert、system-architect |
-| `spec.md` | spec-owner | domain-expert、e2e-tester（可测性） |
-| `model.md` | system-architect | domain-expert（业务口径） |
-| `design.md`、`api.md` | system-architect | backend-dev、frontend-dev（可实现性） |
-| 后端代码 | backend-dev | code-reviewer |
-| 前端代码 | frontend-dev | code-reviewer |
-| 单元测试 | unit-tester | code-reviewer、backend-dev / frontend-dev |
-| e2e 脚本 | e2e-dev | e2e-tester |
-| 接口测试脚本 | e2e-dev | acceptance-tester |
-| `review-design.md` | design-reviewer 列点；御零使确认 | system-architect（设计侧）、domain-expert（业务侧） |
-| 验收报告 | acceptance-tester | spec-owner |
-| 知识库条目 | knowledge-manager | system-architect（技术）、spec-owner（业务） |
+| 产出物 | 执行者 | 执行者自己运行 | 人工确认 |
+|---|---|---|---|
+| `need.md` | spec-owner | `check p1` | 疑点由有权限的人裁决 |
+| `spec.md` | spec-owner | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
+| `model.md`、`design.md`、`api.md`、`tasks.md` | system-architect | `check p3`、`check p4` | 争议与歧义在 P5 计入待裁决项 |
+| `review-design.md` | system-architect | `check p5` | `待裁决：N` 大于 0 时，御零使确认，再运行 `attest p5` |
+| 后端代码、前端代码及其单元测试 | 承担实现的 backend-dev、frontend-dev | `red`、`green`、`unit`、`check p6` | 无 |
+| e2e 脚本、接口测试脚本、验收报告 | e2e-dev | `check p7` | 无 |
+| 交付包 | team-lead 汇总 | `check p8` | 御零使签字，`attest p8` |
+| 知识库条目 | knowledge-manager | 收工核对 | 无 |
 
-| # | 规则 | 等级 |
-|---|---|---|
-| M-5.1 | 矩阵中每行实现者 ≠ 复核者 | MUST |
-| M-5.2 | 每件产出物至少一个复核者 | MUST |
-| M-5.3 | 复核结论写入产出物或 `review-*.md` | MUST |
-| M-5.4 | 复核者缺席时，阶段暂停。不许自审放行 | MUST |
-| M-5.5 | 评审与验收 Agent 必须独立复跑校验。不得只读实现者的证据 | MUST |
-| M-5.6 | 评审与验收 Agent 不得参与被评审对象的产出 | MUST |
+规则见 `CONTRACT.md` 第 4.8 节。
 
 ---
 
@@ -231,25 +216,24 @@ flowchart TD
 
 | 场景 | 角色 |
 |---|---|
-| 单人小功能 | TL、SO、SA、BD、CR、ET |
-| 有界面功能 | 上述 + FD、DR、AT |
-| 纯后端功能 | TL、SO、SA、BD、CR、UT、ET |
+| 后端功能 | TL、SO、SA、BD、ED |
+| 有界面功能 | 上述 + FD |
+| 涉及待定业务口径 | 上述 + DE |
 | 有知识沉淀需求 | 上述 + KM |
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-6.1 | 最少配置必须满足复核隔离矩阵 | MUST |
+| M-6.1 | 最少配置必须覆盖 P1 至 P8 每个阶段的责任角色 | MUST |
 | M-6.2 | TL 不可同时承担任何产出角色 | MUST |
-
 ---
 
 ## 7. 待裁决上报
 
 | 情形 | 上报对象 | 处置 |
 |---|---|---|
-| 技术方案冲突 | system-architect | 裁决，写 `decisions.md` |
+| 技术方案冲突 | system-architect | 列出两种做法和依据，交御零使裁决，写 `decisions.md` |
 | 业务口径冲突 | domain-expert | 提供业务证据。交有权限的业务负责人裁决 |
-| 设计 vs 实现冲突 | system-architect | 裁决，写 `review-design.md` |
+| 设计 vs 实现冲突 | system-architect | 列为争议点，计入 `待裁决：N`，交御零使确认，写 `review-design.md` |
 | 跨功能影响 | team-lead | 升级给人（23.yyf） |
 | 规范本身有歧义 | team-lead | 升级给人，不许自行解释 |
 
@@ -292,9 +276,9 @@ Agent 声明完成时，按顺序执行：
 
 | 角色 | 看板职责 | 知识库职责 |
 |---|---|---|
-| team-lead | 写 `.fxcode/board.log`。维护 `.fxcode/board.md` | 无 |
+| team-lead | 写 `.fxcode/board.log` | 收工核对条目 |
 | 各产出角色 | 收工时写 `.fxcode/board.log` | 失败项写条目 |
-| knowledge-manager | 汇总未闭环项 | 审核条目、生成 WIKI、计量 `refs` |
+| knowledge-manager | 汇总未闭环项 | 整理条目、生成 WIKI、计量 `refs` |
 
 ---
 
@@ -306,5 +290,4 @@ Agent 声明完成时，按顺序执行：
 | M-10.2 | 禁止未在 `.fxcode/team.md` 登记的角色参与 | MUST |
 | M-10.3 | 禁止一个会话兼任两个角色 | MUST |
 | M-10.4 | 禁止 team-lead 写代码或写测试 | MUST |
-| M-10.5 | 禁止复核者与实现者同会话 | MUST |
-| M-10.6 | 禁止 Agent 自行裁决规范歧义 | MUST |
+| M-10.5 | 禁止 Agent 自行裁决规范歧义 | MUST |

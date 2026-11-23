@@ -1,7 +1,7 @@
 # Gherkin 验收标准规范（全局）
 
 > **全局要求**，不是某个角色的职责：所有 AC（验收标准）与测试场景统一用 Gherkin 格式（Given/When/Then，BDD 事实标准，Cucumber 语法）。
-> 适用：spec.md 的 AC-00n、单元测试用例描述、e2e 场景文档。约束全体相关角色（spec-owner / unit-tester / e2e-tester / acceptance-tester）。
+> 适用：spec.md 的 AC-00n、单元测试用例描述、e2e 场景文档。约束全体相关角色（spec-owner / backend-dev / frontend-dev / e2e-dev）。
 
 ## 一、为什么用 Gherkin
 
@@ -10,7 +10,7 @@
 | AC 一句话说不清「怎么算过」 | Then 必须是可判定的结果陈述 |
 | 测试侧读不懂 AC（二义退回） | Given/When/Then 三段结构，前置、动作、结果分离 |
 | e2e 前置数据与步骤混写 | Given 只写前置，When 只写动作 |
-| acceptance-tester 走场景没有统一口径 | 一个场景一条路径，步骤可对账 |
+| P7 界面验收走场景没有统一口径 | 一个场景一条路径，步骤可对账 |
 
 ## 二、语法约定
 
@@ -49,7 +49,7 @@
 
 **Gherkin 场景的源头是 spec.md 的 AC，不是测试侧。**
 
-1. **唯一写作权**：AC 场景由 spec-owner 在 spec.md 里写；unit-tester、e2e-tester 只做翻译（AC 场景 → 测试方法 / e2e 用例，一对一），不自创场景。
+1. **唯一写作权**：AC 场景由 spec-owner 在 spec.md 里写；backend-dev、frontend-dev、e2e-dev 只做翻译（AC 场景 → 测试方法 / e2e 用例，一对一），不自创场景。
 2. **可回溯**：每条测试用例能指回 spec.md 的场景名与 AC 号；指不回的用例是自创，退回。
 3. **发现 AC 写不了**（三段填不齐、Then 不可判定）：不是自己改写，是退回 spec-owner 改 AC——AC 二义在源头修，不在测试侧补丁。
 4. **口径变更**：先改 spec.md 的场景，再同步测试；不许反向（测试改了 spec 还没改）。
@@ -59,17 +59,16 @@
 | 角色 | 用法 |
 |---|---|
 | spec-owner | spec.md 的每条 AC-00n 写成 Gherkin 场景（Then 即「怎么算过」的答案） |
-| unit-tester | AC 的 Gherkin 场景直接映射测试方法：一个场景一个测试方法，方法注释保留场景名与 AC 号 |
-| e2e-tester | 场景文档的「前置数据 → 步骤 → 预期」三栏改用 Gherkin：Given=前置数据，When=步骤，Then=预期 |
-| acceptance-tester | 按场景名走界面，每步记录与 Then 对照 |
+| backend-dev / frontend-dev | AC 的 Gherkin 场景直接映射单元测试方法：一个场景一个测试方法，方法注释保留场景名与 AC 号 |
+| e2e-dev（P7） | e2e 用例按 Gherkin 组织：Given=前置数据，When=步骤，Then=预期。界面验收按场景名逐步操作，每步记录与 Then 对照 |
 
 ## 六、TDD 测试脚本约束（写进代码的结构）
 
-测试脚本不只是「参考」场景——**脚本结构按 Gherkin 场景组织**，让场景 → 代码是机械映射，复核时可逐行对账。
+测试脚本不只是「参考」场景——**脚本结构按 Gherkin 场景组织**，让场景 → 代码是机械映射，可逐行对账。
 
 ### 单元测试（JUnit 5）
 
-本节用 JUnit 5 和 Python 示例说明结构。测试命令配置见 `SPEC-STANDARD.md` 第 16.2 节。
+本节用 JUnit 5 和 Python 示例说明结构。测试命令配置见 `SPEC-STANDARD.md` 第 14.2 节。
 
 - **一个场景一个测试方法**，方法名或 `@DisplayName` = 场景名 + AC 号：
 
@@ -108,9 +107,9 @@ def test_reject_duplicate():
 
 - 断言必须落在 Then 段——写在 When 段里的断言是自创场景，退回。
 
-### 复核对账
+### 场景对账
 
-system-architect 技术复核时逐场景对账：场景名 ↔ 测试方法名/用例名一一对应，三段注释齐全；多出来的测试方法是自创场景（退回 unit-tester），少出来的场景是覆盖缺失（打回补）。
+backend-dev、frontend-dev 与 e2e-dev 各自对自己写的测试，在回报前逐场景对账：场景名 ↔ 测试方法名/用例名一一对应，三段注释齐全；多出来的测试方法是自创场景，删除或请 spec-owner 补 AC；少出来的场景是覆盖缺失，补齐。校验脚本按 `acceptance.<AC>.case` 核对每条 AC 的用例结果。
 
 ## 七、示例（四单匹配）
 
@@ -133,9 +132,9 @@ system-architect 技术复核时逐场景对账：场景名 ↔ 测试方法名/
 ## 八、验证机制挂钩
 
 - spec-owner 自查「AC 三问」升级为「三段完整性」：Given/When/Then 三段齐全、Then 可判定、场景名挂 AC 号——缺任一即重写。
-- unit-tester 的「红转绿」对照场景：测试方法与场景一对一，报告按场景名 → AC 号对账；红转绿过程中脚本不许改（改即换场景）。
-- e2e-tester 的证据归档按场景名索引，每条 Then 一条执行证据。
-- system-architect 技术复核逐场景对账（见第六节）。
+- backend-dev、frontend-dev 的「红转绿」对照场景：测试方法与场景一对一，报告按场景名 → AC 号对账；红转绿过程中脚本不许改（改即换场景）。
+- e2e-dev 的证据归档按场景名索引，每条 Then 一条执行证据。
+- backend-dev、frontend-dev、e2e-dev 回报前各自逐场景对账（见第六节）。
 
 ## 九、测试 DSL（可执行投影）
 

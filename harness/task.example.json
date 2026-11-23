@@ -2,7 +2,7 @@
   "feature": "F-001-example",
   "roles": {
     "implementer": "developer",
-    "reviewer": "reviewer"
+    "approver": "approver"
   },
   "artifacts": {
     "p1": [
@@ -23,16 +23,10 @@
       ".fxcode/features/F-001-example/review-design.md"
     ],
     "p7": [
-      ".fxcode/features/F-001-example/code-review.json",
-      ".fxcode/features/F-001-example/review-code.md"
-    ],
-    "p8": [
-      ".fxcode/features/F-001-example/integration.md"
-    ],
-    "p9": [
+      ".fxcode/features/F-001-example/integration.md",
       ".fxcode/features/F-001-example/acceptance.md"
     ],
-    "p10": [
+    "p8": [
       ".fxcode/delivery/F-001-example/signoff.json",
       ".fxcode/delivery/F-001-example/manifest.json",
       ".fxcode/delivery/F-001-example/acceptance/checklist.md",
@@ -57,24 +51,7 @@
     }
   },
   "checks": {
-    "p8": {
-      "command": [
-        "node",
-        "--test",
-        "--test-reporter=./.fxcode/test-reporter.mjs",
-        "test_example.mjs"
-      ],
-      "inputs": [
-        "test_example.mjs",
-        "example.mjs"
-      ],
-      "cases": {
-        "AC-001": [
-          "AC-001"
-        ]
-      }
-    },
-    "p9": {
+    "p7": {
       "command": [
         "node",
         "--test",

@@ -1,6 +1,6 @@
 ---
 name: fxcode-spec
-description: fxcode Spec 开发技能包。用户要求安装、接入、启用、升级、卸载 fxcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P10、红绿测试、阶段校验、Hook）时使用。
+description: fxcode Spec 开发技能包。用户要求安装、接入、启用、升级、卸载 fxcode Spec 开发规范，或在已接入的项目里按 Spec 开发（P1 至 P8、红绿测试、阶段校验、Hook）时使用。
 ---
 
 # fxcode Spec 开发技能包
@@ -44,14 +44,14 @@ Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 1. 原件存入 `.fxcode/product/sources/`。不改原件。
 2. 总管按 `.fxcode/dev-team.md` 第 4.1 节选派工通道，用 `.fxcode/templates/intake/card-intake-so.md` 写卡，派给 spec-owner。
 3. 有原型时，另写卡派给 frontend-dev 做原型盘点。文件范围不重叠时可并行。
-4. 收到 `done:` 后，用 `card-intake-de.md` 派给 domain-expert 复核。不得用执行者的会话。
-5. 复核问题和疑点合并成一轮提问。最多 10 项，按影响排序，每项给选项和推荐。成员回「按推荐」时逐条写确认日期。
+4. 收到 `done:` 后，核对报告第一段的接卡四项检查结论齐全（`.fxcode/CONTRACT.md` 第 4.8.2 节）。疑点涉及业务口径时，另写卡派给 domain-expert 提供口径与业务证据。
+5. 疑点合并成一轮提问。最多 10 项，按影响排序，每项给选项和推荐。成员回「按推荐」时逐条写确认日期。
 6. 疑点全部定案后，按 `intake.md` 第 8 节准备 `task.json`，运行 `node .fxcode/gate.mjs check p1`。
 7. 当前还有未签字的功能时，新功能只进需求池，签字后再开 P1。
 
 回报用户：功能清单和顺序；段落覆盖数（无去向必须为 0）；本轮疑点；下一步。
 
-不写 AC、方案、代码。不把推断写进范围。不跳过 domain-expert 复核。
+不写 AC、方案、代码。不把推断写进范围。不安排角色之间互相验证。
 
 ## 三、接入当前项目
 
@@ -154,5 +154,5 @@ Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 | 项 | 规则 |
 |---|---|
 | 所有阶段 | 先图后文。一句一事实。对比用表。少字 |
-| P5 | 设计完成后列争议点与逻辑歧义点。用演绎法推理。御零使逐项确认 |
-| P5 禁止 | AI 不写「通过 / 需改 / 驳回」。人未确认不进 P6 |
+| P5 | 设计完成后，system-architect 列争议点与逻辑歧义点。用演绎法推理。「结论」段写 `待裁决：N`。N=0 时 system-architect 运行 `check p5`；N>0 时御零使逐项确认，登记成员运行 `attest p5 --by <成员>`，再 `check p5` |
+| P5 禁止 | AI 不写「通过 / 需改 / 驳回」。有待裁决项时人未确认不进 P6 |

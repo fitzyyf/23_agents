@@ -59,12 +59,12 @@ function initTask(root, customize = () => {}) {
     const config = readJson(root, ".fxcode/task.example.json");
     customize(config);
     writeJson(root, ".fxcode/task.json", config);
-    // 开工即按 dev-team.md M-4.5 写派工事件，作为 P6/P7 团队模式证据。
+    // 开工即按 dev-team.md M-4.5 写派工事件，作为 P6 团队模式证据。
     write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | spec-owner | so-001 | test\n`);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
-        const signoff = ["p5", "p7", "p10"].includes(stage);
+        const signoff = ["p5", "p8"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
-            write(root, path, "Example phase artifact\n");
+            write(root, path, path.endsWith("review-design.md") ? "Example phase artifact\n待裁决：1\n" : "Example phase artifact\n");
         }
     }
     return config;
@@ -72,7 +72,7 @@ function initTask(root, customize = () => {}) {
 
 function reviewDesign(root) {
     for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
-    gate(root, ["attest", "p5", "--by", "reviewer"]);
+    gate(root, ["attest", "p5", "--by", "approver"]);
     gate(root, ["check", "p5"]);
 }
 
@@ -285,7 +285,7 @@ test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callback
     assert.ok(JSON.parse(gate(root, ["hooks"]).stdout).observed.opencode.before);
 });
 
-test("F-006 team mode. P6/P7 require a dispatch event for the feature in board.log", (context) => {
+test("F-006 team mode. P6 requires a dispatch event for the feature and unit evidence", (context) => {
     const root = tempProject(context);
     initTask(root);
     write(root, "example.mjs", "export const total = () => 0;\n");
@@ -303,13 +303,10 @@ test("F-006 team mode. P6/P7 require a dispatch event for the feature in board.l
     gate(root, ["red", "AC-001"]);
     write(root, "example.mjs", "export const total = () => 1;\n");
     gate(root, ["green", "AC-001"]);
+    // P6 合并了原 P7：缺单元证据时不放行。
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /缺少单元测试证据/);
+    gate(root, ["unit"]);
     gate(root, ["check", "p6"]);
-    gate(root, ["attest", "p7", "--by", "reviewer"]);
-    // P7 同样校验派工事件。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | done | F-001-example | p6 finished\n");
-    assert.match(gate(root, ["check", "p7"], { expected: "failure" }).stderr, /未按团队模式派工/);
-    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n`);
-    gate(root, ["check", "p7"]);
 });
 
 test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale review", (context) => {
@@ -337,15 +334,17 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
     gate(root, ["green", "AC-001"]);
 
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /缺少单元测试证据/);
+    gate(root, ["unit"]);
     gate(root, ["check", "p6"]);
-    gate(root, ["attest", "p7", "--by", "reviewer"]);
-    for (const stage of ["p7", "p8", "p9"]) gate(root, ["check", stage]);
-    gate(root, ["attest", "p10", "--by", "owner"]);
-    gate(root, ["check", "p10"]);
-    gate(root, ["verify", "p10"]);
-    assert.match(gate(root, ["hook", "stop"]).stdout, /P10/);
+    assert.match(gate(root, ["attest", "p7", "--by", "approver"], { expected: "failure" }).stderr, /命令无效/);
+    gate(root, ["check", "p7"]);
+    gate(root, ["attest", "p8", "--by", "owner"]);
+    gate(root, ["check", "p8"]);
+    gate(root, ["verify", "p8"]);
+    assert.match(gate(root, ["hook", "stop"]).stdout, /P8/);
 
-    const paths = ["p1", "p10"].map((stage) => join(root, ".fxcode", "evidence", stage, config.feature, "stage.json"));
+    const paths = ["p1", "p8"].map((stage) => join(root, ".fxcode", "evidence", stage, config.feature, "stage.json"));
     const originals = paths.map((path) => readFileSync(path));
     const fortyDaysAgo = new Date(Date.now() - 40 * 86_400_000);
     for (const path of paths) utimesSync(path, fortyDaysAgo, fortyDaysAgo);
@@ -356,7 +355,7 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     writeJson(root, ".fxcode/archive.json", {afterDays: 30});
     writeJson(root, task, config);
     assert.match(gate(root, ["archive"]).stdout, /压缩 0 个文件/);
-    gate(root, ["verify", "p10"]);
+    gate(root, ["verify", "p8"]);
     writeJson(root, task, {...config, feature: "F-002-current"});
     assert.match(gate(root, ["hook", "start"], {input: "{}"}).stdout, /SessionStart/);
     for (const path of paths) assert.equal(existsSync(path), false);
@@ -368,12 +367,60 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
         writeFileSync(path, restored, {flag: "wx"});
     }
     writeJson(root, task, config);
-    gate(root, ["verify", "p10"]);
+    gate(root, ["verify", "p8"]);
 
     write(root, config.artifacts.p2[0], "Specification changed\n");
-    gate(root, ["verify", "p10"], { expected: "failure" });
+    gate(root, ["verify", "p8"], { expected: "failure" });
     for (const stage of ["p2", "p3", "p4"]) gate(root, ["check", stage]);
     assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /旧版本|版本|重新/);
+});
+
+test("P5 needs human confirmation only when the report lists pending decisions", (context) => {
+    const root = tempProject(context);
+    const config = initTask(root);
+    const [confirmation, report] = config.artifacts.p5;
+    for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
+
+    write(root, report, "Example phase artifact\n");
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /待裁决：N/);
+    write(root, report, "待裁决：0\n待裁决：1\n");
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /待裁决：N/);
+
+    write(root, report, "Example phase artifact\n待裁决：2\n");
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /缺少文件|确认/);
+
+    write(root, report, "Example phase artifact\n待裁决：0\n");
+    gate(root, ["check", "p5"]);
+    gate(root, ["verify", "p5"]);
+    assert.equal(existsSync(join(root, confirmation)), false);
+
+    // 报告改出待裁决项后，旧证据失效，须由御零使确认。
+    write(root, report, "Example phase artifact\n待裁决：1\n");
+    gate(root, ["verify", "p5"], { expected: "failure" });
+    gate(root, ["check", "p5"], { expected: "failure" });
+    gate(root, ["attest", "p5", "--by", "approver"]);
+    gate(root, ["check", "p5"]);
+    gate(root, ["verify", "p5"]);
+});
+
+test("A ten-stage task.json fails with a migration message", (context) => {
+    const root = tempProject(context);
+    const config = initTask(root);
+    writeJson(root, ".fxcode/task.json", {
+        ...config,
+        artifacts: { ...config.artifacts, p9: config.artifacts.p7, p10: config.artifacts.p8 },
+        checks: { p8: config.checks.p7, p9: config.checks.p7 },
+    });
+    assert.match(gate(root, ["check", "p1"], { expected: "failure" }).stderr, /十阶段格式/);
+    assert.match(gate(root, ["status"]).stdout, /十阶段格式/);
+});
+
+test("A legacy roles.reviewer fails with a rename message", (context) => {
+    const root = tempProject(context);
+    const config = initTask(root);
+    writeJson(root, ".fxcode/task.json", { ...config, roles: { ...config.roles, reviewer: "cr-001" } });
+    assert.match(gate(root, ["check", "p1"], { expected: "failure" }).stderr, /roles\.approver/);
+    assert.match(gate(root, ["status"]).stdout, /roles\.approver/);
 });
 
 test("AC-004. Skip, error and success do not count as red", (context) => {
@@ -389,7 +436,7 @@ test("AC-004. Skip, error and success do not count as red", (context) => {
     assert.equal(existsSync(join(root, ".fxcode/evidence/p6/F-001-example/AC-001-red.json")), false);
 });
 
-test("AC-004. Each AC can progress independently and needs P8 coverage", (context) => {
+test("AC-004. Each AC can progress independently and needs P7 coverage", (context) => {
     const root = tempProject(context);
     initTask(root, (config) => {
         config.acceptance["AC-002"] = {
@@ -405,10 +452,9 @@ test("AC-004. Each AC can progress independently and needs P8 coverage", (contex
         write(root, `${module}.mjs`, "export const total = () => 1;\n");
         gate(root, ["green", ac]);
     }
+    gate(root, ["unit"]);
     gate(root, ["check", "p6"]);
-    gate(root, ["attest", "p7", "--by", "reviewer"]);
-    gate(root, ["check", "p7"]);
-    assert.match(gate(root, ["check", "p8"], { expected: "failure" }).stderr, /AC/);
+    assert.match(gate(root, ["check", "p7"], { expected: "failure" }).stderr, /AC/);
 });
 
 async function centerServer(context) {
@@ -469,6 +515,10 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     // 漂移一个规范文件，删掉一个新版本文件。
     write(root, ".fxcode/START.md", readFileSync(join(root, ".fxcode/START.md"), "utf8") + "\n<!-- drift -->\n");
     rmSync(join(root, ".fxcode/intake.md"));
+    // 旧版本安装的已退役文件。
+    write(root, ".fxcode/roles/code-reviewer.md", "# old\n");
+    write(root, ".fxcode/templates/intake/card-intake-de.md", "# old\n");
+    write(root, ".fxcode/roles/acceptance-tester.md", "# old\n");
 
     const preview = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade", "--check"]).stdout);
     assert.equal(preview.mode, "upgrade-check");
@@ -476,6 +526,8 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     assert.ok(preview.files.missing.includes(".fxcode/intake.md"));
     assert.equal(existsSync(join(root, ".fxcode/intake.md")), false);
     assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8").includes("drift"), true);
+    assert.deepEqual(preview.files.retired, [".fxcode/roles/code-reviewer.md", ".fxcode/roles/acceptance-tester.md", ".fxcode/templates/intake/card-intake-de.md"]);
+    assert.equal(existsSync(join(root, ".fxcode/roles/code-reviewer.md")), true);
 
     const report = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
     assert.equal(report.mode, "upgrade");
@@ -484,6 +536,10 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     assert.ok(report.files.missing.includes(".fxcode/intake.md"));
     assert.equal(existsSync(join(root, ".fxcode/intake.md")), true);
     assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8").includes("drift"), false);
+    assert.deepEqual(report.files.retired, preview.files.retired);
+    assert.equal(existsSync(join(root, ".fxcode/roles/code-reviewer.md")), false);
+    assert.equal(existsSync(join(root, ".fxcode/templates/intake/card-intake-de.md")), false);
+    assert.equal(existsSync(join(root, ".fxcode/roles/acceptance-tester.md")), false);
     // 项目数据与证据保持原样。
     assert.equal(readJson(root, ".fxcode/task.json").feature, "F-900-kept");
     assert.equal(readFileSync(join(root, ".fxcode/team.md"), "utf8"), "# team\n");
@@ -707,7 +763,8 @@ f005Test("AC-004", (context) => {
         const text = readFileSync(join(source, name), "utf8");
         assert.equal(text.includes("docs/example/"), false, `${name} contains docs/example`);
         const config = JSON.parse(text);
-        for (const stage of ["p1", "p2", "p3", "p4", "p5", "p7", "p8", "p9"]) {
+        assert.equal(Object.hasOwn(config.artifacts, "p6"), false, `${name} registers p6 artifacts`);
+        for (const stage of ["p1", "p2", "p3", "p4", "p5", "p7"]) {
             for (const path of config.artifacts[stage]) {
                 assert.ok(path.startsWith(".fxcode/features/F-001-example/"), `${name} ${stage}: ${path}`);
             }
