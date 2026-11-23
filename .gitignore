@@ -7,3 +7,7 @@ node_modules/
 
 # gate.mjs 运行时证据，不入库
 .fxcode/evidence/
+
+# Center Web 本地运行数据和构建产物
+/center-web/data/
+/center-web/dist/
