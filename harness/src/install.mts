@@ -71,6 +71,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
   return [
     ...Object.entries(docs).map(([name, path]) => ({ name: `${projectFolder}/${name}`, content: projectDoc(path) })),
     template(`${projectFolder}/install.json`, { version }),
+    { name: `${projectFolder}/team-terminal.mjs`, content: readFileSync(join(packageRoot, "orchestrator/team-terminal.mjs")) },
     ...["gate.mjs", "hook-protocol.mjs", "test-reporter.mjs", "center.mjs"].map((name) => ({
       name: `${projectFolder}/${name}`, content: readFileSync(join(distribution, name)),
     })),

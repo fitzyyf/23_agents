@@ -9,7 +9,7 @@
 3. 当前任务有 `.fxcode/task.json` 时，从项目根运行 `node .fxcode/gate.mjs status`。核对阶段和证据缺口。进入下一阶段前运行校验。
 4. 主动核验目标和前提。发现冲突时，用 `.fxcode/issue.md` 记录证据、原因、可验证的最小方案和价值裁决。高风险变更交有权限的人决定。
 5. 开始 P6 前核对 P5 证据。每条 AC 先跑 `red <AC>`，再实现并跑 `green <AC>`。使用同一份测试和同一命令。
-6. 无文件范围重叠的任务卡并行派工。总管逐卡写 dispatch 事件，收齐回报后写 done 事件。其余派工按第 3 步的通道做法执行。
+6. 无文件范围重叠的任务卡并行派工。Rex 或 tmux 通道下，总管运行 `node .fxcode/team-terminal.mjs dispatch`。命令写入 `dispatch` 事件。其他通道由总管写入 `dispatch` 事件。总管收齐回报后写入 `done` 事件。
 7. 交回任务前，记录实际执行的命令和结果。P5 只列设计争议点、逻辑歧义点和最小示意图，交御零使逐项确认；确认后运行 `attest`。P7 由独立复核 Agent 确认后运行 `attest`。P10 由御零使签字，总管 核对签字后运行阶段校验。所有产物先图后文，少字。
 
 校验入口为 `node .fxcode/gate.mjs`。Hook 未加载时，由 Agent 直接用命令校验。

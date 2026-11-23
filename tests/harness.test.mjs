@@ -104,6 +104,7 @@ test("AC-007 / AC-008. Preview does not write and a plain directory can install"
     assert.equal(existsSync(join(root, ".git")), false);
     for (const path of [".fxcode/START.md", ".fxcode/CONTRACT.md", gateFile,
         ".fxcode/roles/team-lead.md", ".fxcode/test-reporter.mjs", ".fxcode/install.json",
+        ".fxcode/team-terminal.mjs",
         ".fxcode/templates/test-config/java.md", ".fxcode/templates/test-config/python.md",
         ".fxcode/templates/test-config/node.md", ".codex/hooks.json"]) {
         assert.equal(existsSync(join(root, path)), true, path);

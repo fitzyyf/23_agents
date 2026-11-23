@@ -113,26 +113,44 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 | 序 | 通道 | 判定条件 | 判定命令 |
 |---|---|---|---|
-| 1 | rex | 环境变量 `REX_SESSION` 非空，且 `rex` 可执行 | `rex whoami --json` 成功 |
-| 2 | tmux | 环境变量 `TMUX` 非空，且 `tmux` 可执行 | `tmux display -p '#{pane_id}'` 成功 |
+| 1 | rex | 环境变量 `REX_SESSION`、`REX_BLOCK` 非空，且 `rex` 可执行 | `rex whoami --json` 成功 |
+| 2 | tmux | 环境变量 `TMUX`、`TMUX_PANE` 非空，且 `tmux` 可执行 | `tmux display -p '#{pane_id}'` 成功 |
 | 3 | 询问用户 | 宿主 Agent 有向用户提问的工具，且用户在线 | 宿主提供提问工具 |
 | 4 | 子代理 | 以上都不满足 | 宿主提供子代理工具 |
 
-两个变量同时非空时取 rex。本仓库的 `orchestrator/terminal.sh detect` 可在 shell 中判定前两序，输出 `rex`、`tmux` 或 `none`。通道不可用（命令失败、窗格被关）时，降到下一序，并写 `channel` 事件说明原因。四种通道都不可用时，停止派工并报告缺口。
+两个变量同时非空时取 rex。通道不可用（命令失败、窗格被关）时，降到下一序，并写 `channel` 事件说明原因。四种通道都不可用时，停止派工并报告缺口。
 
-通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令（第 1、2 序可用 `orchestrator/terminal.sh detect`），把结果写进 `channel` 事件。未运行判定命令不得派工；P6/P7 的 gate 校验会核对派工事件。
+通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令，把结果写进 `channel` 事件。Rex 与 tmux 可用 `node .fxcode/team-terminal.mjs detect` 判定。未运行判定命令不得派工；P6/P7 的 gate 校验会核对派工事件。
 
 #### 4.1.2 各通道做法
 
 | 步骤 | rex | tmux | 询问用户 | 子代理 |
 |---|---|---|---|---|
-| 查现有会话 | `rex block ls -s "$REX_SESSION" --json`；`rex capture -b <块> --trim` | `tmux list-panes -s -F '#{pane_id} #{pane_current_command} #{pane_current_path}'`；`tmux capture-pane -p -t <窗格>` | 问用户哪些会话已开、各担任什么角色 | 无常驻会话 |
-| 新开会话 | `rex split -s "$REX_SESSION" -b "$REX_BLOCK" --split=right --focus=false -c <项目目录> --json` | `tmux split-window -h -d -t "$TMUX_PANE" -c <项目目录> -P -F '#{pane_id}'` | 请用户在新终端启动成员程序，进入项目目录 | 每张卡新起一个子代理 |
-| 交卡 | 清输入框 → 发「读取卡文件路径」→ 单独发 Enter：`rex send-key -b <块> ctrl+u`；`rex send -b <块> '<文字>'`；`rex send-key -b <块> enter` | `tmux send-keys -t <窗格> C-u`；`tmux send-keys -t <窗格> -l '<文字>'`；`tmux send-keys -t <窗格> Enter` | 在提问里给出卡文件路径和要粘贴的一句话，请用户转交 | 把卡文件内容作为子代理的任务说明 |
+| 查现有会话 | 由派工命令读取当前窗口 | 由派工命令读取当前窗口 | 问用户哪些会话已开、各担任什么角色 | 无常驻会话 |
+| 新开会话 | 运行本节的终端派工命令 | 运行本节的终端派工命令 | 请用户在新终端启动成员程序，进入项目目录 | 每张卡新起一个子代理 |
+| 交卡 | 运行本节的终端派工命令 | 运行本节的终端派工命令 | 在提问里给出卡文件路径和要粘贴的一句话，请用户转交 | 把卡文件内容作为子代理的任务说明 |
 | 确认已开工 | `rex capture` 看到成员在执行 | `tmux capture-pane` 看到成员在执行 | 用户回复「已开始」 | 子代理返回即开工 |
 | 收回报 | 读报告文件；`capture` 只用于排查卡死 | 同 rex | 用户回复「已完成」后读报告文件 | 读子代理返回值和报告文件 |
 | 改范围或终止 | 连按两次 `ctrl+c`，清队列，再交新卡 | 连按两次 `C-c`，清队列，再交新卡 | 请用户在该会话中断 | 终止该子代理，另起新卡 |
 | 收工清理 | `rex block close <块>`，先核对该成员无未交付改动 | `tmux kill-pane -t <窗格>`，同左 | 请用户关闭 | 无 |
+
+**Rex 与 tmux 终端派工**
+
+总管必须从自己所在的窗格运行以下命令。把示例中的功能、阶段、角色、成员编号、任务卡和模型换成实际值。示例用 `CLAUDE_MODEL` 提供模型名。
+
+```sh
+node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
+  --role backend-dev --member bd-001 --card .fxcode/cards/p6-AC-001-BD.md \
+  --model "$CLAUDE_MODEL" --wait
+```
+
+- 派工命令只在总管所在窗口开窗格。不得另开标签页或窗口。开窗格和调整布局时保留当前焦点。
+- 派工命令按空间选择左右或上下分割。总管居左或居上，占约 65% 的分割空间。该命令只移动它创建的成员窗格。
+- 空间不足时，`--wait` 等待空间恢复。窗口尺寸变化后，后台监视进程重新计算布局。现有窗格无法满足最小尺寸时，保留现有成员。
+- 成员程序的顺序是 Claude Code、Codex、Pi、OpenCode。Claude Code 必须用 `--model`。缺少模型名时，向用户确认。降级时可分别用 `--codex-model`和 `--pi-model` 指定 Codex 和 Pi 的模型。
+- 派工命令验证窗口归属、布局和成员启动状态后才交卡。命令写入 `dispatch` 事件。所有程序启动失败时，报告原因并保留任务卡。
+- 成员完成上张卡且看板已有 `done` 事件时，可以沿用成员编号和模型。
+- 总管用终端输出核对成员是否开始执行任务。人工和子代理通道的做法见上表。
 
 #### 4.1.3 任务卡与回报（四种通道相同）
 
