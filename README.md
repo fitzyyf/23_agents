@@ -103,6 +103,14 @@
 | 日常开发 | 说目标即可;项目里有 `.fxcode/` 时 Agent 自动按规范开工,不必每次点名 |
 | 给需求文档、原型、需求描述 | 直接贴给 Agent;有 `.fxcode/` 时自动走需求接入 |
 
+### fxcode-team(组队)与 fxcode-dispatch(派工)
+
+| 技能 | 时机 | 触发方式 |
+|---|---|---|
+| fxcode-team | 组队、建团队、拉成员、开窗格 | 「按 fxcode-team 组队，做 F-00x」 |
+| fxcode-dispatch | 派工、派活、推进阶段 | 「派工」「把 P6 派给 backend-dev」 |
+| 规则全文 | 两技能的源规则都在 [spec/dev-team.md](spec/dev-team.md) | — |
+
 ### 操作手册
 
 对 Agent 说「请按 `skills/user-manual/SKILL.md` 编写操作手册」。提供业务资料和可访问的测试环境。技能会从同一份源稿导出 Word 和 PDF。
@@ -193,6 +201,8 @@ flowchart TB
 | `spec/`、`roles/`、`templates/` | 规范源文件、角色定义、模板 |
 | `harness/` | 校验器与安装工具(构建产物在 `harness/dist/`) |
 | `skills/fxcode-spec/` | Coding Agent 技能包 |
+| `skills/fxcode-team/` | 组队技能(源规则在 `spec/dev-team.md`) |
+| `skills/fxcode-dispatch/` | 派工技能(源规则在 `spec/dev-team.md`) |
 | `skills/pstack/` | 日常助手技能(与规范无关,装到本机使用) |
 | 目标项目的 `.fxcode/` | 规范副本、任务配置、功能规格、阶段证据 |
 | 目标项目的 `docs/` | 商务文档,不放工程产物 |
