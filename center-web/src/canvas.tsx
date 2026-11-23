@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { TaskDetail } from "./api";
-import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, linkPath, STATE } from "./scene";
+import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, eventLinkPath, linkPath, STATE } from "./scene";
 import type { IsoColor } from "./scene";
 
 /* 任务画布:spec 规则 7–11。布局与相机抄 design.md 第 3 节与 ui-prototype.html。
@@ -43,6 +43,47 @@ export function layout(detail: TaskDetail): Layout {
 const AC_COLOR: IsoColor = "green";
 const AGENT_COLOR: IsoColor = "blue";
 const EVENT_COLOR: IsoColor = "purple";
+const AC_BOX = { hw: 56, dy: 28, h: 46 };
+const AGENT_BOX = { hw: 50, dy: 25, h: 40 };
+const EVENT_BOX = { hw: 50, dy: 25, h: 38 };
+
+type Connection = NonNullable<Selection> & { path: string; acId?: string };
+
+/** Keep each arrow outside the node face and preserve the three specified relations. */
+function connections(layout: Layout): Connection[] {
+  const { task, acs, agents, events } = layout;
+  const acById = new Map(acs.map((ac) => [ac.id, ac]));
+  return [
+    ...acs.map((ac): Connection => ({
+      kind: "ac",
+      id: ac.id,
+      path: linkPath(
+        { x: task.x + 70, y: task.y + 19 },
+        { x: ac.x - AC_BOX.hw - 6, y: ac.y + AC_BOX.h / 2 },
+      ),
+    })),
+    ...agents.map((agent): Connection => ({
+      kind: "agent",
+      id: agent.id,
+      path: linkPath(
+        { x: task.x - 70, y: task.y + 24 },
+        { x: agent.x + AGENT_BOX.hw + 6, y: agent.y + AGENT_BOX.h / 2 },
+      ),
+    })),
+    ...events.map((event): Connection => {
+      const ac = event.acId ? acById.get(event.acId) : undefined;
+      const target = ac
+        ? { x: ac.x, y: ac.y + AC_BOX.dy + AC_BOX.h + 8 }
+        : { x: task.x + 42, y: task.y + 66 };
+      return {
+        kind: "event",
+        id: event.id,
+        acId: ac?.id,
+        path: eventLinkPath({ x: event.x - 34, y: event.y - 12 }, target),
+      };
+    }),
+  ];
+}
 
 const VERDICT_PILL: Record<string, { text: string; tone: string }> = {
   pass: { text: "pass", tone: "green" },
@@ -93,20 +134,14 @@ export function Canvas(props: {
 
   const isSel = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
 
-  /* 边三类(spec 规则 7):卡→AC、卡→Agent、事件→其 AC(无 AC 事件→卡) */
-  const links: string[] = useMemo(() => {
-    const out: string[] = [];
-    const t = lay.task;
-    for (const ac of lay.acs) out.push(linkPath(t.x + 70, t.y, ac.x - 56, ac.y));
-    for (const ag of lay.agents) out.push(linkPath(t.x - 70, t.y + 44, ag.x + 64, ag.y));
-    const acById = new Map(lay.acs.map((a) => [a.id, a]));
-    for (const ev of lay.events) {
-      const target = ev.acId ? acById.get(ev.acId) : undefined;
-      if (target) out.push(linkPath(ev.x, ev.y - 25, target.x, target.y + 46));
-      else out.push(linkPath(ev.x - 50, ev.y + 8, t.x + 70, t.y + 44));
-    }
-    return out;
-  }, [lay]);
+  const links = useMemo(() => connections(lay), [lay]);
+  const paintedLinks = links
+    .map((link) => ({
+      ...link,
+      highlighted: isSel(link.kind, link.id) || (selected?.kind === "ac" && selected.id === link.acId),
+    }))
+    // 共享同一段连线时，最后画高亮线。
+    .sort((a, b) => Number(a.highlighted) - Number(b.highlighted));
 
   const stateInfo = STATE[detail.state];
 
@@ -115,27 +150,37 @@ export function Canvas(props: {
       <svg width="100%" height="100%" viewBox={viewBox}>
         <Defs />
         <IsoGrid />
-        <g>
-          {links.map((d, i) => (
-            <path key={i} d={d} fill="none" stroke="var(--ink)" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" markerEnd="url(#arrow)" />
+        <g className="canvas-links" aria-hidden="true">
+          {paintedLinks.map((link) => (
+            <path
+              key={`${link.kind}:${link.id}`}
+              className="canvas-link"
+              data-highlighted={link.highlighted}
+              d={link.path}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              markerEnd="url(#arrow)"
+              vectorEffect="non-scaling-stroke"
+            />
           ))}
         </g>
         <g>
           {lay.agents.map((ag) => (
             <g key={ag.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "agent", id: ag.id })}>
-              <IsoBox x={ag.x} y={ag.y} hw={50} dy={25} h={40} color={AGENT_COLOR} icon="users" lines={[ag.id]} small hl={isSel("agent", ag.id)} />
+              <IsoBox x={ag.x} y={ag.y} {...AGENT_BOX} color={AGENT_COLOR} icon="users" lines={[ag.id]} small hl={isSel("agent", ag.id)} />
             </g>
           ))}
           {lay.acs.map((ac) => (
             <g key={ac.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "ac", id: ac.id })}>
-              <IsoBox x={ac.x} y={ac.y} hw={56} dy={28} h={46} color={AC_COLOR} icon="check" lines={[ac.id]} hl={isSel("ac", ac.id)} />
+              <IsoBox x={ac.x} y={ac.y} {...AC_BOX} color={AC_COLOR} icon="check" lines={[ac.id]} hl={isSel("ac", ac.id)} />
             </g>
           ))}
           {lay.events.map((ev) => {
             const pill = ev.verdict ? VERDICT_PILL[ev.verdict] : { text: "—", tone: "gray" };
             return (
               <g key={ev.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "event", id: ev.id })}>
-                <IsoBox x={ev.x} y={ev.y} hw={50} dy={25} h={38} color={EVENT_COLOR} icon="zap" lines={[ev.label]} small hl={isSel("event", ev.id)} />
+                <IsoBox x={ev.x} y={ev.y} {...EVENT_BOX} color={EVENT_COLOR} icon="zap" lines={[ev.label]} small hl={isSel("event", ev.id)} />
                 <PillOver x={ev.x} y={ev.y - 24} text={pill.text} tone={pill.tone} />
               </g>
             );

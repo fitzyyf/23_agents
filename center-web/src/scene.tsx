@@ -208,22 +208,19 @@ export function Typewriter({ x, y }: { x: number; y: number }) {
   );
 }
 
-/* 等距折线 + 圆角 + 箭头 */
-export function linkPath(sx: number, sy: number, tx: number, ty: number): string {
-  const dx = tx - sx;
-  const dy = ty - sy;
-  const p = (dx + 2 * dy) / 2;
-  const q = (dx - 2 * dy) / 2;
-  const m: [number, number] = p >= q ? [sx + p, sy + p / 2] : [sx + q, sy - q / 2];
-  const cut = (p1: [number, number], p2: [number, number], cc: number): [number, number] => {
-    const l = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) || 1;
-    const t = Math.min(cc, l / 2);
-    return [p1[0] + ((p2[0] - p1[0]) / l) * t, p1[1] + ((p2[1] - p1[1]) / l) * t];
-  };
-  const cc = 9;
-  const s1 = cut([sx, sy], m, cc);
-  const s2 = cut(m, [tx, ty], cc);
-  return `M${sx},${sy} L${s1[0]},${s1[1]} Q${m[0]},${m[1]} ${s2[0]},${s2[1]} L${tx},${ty}`;
+export type Point = { x: number; y: number };
+
+/** 水平切线让任务卡的连线在两端之间转弯。 */
+export function linkPath(from: Point, to: Point): string {
+  const bend = (to.x - from.x) * 0.45;
+  return `M${from.x},${from.y} C${from.x + bend},${from.y} ${to.x - bend},${to.y} ${to.x},${to.y}`;
+}
+
+/** 事件线先向上离开节点，再汇入目标下沿。 */
+export function eventLinkPath(from: Point, to: Point): string {
+  const joinY = to.y + 30;
+  const bendX = to.x + (from.x - to.x) * 0.36;
+  return `M${from.x},${from.y} C${from.x},${(from.y + joinY) / 2} ${bendX},${joinY} ${to.x},${joinY} L${to.x},${to.y}`;
 }
 
 /* 等距网格底纹(带渐隐 mask) */

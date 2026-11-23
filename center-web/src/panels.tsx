@@ -220,7 +220,6 @@ export function Guide(props: {
             <div className="guide__nav">
               <button className="btn-ghost" onClick={onRefresh}>↻ 刷新</button>
             </div>
-            <div className="guide__hint">点画布节点 ↔ 本面板同步高亮滚动</div>
           </>
         )}
       </section>

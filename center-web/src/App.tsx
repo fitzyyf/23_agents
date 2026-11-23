@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import type { Board, BoardCard, TaskDetail } from "./api";
 import { Tree, Guide } from "./panels";
@@ -11,6 +11,14 @@ import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, STATE } from "./scene";
    四态:树/画布/详情各自挂;403 三栏统一且不再发详情请求(spec 规则 12)。 */
 
 type LoadStatus = "loading" | "ok" | "error" | "empty" | "forbidden" | "notfound";
+
+const AUTH_ERRORS: Record<string, string> = {
+  invalid_credentials: "账号或口令错误",
+  invalid_request: "请输入 1–64 个字符的账号和 8–256 个字符的口令。",
+  account_locked: "尝试次数过多，账号已临时锁定。请稍后再试。",
+  network_error: "无法连接任务中心。请检查服务后重试。",
+  conflict: "任务中心已初始化。请返回登录。",
+};
 
 /* /board HTTP 状态 → 树状态(spec 四态覆盖表) */
 function boardStatus(status: number, data: Board | null): LoadStatus {
@@ -55,14 +63,16 @@ function AuthView({ onDone }: { onDone: () => void }) {
         });
         if (res.status !== 201 && res.status !== 200) {
           const body = (await res.json().catch(() => ({}))) as { error?: string };
-          setError(body.error ?? `bootstrap 失败(${res.status})`);
+          setError(AUTH_ERRORS[body.error ?? ""] ?? `创建管理员失败（${res.status}）`);
           setBusy(false);
           return;
         }
       }
       const login = await api.login(username, password);
       if (login.status === 200) onDone();
-      else setError(login.error === "invalid_credentials" ? "账号或口令错误" : `登录失败(${login.status})`);
+      else setError(AUTH_ERRORS[login.error ?? ""] ?? `登录失败（${login.status}）`);
+    } catch {
+      setError(AUTH_ERRORS.network_error);
     } finally {
       setBusy(false);
     }
@@ -71,9 +81,9 @@ function AuthView({ onDone }: { onDone: () => void }) {
   return (
     <div className="auth">
       <form className="auth__card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className="auth__brand">23 · 任务中心</div>
-        <div className="auth__hint">
-          {mode === "login" ? "登录后进入看板" : "首次使用:创建管理员账号"}
+        <div className="auth__heading">
+          <span className="brand__mark" aria-hidden="true">23</span>
+          <h1 className="auth__brand">{mode === "login" ? "任务中心" : "创建管理员"}</h1>
         </div>
         <div className="auth__field">
           <label htmlFor="auth-username">账号</label>
@@ -89,23 +99,16 @@ function AuthView({ onDone }: { onDone: () => void }) {
             <input id="auth-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
           </div>
         )}
-        {error && <div className="auth__error">{error}</div>}
+        {error && <div className="auth__error" role="alert">{error}</div>}
         <button className="auth__submit" type="submit" disabled={busy || password.length === 0}>
           {mode === "login" ? "登录" : "创建并登录"}
         </button>
-        <div className="auth__error" style={{ textAlign: "center" }}>
-          <a
-            href="#"
-            style={{ color: "var(--muted)" }}
-            onClick={(e) => {
-              e.preventDefault();
-              setMode(mode === "login" ? "bootstrap" : "login");
-              setError("");
-            }}
-          >
-            {mode === "login" ? "首次使用?创建管理员" : "返回登录"}
-          </a>
-        </div>
+        <button type="button" className="auth__alternate" disabled={busy} onClick={() => {
+          setMode(mode === "login" ? "bootstrap" : "login");
+          setError("");
+        }}>
+          {mode === "login" ? "首次使用？创建管理员" : "返回登录"}
+        </button>
       </form>
     </div>
   );
@@ -122,19 +125,21 @@ function Timeline(props: {
     <div className="timeline">
       <div className="timeline__head">
         关联事情
-        <span className="timeline__count">{detail.events.length} 条 · 点时间线与画布联动</span>
+        <span className="timeline__count">{detail.events.length} 条</span>
       </div>
       <div className="timeline__steps">
         <div className="timeline__rail" />
         {detail.events.map((ev, i) => (
-          <div
+          <button
             key={ev.id}
+            type="button"
+            aria-pressed={selected?.kind === "event" && selected.id === ev.id}
             className={selected?.kind === "event" && selected.id === ev.id ? "timeline__step is-on" : "timeline__step"}
             onClick={() => onSelect(selected?.kind === "event" && selected.id === ev.id ? null : { kind: "event", id: ev.id })}
           >
-            <div className="timeline__dot">{i + 1}</div>
-            <div className="timeline__label">{ev.operator} · {ev.summary}</div>
-          </div>
+            <span className="timeline__dot">{i + 1}</span>
+            <span className="timeline__label">{ev.operator} · {ev.summary}</span>
+          </button>
         ))}
       </div>
     </div>
@@ -215,7 +220,6 @@ export default function App() {
 
   const [selected, setSelected] = useState<Selection>(null);
   const [cam, setCam] = useState<Camera>({ x: 0, y: 0, s: 1 });
-  const zoomRef = useRef<HTMLDivElement>(null);
 
   const loadProjects = useCallback(async () => {
     const res = await api.projects();
@@ -313,16 +317,15 @@ export default function App() {
   return (
     <div className="window">
       <header className="topbar">
-        <span className="brand">23 · 任务中心</span>
-        <nav className="topnav"><b>看板</b><span>项目</span><span>成员</span></nav>
-        <span className="topbar__user">
-          {projectId}
+        <span className="brand"><span className="brand__mark" aria-hidden="true">23</span>任务中心</span>
+        <span className="topnav">看板</span>
+        <div className="topbar__user">
           <button className="theme-btn" onClick={() => {
             const html = document.documentElement;
             html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
           }}>明/暗</button>
           <button className="theme-btn" onClick={async () => { await api.logout(); setAuthed(false); }}>退出</button>
-        </span>
+        </div>
       </header>
       <div className="body">
         <Tree
@@ -334,56 +337,50 @@ export default function App() {
         />
         <section className="sheet">
           <div className="lesson-head">
-            <div className="lesson-head__crumb">
-              {projectId} <span>/</span> <b style={{ color: "var(--ink)" }}>{detail?.name ?? taskId ?? "—"}</b>
-            </div>
+            {projectId && <div className="lesson-head__crumb">{projectId}</div>}
             <div className="lesson-head__row">
               <h1>{detail?.name ?? (taskId ? taskId.split(":").pop() : "任务画布")}</h1>
-              <div className="lesson-head__meta">
-                {detail && (
-                  <span className={`chapter chapter--${STATE[detail.state].tone}`}>{STATE[detail.state].text}</span>
-                )}
-                <span style={{ fontSize: 12, color: "var(--muted)", fontWeight: 600 }}>
-                  {detail ? `${detail.acs.length} 验收 · ${detail.agents.length} Agent · ${detail.events.length} 件事` : "—"}
-                </span>
-              </div>
+              {detail && <span className={`chapter chapter--${STATE[detail.state].tone}`}>{STATE[detail.state].text}</span>}
             </div>
           </div>
           <div className="stage">
-            {live && detail && (
-              <>
+            {canvasState === "live" && detail && (
+              <div className="stage__toolbar">
                 <div className="stage__hud">
-                  <div className="chip"><span className="chip__label">状态</span><span className="chip__value">{STATE[detail.state].text.replace(/^[✓●!○] /, "")}</span></div>
                   <div className="chip"><span className="chip__label">进度</span><span className="chip__value">{detail.progress === null ? "—" : `${detail.progress}%`}</span></div>
+                  <div className="chip"><span className="chip__label">验收条件</span><span className="chip__value">{detail.acs.length}</span></div>
                   <div className="chip"><span className="chip__label">参与 Agent</span><span className="chip__value">{detail.agents.length}</span></div>
                   <div className="chip"><span className="chip__label">关联事情</span><span className="chip__value">{detail.events.length}</span></div>
                 </div>
-                <div className="stage__tools">
-                  <button className="tool" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 1.25) }))}>＋</button>
-                  <button className="tool" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 0.8) }))}>－</button>
+                <div className="stage__tools" role="group" aria-label="画布缩放">
+                  <button className="tool" aria-label="放大" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 1.25) }))}>＋</button>
+                  <button className="tool" aria-label="缩小" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 0.8) }))}>－</button>
                   <button className="tool" onClick={() => setCam({ x: 0, y: 0, s: 1 })}>适配</button>
-                  <span className="tool" ref={zoomRef} data-zoom={cam.s} style={{ cursor: "default" }}>{Math.round(cam.s * 100)}%</span>
+                  <span className="stage__zoom" data-zoom={cam.s}>{Math.round(cam.s * 100)}%</span>
                 </div>
+              </div>
+            )}
+            <div className="stage__drawing">
+              {detail && (
+                <Canvas
+                  key={taskId ?? "none"}
+                  detail={detail}
+                  cam={cam}
+                  onCam={setCam}
+                  selected={selected}
+                  onSelect={setSelected}
+                />
+              )}
+              {canvasState === "live" && detail && (
                 <div className="stage__legend">
                   <span><i className="dot" style={{ background: "#f3b47f" }} />任务卡</span>
                   <span><i className="dot" style={{ background: "#b3d79f" }} />验收条件</span>
                   <span><i className="dot" style={{ background: "#a9c5e8" }} />参与 Agent</span>
                   <span><i className="dot" style={{ background: "#cbbae6" }} />关联事情</span>
                 </div>
-              </>
-            )}
-            {/* detail 为 null 时(loading/error 等)不渲染画布,四态覆盖层顶上 */}
-            {detail && (
-              <Canvas
-                key={taskId ?? "none"}
-                detail={detail}
-                cam={cam}
-                onCam={setCam}
-                selected={selected}
-                onSelect={setSelected}
-              />
-            )}
-            {canvasState !== "live" && <StageState kind={canvasState} onRetry={canvasState === "error" ? () => { if (taskId) loadDetail(taskId); else if (projectId) loadBoard(projectId); } : undefined} />}
+              )}
+              {canvasState !== "live" && <StageState kind={canvasState} onRetry={canvasState === "error" ? () => { if (taskId) loadDetail(taskId); else if (projectId) loadBoard(projectId); } : undefined} />}
+            </div>
           </div>
           {live && detail && <Timeline detail={detail} selected={selected} onSelect={setSelected} />}
         </section>
