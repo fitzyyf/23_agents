@@ -11,7 +11,8 @@
     "recall",
     "reflect",
     "statechart",
-    "in-your-own-words"
+    "in-your-own-words",
+    "reframe"
   ],
   "exclude": [
     "statechart/scripts/test"
