@@ -68,11 +68,11 @@ Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 ### 步骤
 
 1. 确认环境。运行 `node -v`。版本须为 22 或更新。不满足时停止，告诉用户升级 Node.js。
-2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则按下面的命令取包。第一个成功的命令即为安装包。`${TMPDIR:-/tmp}/23_agents` 已存在且是 10 分钟内的克隆时直接复用，不重新克隆。
+2. 取得安装包。放在目标项目之外。本技能目录的上两级有 `install.sh` 时（即技能随完整仓库安装），以上两级目录为安装包。用户提供了本地路径时，用该路径。否则按下面的命令取包，每次都重新克隆，不用缓存，保证拿到最新版本。第一个成功的命令即为安装包。
 
    ```sh
-   # 国内优先。缓存 10 分钟：clone 后打时间戳标记，标记存在且未过期直接用
-   P="${TMPDIR:-/tmp}/23_agents"; [ -d "$P/.git" ] && [ -n "$(find "$P/.fxcode-fresh" -mmin -10 2>/dev/null)" ] || { rm -rf "$P" && (git clone --depth 1 https://gitee.com/fitzyyf/23_agents.git "$P" || git clone --depth 1 https://github.com/fitzyyf/23_agents.git "$P") && touch "$P/.fxcode-fresh"; }
+   # 国内优先。每次重新克隆，不用缓存
+   P="${TMPDIR:-/tmp}/23_agents"; rm -rf "$P" && { git clone --depth 1 https://gitee.com/fitzyyf/23_agents.git "$P" || git clone --depth 1 https://github.com/fitzyyf/23_agents.git "$P"; }
    ```
 
    若 Gitee 失败且 GitHub 也不可用，停止并报告两个命令的原文输出。不要换用其他地址。

@@ -1,14 +1,14 @@
 # 发布与升级规范
 
-本仓库的唯一版本规则。发布脚本按本规范实现，见 `scripts/release.mjs`。
+本仓库的唯一版本规则。发布脚本按本规范实现，见 `scripts/release.sh`。
 
 ## 1. 版本号
 
 | 项 | 规则 | 依据 |
 |---|---|---|
 | 唯一来源 | `package.json` 的 `version` | 安装器运行时读它写入目标项目 `.fxcode/install.json`（`harness/src/install.mts:261`） |
-| 格式 | `主版本.次版本.修订号`，遵循 SemVer 2.0.0 | https://semver.org/lang/zh-CN/ |
-| Git tag | `v<版本>`，附注 tag，如 `v1.1.0` | 一版本一 tag，不重复 |
+| 格式 | `x.y.z`，遵循 SemVer 2.0.0 | https://semver.org/lang/zh-CN/ |
+| Git tag | `<版本>` 本身（即 `x.y.z`），附注 tag，如 `1.1.0`，不带前缀 | 一版本一 tag，不重复；tag 名与版本号完全一致 |
 | 其他位置 | 不手工改版本号。`harness/dist/` 是构建产物，不嵌版本号；已接入项目的 `install.json` 在重跑安装器时更新 | 已核对 `grep 1.0.0 harness/dist/` 无命中 |
 
 ## 2. 升级判定
@@ -25,8 +25,8 @@
 
 | 步骤 | 命令 | 执行者 |
 |---|---|---|
-| 1 预检 | `npm run release -- check <版本>` | Agent 或人 |
-| 2 写版本号 | `npm run release -- bump <版本>`（内含同款预检） | Agent 可执行，只写 `package.json` |
+| 1 预检 | `sh scripts/release.sh check <版本>` | Agent 或人 |
+| 2 写版本号 | `sh scripts/release.sh bump <版本>`（内含同款预检） | Agent 可执行，只写 `package.json` |
 | 3 核对改动 | `git status --short`，确认无无关文件 | 23.yyf |
 | 4 提交并打 tag | 脚本打印的 `git add` / `git commit` / `git tag` 命令 | 仅 23.yyf |
 | 5 推送 | 两个远程都要推：`git push gitee main --follow-tags` 和 `git push origin main --follow-tags` | 仅 23.yyf |
@@ -36,7 +36,7 @@
 1. `npm run typecheck` 通过。
 2. `npm test` 通过。
 3. 版本号合法且大于当前版本。
-4. tag `v<版本>` 不存在。
+4. tag `<版本>` 不存在。
 
 ## 4. 已接入项目升级 fxcode Spec
 
