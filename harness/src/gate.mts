@@ -23,7 +23,7 @@ const REPORTER = ".fxcode/test-reporter.mjs";
 const CONTRACT = ".fxcode/CONTRACT.md";
 const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"] as const;
 const RESPONSIBLE = [
-  "spec-owner、domain-expert", "spec-owner", "system-architect",
+  "team-lead、domain-expert", "team-lead", "system-architect",
   "system-architect", "system-architect（有待裁决项时御零使确认）", "backend-dev 或 frontend-dev",
   "e2e-dev", "御零使",
 ];

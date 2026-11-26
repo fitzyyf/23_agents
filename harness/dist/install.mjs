@@ -326,10 +326,13 @@ const retiredFiles = [
     `${projectFolder}/roles/unit-tester.md`,
     `${projectFolder}/roles/e2e-tester.md`,
     `${projectFolder}/roles/acceptance-tester.md`,
+    `${projectFolder}/roles/spec-owner.md`,
     `${projectFolder}/templates/intake/card-intake-de.md`,
+    `${projectFolder}/templates/intake/card-intake-so.md`,
+    `${projectFolder}/team.md`,
 ];
 // Upgrade aligns installer-owned spec and tool files to the package. Entry files and
-// project data (task.json, center.json, evidence/, team.md, cards/, product/, features/) stay.
+// project data (task.json, center.json, evidence/, cards/, product/, features/) stay.
 function upgradeProject(root, check) {
     const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;
     const updated = [];

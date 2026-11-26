@@ -42,12 +42,11 @@ Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 | 原型（附带或单独给出） | 第 6 节。单独给出时，推断项只进疑点 |
 
 1. 原件存入 `.fxcode/product/sources/`。不改原件。
-2. 总管按 `.fxcode/dev-team.md` 第 4.1 节选派工通道，用 `.fxcode/templates/intake/card-intake-so.md` 写卡，派给 spec-owner。
-3. 有原型时，另写卡派给 frontend-dev 做原型盘点。文件范围不重叠时可并行。
-4. 收到 `done:` 后，核对报告第一段的接卡四项检查结论齐全（`.fxcode/CONTRACT.md` 第 4.8.2 节）。疑点涉及业务口径时，另写卡派给 domain-expert 提供口径与业务证据。
-5. 疑点合并成一轮提问。最多 10 项，按影响排序，每项给选项和推荐。成员回「按推荐」时逐条写确认日期。
-6. 疑点全部定案后，按 `intake.md` 第 8 节准备 `task.json`，运行 `node .fxcode/gate.mjs check p1`。
-7. 当前还有未签字的功能时，新功能只进需求池，签字后再开 P1。
+2. 总管自己承担需求接入（spec-owner 已并入 team-lead）：按 `intake.md` 保存原件、写来源映射、拆功能、写 `need.md` 草稿。原型另写卡派给 frontend-dev 盘点，文件范围不重叠时可并行。
+3. 疑点涉及业务口径时，另写卡派给 domain-expert 提供口径与业务证据。
+4. 疑点合并成一轮提问。最多 10 项，按影响排序，每项给选项和推荐。成员回「按推荐」时逐条写确认日期。
+5. 疑点全部定案后，按 `intake.md` 第 8 节准备 `task.json`，运行 `node .fxcode/gate.mjs check p1`。
+6. 当前还有未签字的功能时，新功能只进需求池，签字后再开 P1。
 
 回报用户：功能清单和顺序；段落覆盖数（无去向必须为 0）；本轮疑点；下一步。
 

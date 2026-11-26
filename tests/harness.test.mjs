@@ -59,8 +59,8 @@ function initTask(root, customize = () => {}) {
     const config = readJson(root, ".fxcode/task.example.json");
     customize(config);
     writeJson(root, ".fxcode/task.json", config);
-    // 开工即按 dev-team.md M-4.5 写派工事件，作为 P6 团队模式证据。
-    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | spec-owner | so-001 | test\n`);
+    // 开工即按 dev-team.md 第 4.1.1 节与 M-4.5 写通道判定和派工事件，作为 P6 团队模式证据。
+    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | channel | ${config.feature} | rex\n2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | team-lead | tl-001 | test\n`);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
         const signoff = ["p5", "p8"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
@@ -510,7 +510,6 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     const root = tempProject(context, true);
     node(root, installer, [root, "--agent", "codex"]);
     write(root, ".fxcode/task.json", JSON.stringify({ feature: "F-900-kept" }));
-    write(root, ".fxcode/team.md", "# team\n");
     write(root, ".fxcode/evidence/p1/note.txt", "kept\n");
     // 漂移一个规范文件，删掉一个新版本文件。
     write(root, ".fxcode/START.md", readFileSync(join(root, ".fxcode/START.md"), "utf8") + "\n<!-- drift -->\n");
@@ -519,6 +518,7 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     write(root, ".fxcode/roles/code-reviewer.md", "# old\n");
     write(root, ".fxcode/templates/intake/card-intake-de.md", "# old\n");
     write(root, ".fxcode/roles/acceptance-tester.md", "# old\n");
+    write(root, ".fxcode/team.md", "# team\n");
 
     const preview = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade", "--check"]).stdout);
     assert.equal(preview.mode, "upgrade-check");
@@ -526,7 +526,7 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     assert.ok(preview.files.missing.includes(".fxcode/intake.md"));
     assert.equal(existsSync(join(root, ".fxcode/intake.md")), false);
     assert.equal(readFileSync(join(root, ".fxcode/START.md"), "utf8").includes("drift"), true);
-    assert.deepEqual(preview.files.retired, [".fxcode/roles/code-reviewer.md", ".fxcode/roles/acceptance-tester.md", ".fxcode/templates/intake/card-intake-de.md"]);
+    assert.deepEqual(preview.files.retired, [".fxcode/roles/code-reviewer.md", ".fxcode/roles/acceptance-tester.md", ".fxcode/templates/intake/card-intake-de.md", ".fxcode/team.md"]);
     assert.equal(existsSync(join(root, ".fxcode/roles/code-reviewer.md")), true);
 
     const report = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
@@ -540,9 +540,9 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     assert.equal(existsSync(join(root, ".fxcode/roles/code-reviewer.md")), false);
     assert.equal(existsSync(join(root, ".fxcode/templates/intake/card-intake-de.md")), false);
     assert.equal(existsSync(join(root, ".fxcode/roles/acceptance-tester.md")), false);
+    assert.equal(existsSync(join(root, ".fxcode/team.md")), false);
     // 项目数据与证据保持原样。
     assert.equal(readJson(root, ".fxcode/task.json").feature, "F-900-kept");
-    assert.equal(readFileSync(join(root, ".fxcode/team.md"), "utf8"), "# team\n");
     assert.equal(readFileSync(join(root, ".fxcode/evidence/p1/note.txt"), "utf8"), "kept\n");
 });
 
