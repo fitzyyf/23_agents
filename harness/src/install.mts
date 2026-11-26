@@ -65,6 +65,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
     "agent-template.md": "templates/agent-template.md",
     "SPEC-protocol.md": "spec/SPEC-protocol.md",
     "gherkin.md": "spec/gherkin.md",
+    "db-design.md": "spec/db-design.md",
     "dev-team.md": "spec/dev-team.md",
     "intake.md": "spec/intake.md",
   };

@@ -52,6 +52,7 @@ function projectFiles(project, version) {
         "agent-template.md": "templates/agent-template.md",
         "SPEC-protocol.md": "spec/SPEC-protocol.md",
         "gherkin.md": "spec/gherkin.md",
+        "db-design.md": "spec/db-design.md",
         "dev-team.md": "spec/dev-team.md",
         "intake.md": "spec/intake.md",
     };
