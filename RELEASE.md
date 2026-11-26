@@ -21,21 +21,27 @@
 
 ## 3. 发布流程
 
-发布 = 一个提交 + 一个附注 tag。提交、打 tag、推送全部由项目负责人 23.yyf 执行；脚本与 Agent 只做预检和打印命令，不执行任何 git 写操作。
+发布 = 一个提交 + 一个附注 tag。`run` 子命令代跑全部步骤；git 写操作只发生在 23.yyf 亲自运行 `run` 时。Agent 只用 `check` / `bump` / `--dry-run`。
 
 | 步骤 | 命令 | 执行者 |
 |---|---|---|
 | 1 预检 | `sh scripts/release.sh check <版本>` | Agent 或人 |
 | 2 写版本号 | `sh scripts/release.sh bump <版本>`（内含同款预检） | Agent 可执行，只写 `package.json` |
-| 3 核对改动 | `git status --short`，确认无无关文件 | 23.yyf |
-| 4 提交并打 tag | 脚本打印的 `git add` / `git commit` / `git tag` 命令 | 仅 23.yyf |
-| 5 推送 | 两个远程都要推：`git push gitee main --follow-tags` 和 `git push origin main --follow-tags` | 仅 23.yyf |
+| 3 一键发布 | `sh scripts/release.sh run <版本>`：预检 → 写版本号（版本不同才写）→ `git status --short` → `git add -A` → `git commit` → `git tag -a` → 推送 gitee 与 origin | 仅 23.yyf |
+| 预演 | `sh scripts/release.sh run <版本> --dry-run`：跑完整预检并打印将执行的命令，不写文件、不碰 git | Agent 或人 |
+
+`run` 补充规则：
+
+- 版本号允许等于当前版本（已 bump 的重入）；小于当前版本拒绝。
+- `git add -A` 后无可提交改动即中止——发布必须包含一个提交。
+- 推送任一远程失败时给出补推命令并退出码 1；提交与 tag 已在本地，不回滚。两个远程都必须推成功。
+- 运行前先看 `git status --short`（脚本会先打印一份），确认无无关文件。
 
 预检内容（不通过即退出码 1，不写任何文件）：
 
 1. `npm run typecheck` 通过。
 2. `npm test` 通过。
-3. 版本号合法且大于当前版本。
+3. 版本号合法且大于当前版本（`run` 允许等于当前版本）。
 4. tag `<版本>` 不存在。
 
 ## 4. 已接入项目升级 fxcode Spec
