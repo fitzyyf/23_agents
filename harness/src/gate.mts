@@ -329,14 +329,18 @@ class Gate {
     return Number(counts[0][1]);
   }
 
-  // M-4.5 每次派工写 board.log。P6 校验以 dispatch 事件为团队模式证据，
-  // 防止单会话代跑整条链。事件行格式见 dev-team.md 第 4.1 节。
+  // M-4.5 与 M-17.3.1：派工写 board.log。P6 校验以 channel + dispatch 事件为团队模式
+  // 证据，防止单会话代跑整条链：通道判定（channel）必须先于本功能首条派工（dispatch）。
+  // 事件行格式见 dev-team.md 第 4.1 节。
   private requireDispatch(): void {
     const log = projectPath(".fxcode/board.log");
     requireCondition(isFile(log), "未按团队模式派工：缺少 .fxcode/board.log。按 dev-team.md 第 4 节派工并写 dispatch 事件后重新校验");
-    const dispatched = readFileSync(log, "utf8").split("\n")
-      .some((line) => line.includes(`| dispatch | ${this.feature} |`));
-    requireCondition(dispatched, `未按团队模式派工：.fxcode/board.log 缺少 ${this.feature} 的 dispatch 事件。按 dev-team.md 第 4 节派工后再校验`);
+    const events = readFileSync(log, "utf8").split("\n").map((line) => line.split(" | "));
+    const firstDispatch = events.findIndex((event) => event[1] === "dispatch" && event[2] === this.feature);
+    requireCondition(firstDispatch >= 0, `未按团队模式派工：.fxcode/board.log 缺少 ${this.feature} 的 dispatch 事件。按 dev-team.md 第 4 节派工后再校验`);
+    const channel = events.findIndex((event) => event[1] === "channel" && event[2] === this.feature);
+    requireCondition(channel >= 0 && channel < firstDispatch,
+      `派工前未做通道判定：.fxcode/board.log 缺少 ${this.feature} 的 channel 事件，或 channel 晚于首条 dispatch。按 dev-team.md 第 4.1.1 节运行通道判定命令并补写 channel 事件后重新校验`);
   }
 
   check(stage: Stage): void {

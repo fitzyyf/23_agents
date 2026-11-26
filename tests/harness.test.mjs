@@ -296,10 +296,16 @@ test("F-006 team mode. P6 requires a dispatch event for the feature and unit evi
     write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
     // 派工记录属于其他功能：同样拒绝。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | spec-owner | so-001 | test\n");
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | team-lead | tl-001 | test\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
-    // 补上本功能的派工事件后放行。
-    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n`);
+    // 派工前未写本功能 channel 事件：拒绝（通道判定先于派工，dev-team.md 第 4.1.1 节）。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n");
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
+    // channel 晚于首条 dispatch：同样拒绝。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
+    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
+    // 补上先于派工的 channel 事件后放行。
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n");
     gate(root, ["red", "AC-001"]);
     write(root, "example.mjs", "export const total = () => 1;\n");
     gate(root, ["green", "AC-001"]);

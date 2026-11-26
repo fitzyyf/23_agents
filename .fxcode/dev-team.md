@@ -11,6 +11,8 @@
 
 角色身份写在 `roles/*.md`。接入项目后，按 `.fxcode/START.md` 读取项目规则、规范、角色和任务卡。
 
+对话约定：御零使与总管对话时，指令中的「你」默认指整个团队（总管与全体成员），不是总管本人。面向执行成员的指示由总管转派对应角色，结果以团队名义回报。
+
 ---
 
 ## 2. 角色与缩写
@@ -20,7 +22,6 @@
 | 角色 | 缩写 | 会话名前缀 | 身份文件 |
 |---|---|---|---|
 | team-lead | TL | `tl` | `roles/team-lead.md` |
-| spec-owner | SO | `so` | `roles/spec-owner.md` |
 | domain-expert | DE | `de` | `roles/domain-expert.md` |
 | system-architect | SA | `sa` | `roles/system-architect.md` |
 | backend-dev | BD | `bd` | `roles/backend-dev.md` |
@@ -50,14 +51,15 @@ rex 块 / tmux 窗格 / 用户终端 / 子代理实例: sa-001   ← 一个正�
 | M-3.2 | 一个角色可有多个会话（如两个 backend-dev） | MAY |
 | M-3.3 | 一个会话只承担一个角色的职责 | MUST |
 | M-3.4 | 角色无会话时，其阶段暂停，不跳过 | MUST |
+| M-3.5 | 组队和派工前先查现有会话：已有同角色且空闲的成员优先复用，不新开会话。成员身份以 `.fxcode/board.log` 的 `dispatch` 事件为准，派工状态用 `node .fxcode/team-terminal.mjs board` 生成，不登记角色清单文件 | MUST |
 
 会话生命周期：
 
 | 事件 | 动作 |
 |---|---|
 | 开工 | 创建会话，写 `.fxcode/board.log` 事件 `dispatch` |
-| 收工 | 会话内跑阶段校验，写证据，写 `.fxcode/board.log` 事件 `done` |
-| 阻塞 | 写 `.fxcode/board.log` 事件 `blocked`，上报 team-lead |
+| 收工 | 会话内跑阶段校验，写证据。`done` 事件为可选审计 |
+| 阻塞 | 上报 team-lead。`blocked` 事件为可选审计 |
 | 空闲 | 保留会话，不销毁。等待下一次派工 |
 
 ---
@@ -76,14 +78,14 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 
 | 缺口 | 派给 | 输入 | 产出 |
 |---|---|---|---|
-| 有 PRD、原型或描述，未接入 | spec-owner | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
+| 有 PRD、原型或描述，未接入 | team-lead | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
 | 原型未盘点 | frontend-dev | 原型原件 | `prototype-map.md` |
 | 接入疑点涉及业务口径 | domain-expert | 原件、`need.md` 草稿的疑点 | 口径结论与业务证据 |
-| need.md 缺失 | spec-owner | PRD、业务口径 | `need.md` |
-| AC 不可判定 | spec-owner | `need.md` | `spec.md` |
+| need.md 缺失 | team-lead | PRD、业务口径 | `need.md` |
+| AC 不可判定 | team-lead | `need.md` | `spec.md` |
 | model.md 不完整 | system-architect | `spec.md` | `model.md` |
 | 设计缺失 | system-architect | `model.md` | `design.md`、`api.md` |
-| 实现缺失 | backend-dev / frontend-dev | `design.md` | 代码 |
+| 实现缺失 | backend-dev / frontend-dev | `design.md`、`tasks.md` | 代码 |
 | 单元测试缺失 | 承担实现的 backend-dev / frontend-dev | `spec.md`、`design.md` | 单元测试、红绿证据、单元证据、P6 证据 |
 | e2e 或接口测试缺失 | e2e-dev | `spec.md`、`design.md` | e2e 与接口测试、运行结果 |
 | 设计歧义收敛缺失 | system-architect 列点。`待裁决：N` 大于 0 时御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图、`待裁决：N`） |
@@ -104,18 +106,18 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 #### 4.1.1 选择顺序
 
-按下表自上而下，取第一个满足的通道。选定后写入 `.fxcode/board.log` 事件 `channel`。
+先按最少配置和 board 可复用成员算出本次需新派的执行成员数，再按下表自上而下取第一个满足的通道。选定后写入 `.fxcode/board.log` 事件 `channel`。
 
 | 序 | 通道 | 判定条件 | 判定命令 |
 |---|---|---|---|
-| 1 | rex | 环境变量 `REX_SESSION`、`REX_BLOCK` 非空，且 `rex` 可执行 | `rex whoami --json` 成功 |
-| 2 | tmux | 环境变量 `TMUX`、`TMUX_PANE` 非空，且 `tmux` 可执行 | `tmux display -p '#{pane_id}'` 成功 |
-| 3 | 询问用户 | 宿主 Agent 有向用户提问的工具，且用户在线 | 宿主提供提问工具 |
-| 4 | 子代理 | 以上都不满足 | 宿主提供子代理工具 |
+| 1 | 子代理 | 需新派 1 个执行成员，且宿主有子代理工具 | 宿主提供子代理工具 |
+| 2 | rex | 需新派 2 个及以上执行成员，用户已对话确认成员与会话，`REX_SESSION`、`REX_BLOCK` 非空，且 `rex` 可执行 | `rex whoami --json` 成功 |
+| 3 | tmux | 同 rex，`TMUX`、`TMUX_PANE` 非空，且 `tmux` 可执行 | `tmux display -p '#{pane_id}'` 成功 |
+| 4 | 询问用户 | 序 1 不满足；或序 2、3 都不满足 | 宿主提供提问工具，且用户在线 |
 
-两个变量同时非空时取 rex。通道不可用（命令失败、窗格被关）时，降到下一序，并写 `channel` 事件说明原因。四种通道都不可用时，停止派工并报告缺口。
+单成员自动组队：走子代理，不询问用户，不开窗格。多成员先与用户对话确认成员、角色、会话安排，确认后才进入序 2 至 4。通道不可用（命令失败、窗格被关）时，降到下一序，并写 `channel` 事件说明原因。四种通道都不可用时，停止派工并报告缺口。
 
-通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令，把结果写进 `channel` 事件。Rex 与 tmux 可用 `node .fxcode/team-terminal.mjs detect` 判定。未运行判定命令不得派工；P6 的 gate 校验会核对派工事件。
+通道判定是开工必跑步骤，不是判断题。总管在派工前必须运行判定命令，把结果写进 `channel` 事件。Rex 与 tmux 可用 `node .fxcode/team-terminal.mjs detect` 判定。未运行判定命令不得派工；P6 的 gate 校验核对 `channel` 事件先于本功能首条 `dispatch` 事件。
 
 #### 4.1.2 各通道做法
 
@@ -136,15 +138,16 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 ```sh
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
   --role backend-dev --member bd-001 --card .fxcode/cards/p6-AC-001-BD.md \
-  --model "$CLAUDE_MODEL" --wait
+  --agent claude --model "$CLAUDE_MODEL" --wait
 ```
 
 - 派工命令只在总管所在窗口开窗格。不得另开标签页或窗口。开窗格和调整布局时保留当前焦点。
 - 派工命令按空间选择左右或上下分割。总管居左或居上，占约 65% 的分割空间。该命令只移动它创建的成员窗格。
 - 空间不足时，`--wait` 等待空间恢复。窗口尺寸变化后，后台监视进程重新计算布局。现有窗格无法满足最小尺寸时，保留现有成员。
-- 成员程序的顺序是 Claude Code、Codex、Pi、OpenCode。Claude Code 必须用 `--model`。缺少模型名时，向用户确认。降级时可分别用 `--codex-model`和 `--pi-model` 指定 Codex 和 Pi 的模型。
+- 成员程序由总管按成员指定：派工命令加 `--agent`，取值为 `claude`、`codex`、`pi`、`opencode`，不同成员可混用。只装了一个可用程序时可省略，命令自动使用；装了多个时必须指定，命令不取第一个。指定的程序不可用或启动失败时，命令报错，不换其他程序。Claude Code 必须用 `--model`。缺少模型名时，向用户确认。`--codex-model`、`--pi-model` 分别指定 Codex 和 Pi 的模型。OpenCode 的交互界面不接受命令行模型参数，派驻 OpenCode 时在该程序内选择模型。
+- `--thinking` 只设置本进程的思考级别，不改程序的全局配置。可选值按程序不同：Claude 为 low、medium、high、xhigh、max；Codex 为 none、minimal、low、medium、high、xhigh、max、ultra、persistent；Pi 为 off、minimal、low、medium、high、xhigh、max。OpenCode 的交互界面没有思考级别参数，不能用 `--thinking`。省略时用程序自身的配置。级别名称以各程序 `--help` 为准。
 - 派工命令验证窗口归属、布局和成员启动状态后才交卡。命令写入 `dispatch` 事件。所有程序启动失败时，报告原因并保留任务卡。
-- 成员完成上张卡且看板已有 `done` 事件时，可以沿用成员编号和模型。
+- 成员完成上张卡且看板已有 `done` 事件时，可以沿用成员编号、模型和思考级别。三者有一项不同时报错，改用新的成员编号。
 - 总管用终端输出核对成员是否开始执行任务。人工和子代理通道的做法见上表。
 
 #### 4.1.3 任务卡与回报（四种通道相同）
@@ -156,7 +159,7 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 | 报告文件 | `.fxcode/cards/<卡名>-report.md`，由接卡角色写 |
 | 接卡检查与报告 | 按 `CONTRACT.md` 第 4.8.1 节模板的「报告」「接卡检查」两段和第 4.8.2 节 |
 | 报告末行 | `done: <完成内容>` 或 `blocked: <原因与需要谁处理>` |
-| 看板 | 派工写 `dispatch`。收到 `done:` 且四项检查结论齐全时写 `done`；不齐全时退回，不写 `done`。收到 `blocked:` 写 `blocked` |
+| 看板 | 派工写 `dispatch`（必写）。收到 `done:` 且四项检查结论齐全时收卡，不齐全时退回；收到 `blocked:` 时修卡重派或上报。`done`、`blocked` 事件为可选审计 |
 
 #### 4.1.4 规则
 
@@ -173,24 +176,28 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 | M-4.14 | 阶段收工仍以 `gate.mjs` 证据为准。通道回报不代替证据 | MUST |
 | M-4.15 | 卡里写明 Git 红线：成员不执行改变工作区、暂存区、提交历史的命令 | MUST |
 | M-4.16 | 卡按 `CONTRACT.md` 第 4.8.1 节模板写。段落齐全，不留空 | MUST |
+| M-4.17 | 同一阶段内，上游任务卡未 `done` 时不得派下游任务卡。卡上的任务编号与依赖取自 `tasks.md` | MUST |
+| M-4.18 | 多个成员程序可用时必须用 `--agent` 指定；不同成员可使用不同程序。禁止默认取第一个 | MUST |
+| M-4.19 | 思考级别只设置本进程。禁止修改 `settings.json`、`config.toml` 等全局配置 | MUST |
 
 #### 4.1.5 通道选择流程
 
 ```mermaid
 flowchart TD
-  S[会话开始] --> R{REX_SESSION 非空<br/>且 rex whoami 成功?}
+  S[会话开始] --> N{需新派几个执行成员?<br/>最少配置 - board 可复用}
+  N -- 1 个 --> A{宿主有子代理工具?}
+  A -- 是 --> CA[通道 子代理<br/>自动组队，不问用户]
+  A -- 否 --> CQ[通道 询问用户]
+  N -- 2 个及以上 --> D[与用户对话确认<br/>成员、角色、会话安排]
+  D --> R{rex whoami 成功?}
   R -- 是 --> CR[通道 rex]
-  R -- 否 --> T{TMUX 非空<br/>且 tmux display 成功?}
+  R -- 否 --> T{tmux display 成功?}
   T -- 是 --> CT[通道 tmux]
-  T -- 否 --> Q{宿主有提问工具<br/>且用户在线?}
-  Q -- 是 --> CQ[通道 询问用户]
-  Q -- 否 --> A{宿主有子代理工具?}
-  A -- 是 --> CA[通道 子代理]
-  A -- 否 --> X[停止派工<br/>报告缺口]
-  CR --> L[写 board.log channel]
+  T -- 否 --> CQ
+  CA --> L[写 board.log channel]
+  CR --> L
   CT --> L
   CQ --> L
-  CA --> L
 ```
 
 ---
@@ -199,8 +206,8 @@ flowchart TD
 
 | 产出物 | 执行者 | 执行者自己运行 | 人工确认 |
 |---|---|---|---|
-| `need.md` | spec-owner | `check p1` | 疑点由有权限的人裁决 |
-| `spec.md` | spec-owner | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
+| `need.md` | team-lead | `check p1` | 疑点由有权限的人裁决 |
+| `spec.md` | team-lead | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
 | `model.md`、`design.md`、`api.md`、`tasks.md` | system-architect | `check p3`、`check p4` | 争议与歧义在 P5 计入待裁决项 |
 | `review-design.md` | system-architect | `check p5` | `待裁决：N` 大于 0 时，御零使确认，再运行 `attest p5` |
 | 后端代码、前端代码及其单元测试 | 承担实现的 backend-dev、frontend-dev | `red`、`green`、`unit`、`check p6` | 无 |
@@ -216,7 +223,7 @@ flowchart TD
 
 | 场景 | 角色 |
 |---|---|
-| 后端功能 | TL、SO、SA、BD、ED |
+| 后端功能 | TL、SA、BD、ED |
 | 有界面功能 | 上述 + FD |
 | 涉及待定业务口径 | 上述 + DE |
 | 有知识沉淀需求 | 上述 + KM |
@@ -224,7 +231,7 @@ flowchart TD
 | # | 规则 | 等级 |
 |---|---|---|
 | M-6.1 | 最少配置必须覆盖 P1 至 P8 每个阶段的责任角色 | MUST |
-| M-6.2 | TL 不可同时承担任何产出角色 | MUST |
+| M-6.2 | TL 只承担 P1、P2 产出（需求接入、need.md、spec.md）；P3 至 P8 的产出角色不派给 TL | MUST |
 ---
 
 ## 7. 待裁决上报
@@ -259,7 +266,7 @@ Agent 声明完成时，按顺序执行：
 | 2 | 跑该阶段校验。Hook 未加载时直接运行命令 | 证据 JSON |
 | 3 | 运行 `node .fxcode/gate.mjs unit`，执行按语言接入的单元测试 | 单元证据 JSON |
 | 4 | 检索知识库，写入 `kb_refs` | 证据字段 |
-| 5 | 写 `.fxcode/board.log` 事件 `done` | 看板日志 |
+| 5 | 可选：写 `.fxcode/board.log` 事件 `done` | 看板日志 |
 | 6 | 将证据交 team-lead | 交接记录 |
 
 | # | 规则 | 等级 |
@@ -277,7 +284,7 @@ Agent 声明完成时，按顺序执行：
 | 角色 | 看板职责 | 知识库职责 |
 |---|---|---|
 | team-lead | 写 `.fxcode/board.log` | 收工核对条目 |
-| 各产出角色 | 收工时写 `.fxcode/board.log` | 失败项写条目 |
+| 各产出角色 | 收工时可选写 `.fxcode/board.log` 审计事件 | 失败项写条目 |
 | knowledge-manager | 汇总未闭环项 | 整理条目、生成 WIKI、计量 `refs` |
 
 ---
@@ -287,7 +294,7 @@ Agent 声明完成时，按顺序执行：
 | # | 禁令 | 等级 |
 |---|---|---|
 | M-10.1 | 禁止无会话的角色产出物进入阶段 | MUST |
-| M-10.2 | 禁止未在 `.fxcode/team.md` 登记的角色参与 | MUST |
+| M-10.2 | 禁止派 `roles/*.md` 未枚举的角色 | MUST |
 | M-10.3 | 禁止一个会话兼任两个角色 | MUST |
 | M-10.4 | 禁止 team-lead 写代码或写测试 | MUST |
 | M-10.5 | 禁止 Agent 自行裁决规范歧义 | MUST |

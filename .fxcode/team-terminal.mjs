@@ -23,6 +23,15 @@ const waitForSize = 250;
 const submitDelay = 500;
 const token = /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
 const modelName = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/;
+const thinkingName = /^[a-z][a-z0-9-]*$/;
+// Each program lists its own levels in `--help`. Pi only warns on an unknown
+// level and Codex accepts any string, so the dispatcher checks the vocabulary.
+// OpenCode has no thinking switch in its interactive interface.
+const thinkingLevels = {
+  claude: ["low", "medium", "high", "xhigh", "max"],
+  codex: ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
+  pi: ["off", "minimal", "low", "medium", "high", "xhigh", "max"],
+};
 
 function requireValue(condition, message) {
   if (!condition) throw new Error(message);
@@ -329,6 +338,25 @@ async function awaitAgent(status) {
   return false;
 }
 
+// dev-team.md 第 3 节：成员派工状态由本命令从 board.log 生成，不登记角色清单文件。
+// 每个「角色+会话」取最新事件定状态：dispatch=已派工，done=空闲，blocked=阻塞。行序即时间序。
+function board(root) {
+  const path = join(root, ".fxcode", "board.log");
+  requireValue(existsSync(path), "缺少 .fxcode/board.log。按 dev-team.md 第 4 节派工");
+  const states = { dispatch: "已派工", done: "空闲", blocked: "阻塞" };
+  const rows = new Map();
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    const event = line.split(" | ");
+    if (!states[event[1]]) continue;
+    rows.set(`${event[4]} ${event[5]}`, { role: event[4], member: event[5],
+      feature: event[2], stage: event[3], state: states[event[1]], time: event[0] });
+  }
+  process.stdout.write("| 角色 | 会话 | 功能 | 阶段 | 派工状态 | 最后事件时间 |\n|---|---|---|---|---|---|\n");
+  for (const row of rows.values()) {
+    process.stdout.write(`| ${row.role} | ${row.member} | ${row.feature} | ${row.stage} | ${row.state} | ${row.time} |\n`);
+  }
+}
+
 function cardPath(root, input) {
   requireValue(input && !isAbsolute(input), "必须提供项目内的任务卡路径");
   let card;
@@ -352,22 +380,57 @@ function previousAssignment(board, role, member) {
   if (latest?.[1] !== "done") return;
   const dispatch = events.findLast((event) => event[1] === "dispatch");
   if (!dispatch) return;
-  const [verified, backend, agent, model, pane] = (dispatch[6] ?? "").split(" ");
-  if (verified === "terminal-verified" && agents.includes(agent)) return { backend, agent, model, pane };
+  const fields = (dispatch[6] ?? "").split(" ");
+  const [verified, backend, agent, model, pane] = fields;
+  // Records written before the thinking field end after the card name.
+  const level = fields.slice(6).find((field) => field.startsWith("thinking="));
+  if (verified === "terminal-verified" && agents.includes(agent)) {
+    return { backend, agent, model, pane, thinking: level?.slice("thinking=".length) ?? "默认" };
+  }
+}
+
+/** Build the program's own process-scoped thinking switch. */
+function programArgs(name, model, thinking) {
+  const args = model ? ["--model", model] : [];
+  if (!thinking) return args;
+  switch (name) {
+    case "claude":
+      return [...args, "--effort", thinking];
+    case "codex":
+      return [...args, "-c", `model_reasoning_effort="${thinking}"`];
+    case "pi":
+      return [...args, "--thinking", thinking];
+    default:
+      // OpenCode's interactive interface has no thinking switch.
+      throw new Error(`${name} 没有命令行思考级别参数`);
+  }
 }
 
 async function dispatch(host, state, root, options) {
-  const { feature, stage, role, member, model, card: input } = options;
+  const { feature, stage, role, member, model, card: input, agent } = options;
   requireValue([feature, stage, role, member].every((value) => value && token.test(value)),
     "必须提供 --feature、--stage、--role 和 --member");
   for (const option of ["model", "codex-model", "pi-model"]) {
     requireValue(!options[option] || modelName.test(options[option]), "模型名格式无效");
   }
+  requireValue(!options["opencode-model"],
+    "OpenCode 的交互界面不接受命令行模型参数。请在 OpenCode 内选择模型");
+  requireValue(!options.thinking || thinkingName.test(options.thinking), "思考级别格式无效");
+  requireValue(!agent || agents.includes(agent), `--agent 只接受 ${agents.join("、")}`);
   const card = cardPath(root, input);
   const board = join(root, ".fxcode", "board.log");
   const executable = new Map(agents.map((name) => [name, findExecutable(name)]));
-  if (executable.get("claude")) requireValue(model, "Claude Code 缺少模型名。请提供 --model");
+  const available = agents.filter((name) => executable.get(name));
+  requireValue(available.length > 0, "没有可用的成员程序。请安装 claude、codex、pi 或 opencode");
+  requireValue(agent || available.length === 1,
+    `可用程序有 ${available.join("、")}。请用 --agent 指定成员程序`);
+  const selected = agent ?? available[0];
+  requireValue(executable.get(selected), `指定的程序 ${selected} 不在 PATH 中`);
+  if (selected === "claude") requireValue(model, "Claude Code 缺少模型名。请提供 --model");
   const modelFor = (name) => name === "claude" ? model : options[`${name}-model`];
+  const thinking = options.thinking;
+  requireValue(selected !== "opencode" || !thinking,
+    "OpenCode 的交互界面不接受命令行思考级别。请在该程序内切换模型");
   const label = state.prefix + member;
   let unlock;
   let panes;
@@ -403,24 +466,32 @@ async function dispatch(host, state, root, options) {
       requireValue(host.alive(pane), `${name} 在交卡前退出`);
       await host.send(pane, `请读取并执行任务卡 ${card}`);
       handedOff = true;
-      const details = ["terminal-verified", host.kind, name, selectedModel ?? "默认模型", pane, card, ...failures].join(" ");
+      const details = ["terminal-verified", host.kind, name, selectedModel ?? "默认模型", pane, card,
+        `thinking=${thinking ?? "默认"}`, ...failures].join(" ");
       appendFileSync(board, `${new Date().toISOString()} | dispatch | ${feature} | ${stage} | ${role} | ${member} | ${details}\n`);
     };
     if (existing) {
       const previous = previousAssignment(board, role, member);
       requireValue(previous?.backend === host.kind && previous.pane === existing.id, "该成员没有已完成的终端派工记录");
+      requireValue(!agent || agent === previous.agent, "该成员已绑定其他程序。请使用新的成员编号");
       requireValue(previous.model === (modelFor(previous.agent) ?? "默认模型"),
         "该成员的模型与本次派工不同。请使用新的成员编号");
+      requireValue(previous.thinking === (thinking ?? "默认"),
+        "该成员的思考级别与本次派工不同。请使用新的成员编号");
       await arrange(host, state.prefix, plan);
       await handOff(existing.id, previous.agent, modelFor(previous.agent));
       startWatcher(host, state);
       process.stdout.write(`已交卡 ${member} ${host.kind} ${previous.agent}\n`);
       return;
     }
+    if (thinking) {
+      requireValue(thinkingLevels[selected].includes(thinking),
+        `${selected} 不支持思考级别 ${thinking}。可选：${thinkingLevels[selected].join("、")}`);
+    }
     const scratch = mkdtempSync(join(tmpdir(), "fxcode-agent-"));
     const failures = [];
     try {
-      for (const name of agents) {
+      for (const name of [selected]) {
         const exe = executable.get(name);
         if (!exe) {
           failures.push(`${name}:不可用`);
@@ -429,7 +500,7 @@ async function dispatch(host, state, root, options) {
         const selectedModel = modelFor(name);
         const status = join(scratch, name);
         const args = [process.execPath, script, "run-agent", status, exe,
-          ...(selectedModel ? ["--model", selectedModel] : [])];
+          ...programArgs(name, selectedModel, thinking)];
         const pane = host.create(host.lead, plan.horizontal, memberShare, label, root, args);
         try {
           if (!await awaitAgent(status)) {
@@ -470,13 +541,14 @@ async function main() {
     process.stdout.write(`${terminal().kind}\n`);
     return;
   }
+  if (action === "board") return board(realpathSync(process.cwd()));
   if (action === "--help") {
-    process.stdout.write("用法：node .fxcode/team-terminal.mjs detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--model MODEL] [--wait]\n");
+    process.stdout.write("用法：node .fxcode/team-terminal.mjs board 或 detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--agent AGENT] [--model MODEL] [--codex-model MODEL] [--pi-model MODEL] [--thinking LEVEL] [--wait]\n");
     return;
   }
   requireValue(["dispatch", "watch"].includes(action), "请使用 dispatch 或 --help");
-  const strings = ["feature", "stage", "role", "member", "model", "card", "channel", "window",
-    "codex-model", "pi-model"];
+  const strings = ["feature", "stage", "role", "member", "model", "thinking", "card", "agent", "channel",
+    "window", "codex-model", "pi-model", "opencode-model"];
   const { values } = parseArgs({ args, options: {
     ...Object.fromEntries(strings.map((name) => [name, { type: "string" }])),
     wait: { type: "boolean" },
