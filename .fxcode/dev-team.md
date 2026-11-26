@@ -209,7 +209,7 @@ flowchart TD
 | `need.md` | team-lead | `check p1` | 疑点由有权限的人裁决 |
 | `spec.md` | team-lead | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
 | `model.md`、`design.md`、`api.md`、`tasks.md` | system-architect | `check p3`、`check p4` | 争议与歧义在 P5 计入待裁决项 |
-| `review-design.md` | system-architect | `check p5` | `待裁决：N` 大于 0 时，御零使确认，再运行 `attest p5` |
+| `review-design.md` | system-architect | 无；P5 不设 `check p5` | `待裁决：N` 大于 0 时，御零使确认，登记成员运行 `attest p5 --by <成员>` |
 | 后端代码、前端代码及其单元测试 | 承担实现的 backend-dev、frontend-dev | `red`、`green`、`unit`、`check p6` | 无 |
 | e2e 脚本、接口测试脚本、验收报告 | e2e-dev | `check p7` | 无 |
 | 交付包 | team-lead 汇总 | `check p8` | 御零使签字，`attest p8` |

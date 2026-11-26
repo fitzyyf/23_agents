@@ -223,6 +223,11 @@ class Gate {
     verify(stage) {
         let previous = null;
         for (const current of STAGES.slice(0, STAGES.indexOf(stage) + 1)) {
+            // P5 无 check 命令；待裁决为 0 时不产生证据，P6 直接绑定 P4
+            if (current === "p5" && !isFile(this.evidence("p5"))
+                && this.pendingDecisions(this.artifacts("p5")) === 0) {
+                continue;
+            }
             const path = this.evidence(current);
             requireCondition(isFile(path), `缺少 ${current} 放行证据`);
             const record = readObject(path, `${current} 放行证据`);
@@ -258,6 +263,11 @@ class Gate {
         store(path, {
             verdict: "pass", [ATTESTATIONS[stage]]: actor, previous, attachments: snapshot(attachments),
         });
+        if (stage === "p5") {
+            store(this.evidence("p5"), {
+                verdict: "pass", previous, inputs: snapshot([CONFIG, GATE, CONTRACT, ...artifacts]),
+            });
+        }
     }
     verifyAttestation(stage, artifacts, previous) {
         const [artifact, ...attachments] = artifacts;
@@ -288,6 +298,7 @@ class Gate {
         requireCondition(channel >= 0 && channel < firstDispatch, `派工前未做通道判定：.fxcode/board.log 缺少 ${this.feature} 的 channel 事件，或 channel 晚于首条 dispatch。按 dev-team.md 第 4.1.1 节运行通道判定命令并补写 channel 事件后重新校验`);
     }
     check(stage) {
+        requireCondition(stage !== "p5", "check p5 已移除：P5 由御零使 attest p5 确认；待裁决为 0 时无需确认，P6 直接绑定 P4 证据");
         const index = STAGES.indexOf(stage);
         const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
         const path = this.evidence(stage);
@@ -303,14 +314,9 @@ class Gate {
         }
         else {
             const artifacts = this.artifacts(stage);
-            if (stage === "p5" && this.pendingDecisions(artifacts) === 0) {
-                names.push(...artifacts.slice(1));
-            }
-            else {
-                names.push(...artifacts);
-                if (isAttestationStage(stage))
-                    this.verifyAttestation(stage, artifacts, previous);
-            }
+            names.push(...artifacts);
+            if (isAttestationStage(stage))
+                this.verifyAttestation(stage, artifacts, previous);
         }
         const tested = stage === "p7" ? this.testPhase(stage, names) : {};
         const record = { verdict: "pass", previous, inputs: snapshot(names), ...tested };
@@ -846,7 +852,7 @@ async function main(args) {
     }
     else {
         requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
-        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
+        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p4、p6…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
         return;
     }
     console.log(`${command} ${target}：通过`);
