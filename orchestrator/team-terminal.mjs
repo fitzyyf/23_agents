@@ -311,8 +311,14 @@ async function runAgent(status, executable, args) {
   };
   child.on("error", markFailed);
   child.on("exit", markFailed);
-  await delay(1000);
-  if (child.pid && child.exitCode === null && child.signalCode === null) writeFileSync(status, "ready");
+  // 存活探针：同一次等待里二选一定案——退出即 failed，满 1 秒仍存活才 ready。
+  // 固定 sleep 后再查 exitCode 会与退出事件在事件循环里乱序，把已退出的程序误写成 ready。
+  const exited = await new Promise((resolve) => {
+    child.once("exit", () => resolve(true));
+    setTimeout(() => resolve(false), 1000);
+  });
+  if (exited || child.exitCode !== null || child.signalCode !== null) markFailed();
+  else if (child.pid) writeFileSync(status, "ready");
 }
 
 async function awaitAgent(status) {
