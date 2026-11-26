@@ -770,7 +770,7 @@ function hook(event: HookEvent, hostName: string | undefined): void {
     }
   } else if (isFile(projectPath(CONFIG))) {
     if (event === "stop") {
-      if (host === "codex" || host === "claude-code") response = hookAdvice(host, event, new Gate().status());
+      response = hookAdvice(host, event, new Gate().status());
     } else if (payload) {
       try {
         const edit = hookEdit(host, payload);

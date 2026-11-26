@@ -20,7 +20,7 @@
 | Copilot CLI | `.github/hooks/*.json`、`~/.copilot/hooks/*.json` | `preToolUse`：allow/deny，命令 hook 失败默认 fail-closed | `agentStop`：`decision: block` 强制续跑；`subagentStop` 同 | 未确认 | [Copilot hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference) |
 | Gemini CLI | `.gemini/settings.json`、`~/.gemini/settings.json`、`/etc/gemini-cli/settings.json` | `BeforeTool`：`decision: deny` / exit 2 | `AfterAgent`：`decision: deny` 拒绝回复并强制重试，`reason` 作为新提示 | `BeforeModel` 的 `llm_request.model` | [Gemini hooks reference](https://geminicli.com/docs/hooks/reference/) |
 | OpenCode | `.opencode/plugins/` 插件，非 JSON hooks | 本项目用 `tool.execute.before` 抛错拒绝 | 插件可注册任意 hook；本项目只接工具前后 | 插件 API 提供 | [OpenCode plugins](https://opencode.ai/docs/build/plugins/) |
-| Grok | `.grok/hooks/*.json`、`~/.grok/hooks/*.json`；兼容 Claude/Cursor 配置 | `PreToolUse`：`decision: deny` / exit 2，唯一阻断事件 | `Stop` 是被动事件，stdout 被忽略 | 未确认 | [Grok Hooks](https://docs.x.ai/build/features/hooks) |
+| Grok | `.grok/hooks/*.json`、`~/.grok/hooks/*.json`；兼容 Claude/Cursor 配置 | `PreToolUse`：`decision: deny` / exit 2 | `Stop`：`decision: block` 强制续跑；只读 `systemMessage` 提示 | 未确认 | [Grok Hooks](https://docs.x.ai/build/features/hooks) |
 
 ## 3. 常见语言测试框架接入
 
@@ -90,7 +90,7 @@
 | Copilot CLI | `agentStop` | `decision: "block"` + `reason` |
 | Gemini CLI | `AfterAgent` | `decision: "deny"` + `reason` |
 | OpenCode | 插件 `session.idle`（若可用），否则报告写入时检查 | 抛错 |
-| Grok | `Stop` 被动提示 + 报告写入时 `PreToolUse` 检查 | `decision: "deny"` |
+| Grok | `Stop` | `decision: "block"` + `reason` |
 
 `complete` 事件调用 `gate unit --check`。失败时按宿主格式返回阻断响应，把失败原因交给模型，模型须运行 `gate unit` 后再声明完成。
 

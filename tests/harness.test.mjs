@@ -816,6 +816,20 @@ test("完成类 Hook：缺证据或重跑失败时按宿主格式阻断", (conte
     const response = JSON.parse(blocked.stdout);
     assert.equal(response.decision, "block");
     assert.match(response.reason, /缺少单元测试证据/);
+    // Grok 的 Stop 只认 block；Gemini 的 AfterAgent 仍用 deny。
+    const grok = node(root, gateFile, ["hook", "complete", "--host", "grok"], {
+        input: JSON.stringify({ model: "grok-4" }),
+    });
+    assert.equal(JSON.parse(grok.stdout).decision, "block");
+    assert.match(JSON.parse(grok.stdout).reason, /缺少单元测试证据/);
+    const gemini = node(root, gateFile, ["hook", "complete", "--host", "gemini"], {
+        input: JSON.stringify({ model: "gemini-2" }),
+    });
+    assert.equal(JSON.parse(gemini.stdout).decision, "deny");
+    const grokStop = node(root, gateFile, ["hook", "stop", "--host", "grok"], {
+        input: JSON.stringify({ reason: "end_turn" }),
+    });
+    assert.match(grokStop.stdout, /systemMessage/);
     const observed = readJson(root, ".fxcode/evidence/hooks/codex/complete.json");
     assert.equal(observed.model, "gpt-5");
     gate(root, ["unit"]);

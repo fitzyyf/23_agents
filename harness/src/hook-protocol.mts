@@ -85,6 +85,7 @@ export function hookDenial(host: HookHost, message: string): JsonObject {
     case "cursor":
       return {permission: "deny", user_message: message, agent_message: message};
     case "gemini":
+    // Grok reads both spellings; use its walkthrough's top-level form.
     case "grok":
       return {decision: "deny", reason: message};
     case "copilot":
@@ -104,7 +105,6 @@ export function hookBlock(host: HookHost, message: string): JsonObject {
     case "cursor":
       return {followup_message: message};
     case "gemini":
-    case "grok":
       return {decision: "deny", reason: message};
     case "copilot":
       return {decision: "block", reason: message};
@@ -118,7 +118,9 @@ export function hookBlock(host: HookHost, message: string): JsonObject {
 /** Encode advisory feedback without scheduling another model turn. */
 export function hookAdvice(host: HookHost, event: "start" | "after" | "stop", message: string): JsonObject | undefined {
   if (event === "stop") {
-    return host === "codex" || host === "claude-code" ? {systemMessage: message} : undefined;
+    return host === "codex" || host === "claude-code" || host === "grok"
+      ? {systemMessage: message}
+      : undefined;
   }
   const hookEventName = event === "start" ? "SessionStart" : "PostToolUse";
   switch (host) {
