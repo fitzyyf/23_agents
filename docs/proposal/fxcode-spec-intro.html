@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>fxcode Spec 培训教材</title>
+<style>
+:root{
+  --paper:#faf9f5; --ink:#1f1e1d; --sub:#6e6b64; --line:#e5e0d6; --card:#ffffff;
+  --accent:#d97757; --accent-deep:#b85c3e; --accent-soft:#f7ece5;
+  --code-bg:#f1eee7;
+  --ok:#4a7c59; --ok-soft:#edf3ec;
+  --warn:#a16c1f; --warn-soft:#f7eedf;
+  --bad:#b3423a; --bad-soft:#f7e9e7;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:var(--ink);background:var(--paper);line-height:1.75;font-size:15px;}
+h1,h2,h3{font-family:Georgia,"Noto Serif SC","Songti SC",serif;}
+
+/* ---- 布局：左侧目录 + 右侧页面 ---- */
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:230px;background:#f2efe8;
+  border-right:1px solid var(--line);padding:22px 16px;overflow-y:auto;}
+.sidebar .brand{font-family:Georgia,"Songti SC",serif;font-weight:700;font-size:16px;margin-bottom:2px;}
+.sidebar .brand-sub{font-size:11.5px;color:var(--sub);margin-bottom:18px;}
+.toc a{display:block;padding:6px 10px;border-radius:8px;color:var(--ink);text-decoration:none;
+  font-size:13px;margin:2px 0;cursor:pointer;}
+.toc a:hover{background:#e8e3d8;}
+.toc a.active{background:var(--accent-soft);color:var(--accent-deep);font-weight:600;}
+.toc .part{font-size:11px;color:var(--sub);letter-spacing:.12em;margin:14px 0 4px 10px;font-weight:600;}
+.main{margin-left:230px;padding:40px 46px 90px;max-width:900px;}
+@media (max-width:900px){
+  .sidebar{display:none;}
+  .main{margin-left:0;padding:28px 18px 80px;}
+}
+
+/* ---- 页面 ---- */
+.page{display:none;}
+.page.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+.page .kicker{color:var(--accent);font-size:12.5px;font-weight:600;letter-spacing:.14em;margin-bottom:8px;}
+.page h2{font-size:25px;font-weight:700;margin-bottom:6px;}
+.page .sub{color:var(--sub);font-size:14px;margin-bottom:22px;}
+
+h3{font-size:16.5px;margin:26px 0 8px;font-weight:700;}
+p{margin:8px 0;}
+ul,ol{margin:8px 0 8px 22px;}
+li{margin:4px 0;}
+table{border-collapse:collapse;width:100%;background:var(--card);margin:12px 0 4px;
+  border-radius:10px;overflow:hidden;box-shadow:0 1px 2px rgba(31,30,29,.04);}
+th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;font-size:13.5px;}
+th{background:#f6f4ee;font-weight:600;font-size:12.5px;letter-spacing:.02em;}
+tr:last-child td{border-bottom:none;}
+code{background:var(--code-bg);border-radius:4px;padding:1px 6px;font-size:12.5px;
+  font-family:ui-monospace,Menlo,Consolas,monospace;}
+.pill{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:600;}
+.p-must{background:var(--bad-soft);color:var(--bad);}
+.p-should{background:var(--warn-soft);color:var(--warn);}
+.p-may{background:var(--ok-soft);color:var(--ok);}
+.small{font-size:12.5px;color:var(--sub);}
+.callout{border-radius:12px;padding:14px 18px;margin:14px 0;font-size:14.5px;border:1px solid var(--line);}
+.callout.warn{background:var(--bad-soft);border-color:#eed2ce;}
+.callout.ok{background:var(--ok-soft);border-color:#d3e3d5;}
+.callout.note{background:var(--accent-soft);border-color:#ecd6c8;}
+figure{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:16px 0;
+  box-shadow:0 1px 2px rgba(31,30,29,.04);}
+figcaption{font-size:12.5px;color:var(--sub);margin-top:10px;text-align:center;}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;justify-content:center;}
+.flow .st{background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;text-align:center;min-width:86px;}
+.flow .st b{display:block;font-size:13px;}
+.flow .st span{font-size:11px;color:var(--sub);}
+.flow .st.gate{border-color:var(--accent);background:var(--accent-soft);}
+.flow .ar{align-self:center;color:var(--accent);font-size:15px;font-weight:700;}
+
+/* ---- 封面 ---- */
+.cover{min-height:70vh;display:flex;flex-direction:column;justify-content:center;}
+.cover h1{font-size:34px;line-height:1.4;font-weight:700;}
+.cover .rule{width:56px;height:3px;background:var(--accent);margin:22px 0;}
+.cover .abs{font-size:15.5px;max-width:640px;color:var(--ink);}
+.cover .meta{color:var(--sub);font-size:13px;margin-top:26px;}
+.startbtn{display:inline-block;margin-top:30px;background:var(--accent);color:#fff;border:none;border-radius:10px;
+  padding:11px 26px;font-size:15px;cursor:pointer;font-family:inherit;}
+.startbtn:hover{background:var(--accent-deep);}
+
+/* ---- 翻页 ---- */
+.pager{display:flex;justify-content:space-between;align-items:center;margin-top:44px;
+  border-top:1px solid var(--line);padding-top:18px;}
+.pager button{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 20px;
+  font-size:14px;cursor:pointer;font-family:inherit;color:var(--ink);}
+.pager button:hover{border-color:var(--accent);color:var(--accent-deep);}
+.pager button:disabled{opacity:.35;cursor:default;}
+.pager .ind{color:var(--sub);font-size:12.5px;}
+footer{margin-top:26px;color:var(--sub);font-size:12px;text-align:center;}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="brand">fxcode Spec</div>
+  <div class="brand-sub">培训教材 · v1.0 规范 · 工具 1.3.0</div>
+  <div class="toc" id="toc">
+    <a data-p="0">封面 · 导读</a>
+    <div class="part">PART 1 · 这是什么</div>
+    <a data-p="1">1 · 全景与三条不可违</a>
+    <a data-p="2">2 · 流程：十个阶段门</a>
+    <a data-p="3">3 · 角色与组队</a>
+    <a data-p="4">4 · 证据与校验机制</a>
+    <div class="part">PART 2 · 为什么这么多</div>
+    <a data-p="5">5 · 规则数与失败模式</a>
+    <a data-p="6">6 · 哪些其实不是必须</a>
+    <a data-p="7">7 · 人只在三个时刻出面</a>
+    <div class="part">PART 3 · 执行情况</div>
+    <a data-p="8">8 · 多项目执行情况</a>
+    <a data-p="9">9 · 常见问题</a>
+    <a data-p="10">附录 数字来源</a>
+  </div>
+</nav>
+
+<main class="main">
+
+<!-- P0 封面 -->
+<section class="page active" id="pg0">
+  <div class="cover">
+    <div class="kicker">FXCODE SPEC · 团队介绍材料</div>
+    <h1>把意图固定到仓库：<br>一套给 Coding Agent 用的工程规范</h1>
+    <div class="rule"></div>
+    <div class="abs">
+      本文回答两个问题。第一，这套规范是什么。第二，为什么要这么多规则。
+      「这么多」的口径如下。规范全文 SPEC-STANDARD.md 共 1791 行，其中 <b>231 条 M- 规则</b>；
+      组队规范 dev-team.md 另有 42 条。流程有 10 个阶段门（INIT、TEAM、P1 至 P8），定义了 7 个角色。
+      教材共 11 页。按目录或「下一页」按钮翻页，方向键也可翻页。
+    </div>
+    <div class="meta">
+      仓库 23_agents · 规范 v1.0（2026-10-07）· 工具版本 1.3.0 · 编写日期 2026-11-26 · 文档性质：提案文件（docs/proposal/）
+    </div>
+    <button class="startbtn" onclick="go(1)">开始阅读 →</button>
+  </div>
+</section>
+<!-- P1 -->
+<section class="page" id="pg1">
+  <div class="kicker">PART 1 · 这是什么</div>
+  <h2>全景：一个闭环，三条不可违</h2>
+  <p class="sub">整套系统只有四个参与端。人给授权，Spec 文档定标准，Agent 做实现，校验脚本写证据。</p>
+
+  <h3>1.1 四端闭环</h3>
+  <figure>
+  <svg viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="13">
+    <defs>
+      <marker id="ar" markerWidth="9" markerHeight="9" refX="8" refY="3" orient="auto">
+        <path d="M0,0 L9,3 L0,6 Z" fill="#d97757"/>
+      </marker>
+    </defs>
+    <rect x="290" y="120" width="180" height="56" rx="10" fill="#f7ece5" stroke="#d97757" stroke-width="1.5"/>
+    <text x="380" y="143" text-anchor="middle" font-weight="bold">Spec 规格文档</text>
+    <text x="380" y="163" text-anchor="middle" font-size="11" fill="#6e6b64">唯一标准源 M-1.4.2</text>
+    <rect x="60" y="30" width="170" height="48" rx="10" fill="#ffffff" stroke="#c9c3b6"/>
+    <text x="145" y="52" text-anchor="middle" font-weight="bold">人（御零使）</text>
+    <text x="145" y="69" text-anchor="middle" font-size="11" fill="#6e6b64">授权、裁决、签字</text>
+    <rect x="530" y="30" width="170" height="48" rx="10" fill="#ffffff" stroke="#c9c3b6"/>
+    <text x="615" y="52" text-anchor="middle" font-weight="bold">Agent 团队</text>
+    <text x="615" y="69" text-anchor="middle" font-size="11" fill="#6e6b64">总管 + 各角色成员</text>
+    <rect x="290" y="230" width="180" height="48" rx="10" fill="#ffffff" stroke="#c9c3b6"/>
+    <text x="380" y="252" text-anchor="middle" font-weight="bold">校验脚本 gate.mjs</text>
+    <text x="380" y="269" text-anchor="middle" font-size="11" fill="#6e6b64">check / red / green / unit / attest</text>
+    <path d="M230,54 L300,120" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="228" y="80" text-anchor="middle" font-size="11" fill="#6e6b64">授权·裁决·签字</text>
+    <path d="M460,120 L532,62" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="540" y="95" text-anchor="middle" font-size="11" fill="#6e6b64">读标准·按规格实现</text>
+    <path d="M615,78 L470,235" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="585" y="185" text-anchor="middle" font-size="11" fill="#6e6b64">跑校验命令</text>
+    <path d="M290,247 L145,82" fill="none" stroke="#d97757" stroke-width="1.5" marker-end="url(#ar)"/>
+    <text x="170" y="185" text-anchor="middle" font-size="11" fill="#6e6b64">交证据·可阻断</text>
+  </svg>
+  <figcaption>图 1 · 四端闭环（SPEC-STANDARD.md 第 1.4 节）</figcaption>
+  </figure>
+
+  <p>关键设计是 <b>Agent 不给自己写证据</b>。证据由脚本写入，输入文件以 SHA-256 摘要锁定。规格或测试一变，旧证据立即失效。</p>
+
+  <h3>1.2 三条不可违</h3>
+  <p>全部条款里只有三条是「不可违」。出处：SPEC-STANDARD.md 第 1.3 节与项目入口 <code>.fxcode/START.md</code>。</p>
+  <table>
+    <tr><th style="width:24%">规则</th><th>含义</th><th style="width:32%">出处</th></tr>
+    <tr><td>无证据，不算完成</td><td>证据只由 <code>node .fxcode/gate.mjs</code> 写入，Agent 无权写。「说做完了」不算数，脚本写入的证据才算数。</td><td>M-1.3.2；CONTRACT.md 第 13.4 节</td></tr>
+    <tr><td>没有规格不写代码</td><td>行为不在规格中视为未约定。Agent 不得凭空补行为，规格是唯一标准源。</td><td>M-1.3.1、M-1.4.2</td></tr>
+    <tr><td>接卡先做四项检查</td><td>接任务卡时先查：逻辑自洽、边界范围、结构性稳定、概念清晰。任一项不过，回报 <code>blocked:</code>，不开工。</td><td>CONTRACT.md 第 4.8.2 节</td></tr>
+  </table>
+
+  <p>它的出发点写在 <code>spec/SPEC-protocol.md</code>，只有三句话：</p>
+  <div class="callout warn">
+    复杂项目的失败，是因为意图分散在工单、聊天记录和某个人的记忆里。本协议把意图固定到仓库：<br>
+    <b>行为不在规格中，视为未约定；设计决策没有写下，视为未决定；完成缺少测试证据，视为未完成。</b>
+  </div>
+</section>
+<!-- P2 -->
+<section class="page" id="pg2">
+  <div class="kicker">PART 1 · 这是什么</div>
+  <h2>流程：十个阶段门</h2>
+  <p class="sub">开发分 P1 至 P8 共 8 个阶段，每阶段有产物和出口校验。INIT 和 TEAM 是开工前置步骤。</p>
+
+  <div class="flow">
+    <div class="st"><b>INIT</b><span>装 .fxcode/</span></div><div class="ar">→</div>
+    <div class="st"><b>TEAM</b><span>选通道组队</span></div><div class="ar">→</div>
+    <div class="st"><b>P1</b><span>需求分析</span></div><div class="ar">→</div>
+    <div class="st"><b>P2</b><span>功能规格</span></div><div class="ar">→</div>
+    <div class="st"><b>P3</b><span>数据模型</span></div><div class="ar">→</div>
+    <div class="st"><b>P4</b><span>技术设计</span></div><div class="ar">→</div>
+    <div class="st gate"><b>P5</b><span>歧义收敛·裁决</span></div><div class="ar">→</div>
+    <div class="st"><b>P6</b><span>TDD 开发</span></div><div class="ar">→</div>
+    <div class="st"><b>P7</b><span>集成验收</span></div><div class="ar">→</div>
+    <div class="st gate"><b>P8</b><span>交付签字</span></div>
+  </div>
+  <p class="small" style="text-align:center;margin-top:8px;">图 2 · 阶段门（SPEC-STANDARD.md 第 5–12 章）。每阶段出口是运行 <code>node .fxcode/gate.mjs check &lt;阶段&gt;</code>，脚本通过后写入证据。</p>
+
+  <h3>2.1 各阶段一览</h3>
+  <table>
+    <tr><th style="width:9%">阶段</th><th style="width:17%">主责角色</th><th>关键产物</th><th style="width:33%">出口条件</th></tr>
+    <tr><td>P1</td><td>team-lead、domain-expert</td><td><code>need.md</code>（需求接入）</td><td><code>check p1</code> 通过</td></tr>
+    <tr><td>P2</td><td>team-lead</td><td><code>spec.md</code>，验收条件 AC-001…n（Gherkin）</td><td><code>check p2</code> 通过；AC 可判定</td></tr>
+    <tr><td>P3</td><td>system-architect</td><td><code>model.md</code></td><td><code>check p3</code> 通过</td></tr>
+    <tr><td>P4</td><td>system-architect</td><td><code>design.md</code>（7 段）、<code>api.md</code>、<code>tasks.md</code>、UI 原型</td><td><code>check p4</code> 通过</td></tr>
+    <tr><td>P5</td><td>system-architect</td><td><code>review-design.md</code>：争议点、歧义点、演绎推理、<code>待裁决：N</code></td><td>N=0 直接 <code>check p5</code>；N&gt;0 御零使逐项确认后 <code>attest p5</code></td></tr>
+    <tr><td>P6</td><td>backend-dev / frontend-dev</td><td>代码 + 单元测试，逐 AC 红绿</td><td>每条 AC 先 <code>red</code> 后 <code>green</code>，再 <code>unit</code>、<code>check p6</code></td></tr>
+    <tr><td>P7</td><td>e2e-dev</td><td>e2e/接口测试、报告、四态截图（加载/空/失败/禁止）</td><td><code>check p7</code> 通过</td></tr>
+    <tr><td>P8</td><td>御零使</td><td>交付包 + 签字（<code>signed_by</code>）</td><td>御零使本人 <code>attest p8</code>；Agent 代填无效（M-12.6.1）</td></tr>
+  </table>
+
+  <h3>2.2 三个环</h3>
+  <table>
+    <tr><th style="width:16%">环</th><th>作用</th></tr>
+    <tr><td>返工环</td><td>阶段内失败回到本阶段修正（第 4.7 节）。证据摘要失效即触发。</td></tr>
+    <tr><td>交付环</td><td>一轮开发 R-001 起，P1 → P8 走完为一轮。</td></tr>
+    <tr><td>知识环</td><td>跨轮复用：知识库条目在 P1/P2/P3 检索注入，每会话最多 10 条（M-18.7.1）。</td></tr>
+  </table>
+</section>
+<!-- P3 -->
+<section class="page" id="pg3">
+  <div class="kicker">PART 1 · 这是什么</div>
+  <h2>角色与组队：7 个角色，最少配置启动</h2>
+  <p class="sub">角色按职责切分，不按人切分；一个会话只担一个角色，验证交给执行者自己做。</p>
+
+  <h3>3.1 七个角色</h3>
+  <table>
+    <tr><th style="width:22%">角色</th><th style="width:10%">缩写</th><th>职责</th></tr>
+    <tr><td>team-lead 总管</td><td>TL</td><td>派工、需求接入、need.md / spec.md。<b>禁写代码与测试</b>（M-10.4）</td></tr>
+    <tr><td>domain-expert</td><td>DE</td><td>业务口径与业务证据</td></tr>
+    <tr><td>system-architect</td><td>SA</td><td>model / design / api / tasks，P5 歧义收敛</td></tr>
+    <tr><td>backend-dev</td><td>BD</td><td>后端实现 + 自己写单元测试、自己跑红绿</td></tr>
+    <tr><td>frontend-dev</td><td>FD</td><td>前端实现 + 同上</td></tr>
+    <tr><td>e2e-dev</td><td>ED</td><td>e2e 与接口测试、验收报告</td></tr>
+    <tr><td>knowledge-manager</td><td>KM</td><td>知识库条目整理、WIKI 生成、复用计量</td></tr>
+  </table>
+  <p class="small">出处：dev-team.md 第 2 节；身份文件 <code>.fxcode/roles/*.md</code>。</p>
+
+  <h3>3.2 最少配置：不是每个项目都要 7 人</h3>
+  <table>
+    <tr><th style="width:40%">场景</th><th>参与角色</th></tr>
+    <tr><td>纯后端功能</td><td>TL、SA、BD、ED（4 个）</td></tr>
+    <tr><td>有界面</td><td>上述 + FD</td></tr>
+    <tr><td>有待定业务口径</td><td>上述 + DE</td></tr>
+    <tr><td>有知识沉淀需求</td><td>上述 + KM</td></tr>
+  </table>
+  <p class="small">出处：dev-team.md 第 6 节。规范<b>不设评审、复核、专职测试或验收角色</b>（dev-team.md 第 1 节）。每个执行者自己验证自己的产出。</p>
+
+  <h3>3.3 派工通道按需选择</h3>
+  <div class="flow">
+    <div class="st"><b>需新派 1 人</b><span>有子代理工具</span></div>
+    <div class="ar">→</div>
+    <div class="st"><b>子代理通道</b><span>自动组队，不问用户</span></div>
+  </div>
+  <div class="flow">
+    <div class="st"><b>需新派 ≥2 人</b><span>先与用户确认安排</span></div>
+    <div class="ar">→</div>
+    <div class="st gate"><b>rex / tmux</b><span>判定命令成功即用</span></div>
+    <div class="ar">→ 失败</div>
+    <div class="st"><b>询问用户</b><span>用户转交任务卡</span></div>
+  </div>
+  <p class="small" style="text-align:center;">图 3 · 通道判定顺序（dev-team.md 第 4.1.1 节）。判定命令结果写入 board.log 的 channel 事件，P6 校验会核对。</p>
+
+  <div class="callout note">
+    <b>为什么执行者自验、不设测试角色：</b>评审签字人不核对内容时，评审退化为签字过场。替代方案是把验证做成脚本可查的证据（第 4 页），谁的产出谁负责跑通。
+  </div>
+</section>
+<!-- P4 -->
+<section class="page" id="pg4">
+  <div class="kicker">PART 1 · 这是什么</div>
+  <h2>证据与校验机制</h2>
+  <p class="sub">所有校验走同一个入口 gate.mjs。证据由两部分组成：脚本写入的 JSON 记录，加输入文件的 SHA-256 摘要。</p>
+
+  <h3>4.1 命令面</h3>
+  <table>
+    <tr><th style="width:34%">命令</th><th>作用</th></tr>
+    <tr><td><code>node .fxcode/gate.mjs status</code></td><td>看当前功能、最新有效阶段、下一阶段主责</td></tr>
+    <tr><td><code>check p1…p8</code></td><td>阶段出口校验，通过则写证据 JSON</td></tr>
+    <tr><td><code>verify p1…p8</code></td><td>只读核对既有证据，不新增</td></tr>
+    <tr><td><code>red &lt;AC&gt;</code> / <code>green &lt;AC&gt;</code></td><td>TDD 红绿：红=指定断言失败被冻结；实现后转绿。先写实现会被 PreToolUse Hook 拦下</td></tr>
+    <tr><td><code>unit</code> / <code>unit --check</code></td><td>跑 task.json 登记的单元测试 / 核对证据是否仍与输入一致</td></tr>
+    <tr><td><code>attest p5 / p8 --by 成员</code></td><td>御零使本人确认（P5 裁决、P8 交付签字）</td></tr>
+    <tr><td><code>reading [阶段]</code></td><td>按需阅读：只给当前阶段的规范行号区间，不整篇读</td></tr>
+  </table>
+
+  <h3>4.2 证据如何防止过期</h3>
+  <p>证据记录输入文件的 SHA-256 摘要。规格、测试、task.json 任一变化，摘要对不上，证据即失效。<b>改了输入必须重跑校验</b>。归档用 gzip（RFC 1952），默认保留 60 天。</p>
+
+  <h3>4.3 Hook：规则自动执行</h3>
+  <table>
+    <tr><th style="width:30%">Hook</th><th>作用</th></tr>
+    <tr><td>SessionStart（7 个宿主）</td><td>提示校验入口与开工步骤</td></tr>
+    <tr><td>PreToolUse（写入前）</td><td>无 P5 确认或无红证据时，<b>拒绝实现类写入</b></td></tr>
+    <tr><td>PostToolUse（写入后）</td><td>提示复查改动范围、跑绿测试</td></tr>
+    <tr><td>Stop / 完成类</td><td>缺有效单元证据时<b>阻断收尾</b></td></tr>
+    <tr><td>Git pre-commit</td><td>按暂存文件核对对应阶段与证据版本</td></tr>
+  </table>
+  <p class="small">已适配宿主：Codex、Claude Code、Cursor、Gemini CLI、GitHub Copilot、OpenCode、Grok（SPEC-STANDARD.md 第 13.2 节）。</p>
+
+  <h3>4.4 任务中心上报（可选）</h3>
+  <ul>
+    <li>安装时 <code>--center &lt;url&gt;</code> 开启；不开则<b>零遥测</b>（第 13.7 节）。</li>
+    <li>事件信封用 CloudEvents 1.0 子集；令牌只从环境变量 <code>FXCODE_CENTER_TOKEN</code> 读。</li>
+    <li>断网时入离线队列（上限 500 条），续传成功再清；<b>上报失败不影响校验结论</b>（第 13.9 节）。</li>
+  </ul>
+
+  <h3>4.5 分级与命名</h3>
+  <ul>
+    <li>强制力三级：MUST（阻断）、SHOULD（警告）、MAY（可选），详见第 6 页。</li>
+    <li>遥测字段命名遵循 OpenTelemetry 语义约定；时间用 ISO 8601；追踪上下文用 W3C Trace Context；UI 标准引用 ISO 25067.3。</li>
+  </ul>
+</section>
+<!-- P5 -->
+<section class="page" id="pg5">
+  <div class="kicker">PART 2 · 为什么这么多</div>
+  <h2>规则与失败模式的对应</h2>
+  <p class="sub">规则逐条对应 AI 协作中发生过的失败模式。下表按失败模式、对应规则、出处三列核对。</p>
+
+  <table>
+    <tr><th style="width:30%">失败模式</th><th style="width:38%">对应的规则</th><th>出处</th></tr>
+    <tr><td>Agent 说「做完了」但没做完</td><td>无证据不算完成：证据只由 gate.mjs 写入</td><td>M-1.3.2；M-8.1（无证据不许收工）</td></tr>
+    <tr><td>Agent 凭空补一个规格没写的行为</td><td>没有规格不写代码；Spec 是唯一标准源</td><td>M-1.3.1；M-1.4.2</td></tr>
+    <tr><td>先写实现再补测试，测试永远绿</td><td>TDD 红绿：每条 AC 先红后绿；禁先实现后测试</td><td>第 10.8 节；M-10.7.1</td></tr>
+    <tr><td>改测试文件让测试转绿</td><td>禁改测试转绿；测试文件摘要在红证据里冻结</td><td>M-10.7.2；M-10.7.6（禁手写红绿证据）</td></tr>
+    <tr><td>评审流于形式，签字不核对内容</td><td>不设评审/复核/专职测试角色；执行者自验 + 脚本证据</td><td>dev-team.md 第 1、5 节</td></tr>
+    <tr><td>派工者自己写代码，自派自收</td><td>禁 team-lead 写代码或写测试</td><td>M-10.4</td></tr>
+    <tr><td>多个会话改同一个文件，互相覆盖</td><td>文件范围重叠的卡不得并行；同文件不派两会话</td><td>M-4.10</td></tr>
+    <tr><td>Agent 替人签字、替人裁决</td><td>P8 签字御零使本人 attest；规范歧义禁 Agent 自行解释</td><td>M-12.6.1；M-7.3 / M-10.5</td></tr>
+    <tr><td>意图散在聊天记录里，换会话就丢</td><td>意图固定到仓库：规格、决策、证据全部落盘</td><td>SPEC-protocol.md；第 1.4 节</td></tr>
+    <tr><td>同一件事两套叫法，后续对不上</td><td>术语唯一性：一个术语一个含义，以 term.md 为准</td><td>第 14 章；c9a1df3 提交落地</td></tr>
+    <tr><td>证据过期还在用</td><td>文件摘要锁定输入；输入变化证据即失效</td><td>第 13.4 节；M-10.9.4</td></tr>
+    <tr><td>mock 掩盖未实现、跳过用例充数</td><td>禁 mock 掩盖未实现；禁跳过用例作通过证据</td><td>M-10.7.3；M-10.7.4</td></tr>
+  </table>
+
+  <h3>分级在哪生效</h3>
+  <div class="callout ok">
+    231 条 M- 规则里，<b>并非全部都是「必须」</b>。MUST 违反即阻断校验，SHOULD 违反写入警告记录，MAY 完全可选。下一页展开可选部分。
+  </div>
+</section>
+<!-- P6 -->
+<section class="page" id="pg6">
+  <div class="kicker">PART 2 · 为什么这么多</div>
+  <h2>可选的部分</h2>
+  <p class="sub">规则分三级，部分模块可选。小项目可以只装核心部分。</p>
+
+  <h3>6.1 强制力分级</h3>
+  <table>
+    <tr><th style="width:14%">等级</th><th style="width:16%">记号</th><th style="width:34%">违反后果</th><th>条数占比（经验判断，未逐条统计）</th></tr>
+    <tr><td>必须</td><td>MUST</td><td>校验阻断，不写证据</td><td>绝大多数。231 条 M- 编号的规则是硬约束主体</td></tr>
+    <tr><td>应该</td><td>SHOULD</td><td>警告，写入证据记录</td><td>少量。如遥测 duration_ms 字段（M-17.3 一类）</td></tr>
+    <tr><td>可以</td><td>MAY</td><td>无</td><td>如 done / blocked / config / process 看板事件（M-17.3.4）</td></tr>
+  </table>
+  <p class="small">出处：SPEC-STANDARD.md 第 1 章「强制力等级」表。前缀 M- 表示该条有编号、可被校验引用；等级仍分 MUST、SHOULD、MAY 三档。</p>
+
+  <h3>6.2 可裁剪的部分</h3>
+  <table>
+    <tr><th style="width:30%">模块</th><th>可选性</th></tr>
+    <tr><td>组队规模</td><td>最少配置 4 个角色即可跑后端功能；单成员自动走子代理通道，不问用户</td></tr>
+    <tr><td>任务中心上报</td><td>整段 MAY：不装 <code>--center</code> 就零遥测、零请求</td></tr>
+    <tr><td>看板审计事件</td><td><code>done</code>、<code>blocked</code>、<code>config</code>、<code>process</code> 为可选审计，不写不阻断（M-17.3.4）</td></tr>
+    <tr><td>知识库沉淀</td><td>无知识沉淀需求可不配 KM 角色</td></tr>
+    <tr><td>Hook 宿主</td><td>按所用工具装；Hook 未加载时用命令校验同一条件（第 13.3 节）</td></tr>
+    <tr><td>证据保留期</td><td>60 天默认，可用 <code>.fxcode/archive.json</code> 调整</td></tr>
+  </table>
+
+  <div class="callout note">
+    <b>回答一：必须的部分</b>。规格先行、证据闭环、红绿测试、角色分离，各对应一个已发生过的失败模式。砍掉任何一条，对应失败模式重现。其余部分分级可选。
+  </div>
+</section>
+<!-- P7 -->
+<section class="page" id="pg7">
+  <div class="kicker">PART 2 · 为什么这么多</div>
+  <h2>人只在三个时刻出面</h2>
+  <p class="sub">规则数量不等于人的介入次数。日常推进不需要人参与，人只在三类时刻被请求。</p>
+
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:26%">时刻</th><th>人做什么</th><th style="width:30%">机制出处</th></tr>
+    <tr><td>1</td><td>需求问题</td><td>接卡四项检查不过、业务口径待定时，Agent 按 issue-discuss 格式举证上报，人裁决</td><td>dev-team.md 第 7 节；M-7.1–M-7.3</td></tr>
+    <tr><td>2</td><td>设计待裁决</td><td>P5 列出争议点与歧义点，<code>待裁决：N</code> 大于 0 时人逐项确认后 <code>attest p5</code></td><td>第 9 章；SPEC-STANDARD.md M-9.x</td></tr>
+    <tr><td>3</td><td>交付签字</td><td>P8 交付包核对无误后，人本人运行 <code>attest p8</code> 签字；Agent 代填无效</td><td>第 12.6 节；M-12.6.1</td></tr>
+  </table>
+
+  <h3>7.1 其余时间系统自治</h3>
+  <ul>
+    <li><b>派工</b>：总管按证据缺口自动派卡；需 1 人走子代理，不问用户。</li>
+    <li><b>验证</b>：执行者自己跑测试与校验；gate.mjs 写证据。</li>
+    <li><b>阻断</b>：Hook 拦截违规写入与无证据收尾，不升级到人。</li>
+    <li><b>返工</b>：阶段内失败自动回到本阶段（返工环），证据失效自动触发重验。</li>
+    <li><b>知识</b>：失败项写知识库（M-8.3），下一轮 P1/P2/P3 自动检索注入（知识环）。</li>
+  </ul>
+
+  <div class="callout ok">
+    <b>回答二：规则密度换低介入</b>。除三个签字时刻外，流程自行推进。规则减少后，每个缺口都需要人补一次对话。
+  </div>
+</section>
+<!-- P8 -->
+<section class="page" id="pg8">
+  <div class="kicker">PART 3 · 执行情况</div>
+  <h2>多项目执行情况</h2>
+  <p class="sub">规范已安装在多个项目并执行。以下数字来自本仓库可核对产物。其他项目未核对的数据不列入。</p>
+
+  <h3>8.1 本仓库（规范源头，v1.3.0）</h3>
+  <table>
+    <tr><th style="width:26%">项</th><th>情况</th></tr>
+    <tr><td>当前功能</td><td>F-006-center-canvas：P1 待启动（<code>gate.mjs status</code> 输出「最新有效阶段 无。下一步 p1」）</td></tr>
+    <tr><td>已走完的功能</td><td>F-004 任务中心 UI 与管理端：P5 的 14 项待裁决已全部确认，进入 P6 红绿实现（docs/01-product/backlog.md）</td></tr>
+    <tr><td>证据目录</td><td><code>.fxcode/evidence/</code> 下已有 p1–p6、unit、hooks 产物，多轮返工与重验留痕</td></tr>
+    <tr><td>知识沉淀</td><td>KB 条目与 <code>kb_refs</code> 字段已启用；跨功能检索注入 P1/P2/P3</td></tr>
+  </table>
+
+  <h3>8.2 其他项目（安装接入）</h3>
+  <table>
+    <tr><th style="width:26%">项</th><th>情况</th></tr>
+    <tr><td>接入方式</td><td>安装器把 <code>.fxcode/</code>（CONTRACT.md、gate.mjs、角色文件）写入目标项目，重复安装不覆盖已有改动</td></tr>
+    <tr><td>执行范围</td><td>目前<b>在多个项目中执行</b>；项目名与逐项目数据未在本文登记（未核对，不列）</td></tr>
+    <tr><td>可核对接口</td><td>每个接入项目的 <code>node .fxcode/gate.mjs status</code> 输出其阶段与证据缺口；<code>--center</code> 上报后任务中心可聚合各项目进度</td></tr>
+    <tr><td>宿主适配</td><td>Codex、Claude Code、Cursor、Gemini CLI、GitHub Copilot、OpenCode、Grok 七类宿主 Hook 已按第 13.2 节适配</td></tr>
+  </table>
+
+  <div class="callout note">
+    同一套规范与校验脚本随项目安装。各项目独立走 P1 至 P8 并落盘证据。任务中心可选开启，把多项目进度聚合成看板。
+  </div>
+
+  <p class="small">注：逐项目的阶段完成率、通过率等统计，需要任务中心开启上报并核对数据库后才能给出，本文不凭记忆填写。</p>
+</section>
+<!-- P9 -->
+<section class="page" id="pg9">
+  <div class="kicker">PART 3 · 执行情况</div>
+  <h2>常见问题</h2>
+  <p class="sub">介绍场合最常被问到的四个问题，逐条给答案。</p>
+
+  <h3>9.1 「这些规则会拖慢开发吗？」</h3>
+  <p>这套规范把返工提前。红绿测试与证据摘要让错误在写入前被 Hook 拦下，而不是上线后才发现。Agent 写码快，返工也快。没有规格与证据，速度只放大错误的累积。</p>
+
+  <h3>9.2 「为什么要分 7 个角色？一个 Agent 全做不行吗？」</h3>
+  <p>角色是职责隔离，不是人头。一个会话担两个角色时，自验自证失去意义（M-10.3）。最少配置把角色压到 4 个。角色分离的关键两条是「总管不写代码」（M-10.4）和「实现者自己验证自己」。</p>
+
+  <h3>9.3 「人不在场，流程卡住了怎么办？」</h3>
+  <p>不会静默卡住。四项检查不过回报 <code>blocked:</code>；待裁决写 <code>待裁决：N</code> 后停在该阶段等待确认；证据缺口由 <code>gate.mjs status</code> 随时可查。每类阻断都有输出可核对。</p>
+
+  <h3>9.4 「启动 <code>gate.mjs</code> 报『缺少文件：.fxcode/task.json』，是坏了吗？」</h3>
+  <p>不是坏了，是该项目还没有登记当前任务。<code>task.json</code> 是「当前功能」的登记文件（SPEC-STANDARD.md 第 6 章 202 行：「总管在需要开发时准备」）。接入项目后、登记第一个功能前，除自检外的命令都会报这一条。登记第一个功能后即消失。</p>
+</section>
+<!-- P10 附录 -->
+<section class="page" id="pg10">
+  <div class="kicker">附录</div>
+  <h2>数字来源</h2>
+  <p class="sub">本文数字逐条列出处，可回仓核对。</p>
+
+  <table>
+    <tr><th style="width:34%">数字</th><th>来源</th></tr>
+    <tr><td>SPEC-STANDARD.md 1791 行</td><td><code>wc -l spec/SPEC-STANDARD.md</code>；CONTRACT.md 与其行数一致</td></tr>
+    <tr><td>231 条 M- 规则</td><td>grep 统计 SPEC-STANDARD.md 中 <code>^| M-</code> 表行</td></tr>
+    <tr><td>dev-team.md 300 行 / 42 条 M-</td><td><code>wc -l</code> 与 grep 统计 spec/dev-team.md</td></tr>
+    <tr><td>15 条违规处置</td><td>SPEC-STANDARD.md 第 19 章 V1–V15</td></tr>
+    <tr><td>10 个阶段门</td><td>INIT、TEAM + P1–P8（第 5–12 章）</td></tr>
+    <tr><td>7 个角色</td><td>第 3.2 节角色表；<code>.fxcode/roles/</code> 7 个身份文件</td></tr>
+    <tr><td>工具版本 1.3.0</td><td>package.json version；git tag 1.1.0 / 1.2.0 / 1.3.0（SemVer 2.0.0，RELEASE.md）</td></tr>
+    <tr><td>规范 v1.0（2026-10-07）</td><td>SPEC-STANDARD.md 与 dev-team.md 文首版本行</td></tr>
+  </table>
+
+  <h3>术语口径</h3>
+  <p>本文术语（御零使、总管、证据、任务卡、验收条件 AC、看板…）以 <code>docs/01-product/term.md</code> 与规范第 14 章为准，一词一义。</p>
+
+  <h3>阅读顺序建议</h3>
+  <table>
+    <tr><th style="width:26%">读者</th><th>建议</th></tr>
+    <tr><td>业务 / 管理者</td><td>封面 → 第 5 页（失败模式）→ 第 7 页（人只出三次面）→ 第 8 页（执行情况）</td></tr>
+    <tr><td>工程师</td><td>全篇顺序读；对照仓库 <code>spec/</code> 与 <code>.fxcode/</code></td></tr>
+    <tr><td>接入新项目</td><td>第 3 页（角色与通道）→ 第 4 页（命令面）→ 附录（术语口径）</td></tr>
+  </table>
+
+  <footer style="border:none;margin-top:34px;">fxcode Spec 培训教材 · 编写 2026-11-26 · docs/proposal/ 提案文件</footer>
+</section>
+
+
+<div class="pager">
+  <button id="prevBtn" onclick="step(-1)">← 上一页</button>
+  <span class="ind" id="ind"></span>
+  <button id="nextBtn" onclick="step(1)">下一页 →</button>
+</div>
+<footer>fxcode Spec 培训教材 · 单文件离线可开 · 证据与规则原文以仓库为准</footer>
+</main>
+
+<script>
+const pages=[...document.querySelectorAll('.page')];
+const links=[...document.querySelectorAll('.toc a')];
+let cur=0;
+function go(n){
+  cur=Math.max(0,Math.min(pages.length-1,n));
+  pages.forEach((p,i)=>p.classList.toggle('active',i===cur));
+  links.forEach(l=>l.classList.toggle('active',+l.dataset.p===cur));
+  document.getElementById('ind').textContent=`第 ${cur+1} / ${pages.length} 页`;
+  document.getElementById('prevBtn').disabled=cur===0;
+  document.getElementById('nextBtn').disabled=cur===pages.length-1;
+  window.scrollTo({top:0});
+}
+function step(d){go(cur+d);}
+links.forEach(l=>l.addEventListener('click',()=>go(+l.dataset.p)));
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight')step(1);
+  if(e.key==='ArrowLeft')step(-1);
+});
+go(0);
+</script>
+</body>
+</html>
