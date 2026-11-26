@@ -4,9 +4,11 @@
 
 | 目录 | 用途 |
 |---|---|
-| `bidding/` | 招标相关文件 |
+| `bidding/` | 商务文件 |
 | `proposal/` | 提案文件 |
 | `solution/` | 技术方案文件 |
+| `design/` | 设计文档 |
+| `module-spec/` | 模块功能规格说明书 |
 | `communication/` | 客户沟通记录 |
 | `research/` | 调研与学习资料 |
 

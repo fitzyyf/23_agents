@@ -85,7 +85,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
         name: `${projectFolder}/roles/${name}`, content: projectDoc(`roles/${name}`),
       })),
     { name: "docs/README.md", content: projectDoc("templates/docs-readme.md") },
-    ...["bidding", "proposal", "solution", "communication", "research"].map((folder) => ({
+    ...["bidding", "proposal", "solution", "design", "module-spec", "communication", "research"].map((folder) => ({
       name: `docs/${folder}/.gitkeep`, content: Buffer.alloc(0),
     })),
     ...readdirSync(join(packageRoot, "templates/intake"), { withFileTypes: true })
