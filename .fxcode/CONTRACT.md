@@ -3,7 +3,7 @@
 > 状态：正式 · 版本：v1.0 · 日期：2026-10-07
 > 性质：强制规范。适用于引入本包的开发项目，Git 可选。
 > 对象：项目成员、御零使和所用 Coding Agent。
-> 依据：`SPEC-protocol.md` 的规格原则和 `gherkin.md` 的场景规则。接入项目按 `.fxcode/START.md` 读取已安装规则。
+> 依据：`SPEC-protocol.md` 的规格原则、`gherkin.md` 的场景规则和 `db-design.md` 的数据库设计规则。接入项目按 `.fxcode/START.md` 读取已安装规则。
 
 ---
 
@@ -133,17 +133,17 @@
 | 本规范 | `CONTRACT.md` | 已定。唯一规则源 |
 | 组队规范 | `dev-team.md` | 已定 |
 | AI 约束 | `AGENTS.md` | 项目自定 |
-| 术语表 | `.fxcode/product/term.md` | spec-owner |
-| 需求池 | `.fxcode/product/backlog.md` | spec-owner |
-| 产品需求 | `.fxcode/product/prd.md` | spec-owner |
-| 需求原件 | `.fxcode/product/sources/` | spec-owner。只读 |
-| 来源映射 | `.fxcode/product/source-map.md` | spec-owner |
+| 术语表 | `.fxcode/product/term.md` | team-lead |
+| 需求池 | `.fxcode/product/backlog.md` | team-lead |
+| 产品需求 | `.fxcode/product/prd.md` | team-lead |
+| 需求原件 | `.fxcode/product/sources/` | team-lead。只读 |
+| 来源映射 | `.fxcode/product/source-map.md` | team-lead |
 | 原型盘点 | `.fxcode/features/<feature>/prototype-map.md` | frontend-dev |
 | 原型原件 | `.fxcode/features/<feature>/prototype/` | frontend-dev |
 | 模块设计 | `docs/02-design/modules/` | system-architect |
 | 系统架构 | `docs/02-design/architecture.md` | system-architect |
-| 需求 | `.fxcode/features/<feature>/need.md` | spec-owner |
-| 规格 | `.fxcode/features/<feature>/spec.md` | spec-owner |
+| 需求 | `.fxcode/features/<feature>/need.md` | team-lead |
+| 规格 | `.fxcode/features/<feature>/spec.md` | team-lead |
 | 模型 | `.fxcode/features/<feature>/model.md` | system-architect |
 | 设计 | `.fxcode/features/<feature>/design.md` | system-architect |
 | 接口 | `.fxcode/features/<feature>/api.md` | system-architect |
@@ -212,6 +212,7 @@
 | `.fxcode/SPEC-protocol.md` | 规格与领域设计原则 |
 | `.fxcode/dev-team.md` | 组队、派工和验证规则 |
 | `.fxcode/gherkin.md` | 规格及场景的 Gherkin 规则 |
+| `.fxcode/db-design.md` | 数据库设计规范 |
 | `.fxcode/roles/` | 角色定义 |
 | `.fxcode/agent-template.md` | 角色模板 |
 | `.fxcode/issue.md` | 问题讨论模板 |
@@ -221,7 +222,6 @@
 | `.fxcode/templates/test-config/` | 按已识别语言部署的测试接入模板。支持 Java、Python 和 JavaScript/TypeScript |
 | `.fxcode/task.example.json` | 项目任务配置示例 |
 | `.fxcode/task.json` | 当前任务配置。总管 在需要开发时准备 |
-| `.fxcode/team.md` | 总管 登记执行角色和会话 |
 | `.fxcode/board.log` | 阶段日志。总管与各角色按阶段登记事件。`.fxcode/board.md` 只由工具从日志生成 |
 | `.fxcode/pre-commit` | Git pre-commit 入口 |
 | `.fxcode/evidence/` | 校验脚本生成的阶段和测试证据 |
@@ -267,16 +267,15 @@
 
 验证由执行者自己完成：执行者自己写测试，自己运行测试和校验脚本。本规范不设评审、复核、专职测试或验收角色，角色之间不互相验证。产出物只用两种方式把关：校验脚本写入的证据，以及御零使的人工确认（P5 有待裁决项时、P8）。
 
-本节是摘要。完整规则见 `dev-team.md`（派工与派工通道、会话管理、执行者自验、待裁决上报、收工流程）。派工通道按 rex、tmux、询问用户、子代理的顺序选择，见 `dev-team.md` 第 4.1 节。
+本节是摘要。完整规则见 `dev-team.md`（派工与派工通道、会话管理、执行者自验、待裁决上报、收工流程）。派工通道按成员数选择：新派 1 个执行成员自动走子代理，不询问用户；新派 2 个及以上执行成员先与用户对话确认，再按可用窗格派工，见 `dev-team.md` 第 4.1 节。
 
-需要开发时必须组队。总管按 `dev-team.md` 第 6 节最少配置登记 `.fxcode/team.md` 并派工。P6 的阶段校验核对 `.fxcode/board.log` 的 dispatch 事件，未派工不放行。
+需要开发时必须组队。组队就是派工：总管按 `dev-team.md` 第 6 节最少配置核对角色覆盖并派工，成员身份由 `.fxcode/board.log` 的 `channel`、`dispatch` 事件记录。P6 的阶段校验核对这两个事件，未派工不放行。
 
 ### 3.2 角色清单
 
 | 角色 | 缩写 | 职责 | 会话命名 |
 |---|---|---|---|
-| team-lead | TL | 派工、关口裁决、收工 | `tl-001` |
-| spec-owner | SO | 需求分析、功能规格、AC 编号所有权 | `so-001` |
+| team-lead | TL | 需求接入、需求分析、功能规格、AC 编号所有权、派工、关口裁决、收工 | `tl-001` |
 | domain-expert | DE | 提供业务口径与业务证据 | `de-001` |
 | system-architect | SA | 数据模型设计、技术设计、P5 列争议与歧义 | `sa-001` |
 | backend-dev | BD | 后端实现与单元测试 | `bd-001` |
@@ -297,42 +296,36 @@
 
 ### 3.3 必须产出
 
-`.fxcode/team.md`。字段：
-
-| 字段 | 类型 | 必填 | 含义 |
-|---|---|---|---|
-| `feature` | string | 是 | 功能编号 |
-| `roles` | object | 是 | 每个角色：`{name, session, scope}` |
-| `time` | string | 是 | ISO 8601 UTC |
+`.fxcode/board.log` 的 `channel`、`dispatch` 事件（格式见第 17 章）。不登记角色清单文件：成员身份由 `dispatch` 事件记录，职责由任务卡约定。
 
 ### 3.4 自验与最少配置
 
-执行者自验与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定 `.fxcode/team.md` 的判定入口。
+执行者自验与最少配置见 `dev-team.md` 第 5 章与第 6 章。本节只定组队的判定入口。
 
 | # | 规则 | 等级 | 判定 |
 |---|---|---|---|
-| M-3.4.1 | `.fxcode/team.md` 登记的角色覆盖 P1 至 P8 每个阶段的责任角色 | MUST | 与第 4.4 节逐阶段比对 |
-| M-3.4.2 | 不登记评审、复核、专职测试或验收角色，不登记角色之间的互验 | MUST | 核对 `.fxcode/team.md` |
+| M-3.4.1 | 派工前按 `dev-team.md` 第 6 节最少配置核对 P1 至 P8 每个阶段的责任角色 | MUST | 与第 4.4 节逐阶段比对 |
+| M-3.4.2 | 不派评审、复核、专职测试或验收角色，不派角色之间的互验 | MUST | 核对派工事件与角色枚举 |
 
 ### 3.5 禁令
 
 | # | 禁令 | 等级 |
 |---|---|---|
-| M-3.5.1 | 禁止未列在 `.fxcode/team.md` 的角色产出物进入阶段 | MUST |
+| M-3.5.1 | 禁止 `roles/*.md` 未枚举的角色产出物进入阶段 | MUST |
 | M-3.5.2 | 禁止用会话数作为组队依据。会话只反映运行实例 | MUST |
 
 ### 3.6 校验
 
-总管核对 `.fxcode/team.md` 中的角色覆盖每个阶段。发现缺口时，暂停派工并修正。
+总管派工前按 `dev-team.md` 第 6 节最少配置核对每个阶段的责任角色。发现缺口时，暂停派工并修正。
 
 ### 3.7 闭环条件
 
 | 环节 | 条件 |
 |---|---|
 | P | 功能清单已定 |
-| D | `.fxcode/team.md` 落盘 |
+| D | `.fxcode/board.log` 写入 `channel`、`dispatch` 事件 |
 | C | 每个阶段有责任角色；无互验角色 |
-| A | `.fxcode/team.md` 证据 `verdict=pass` |
+| A | gate 校验通过，证据 `verdict=pass` |
 
 ---
 
@@ -344,9 +337,9 @@
 
 ```mermaid
 flowchart TD
-  POOL[(需求池 backlog<br/>SO 维护)]
-  POOL --> P1["P1 需求分析<br/>SO + DE"]
-  P1 --> P2["P2 功能规格<br/>SO"]
+  POOL[(需求池 backlog<br/>TL 维护)]
+  POOL --> P1["P1 需求分析<br/>TL + DE"]
+  P1 --> P2["P2 功能规格<br/>TL"]
   P2 --> P3["P3 数据模型<br/>SA"]
   P3 --> P4["P4 技术设计<br/>SA + FD"]
   P4 --> P5["P5 歧义收敛<br/>SA，有待裁决项时 + 人"]
@@ -403,9 +396,9 @@ flowchart TD
 | 节点 | 名称 | 主责 | 入口条件 | 关键产物 | 出口条件 |
 |---|---|---|---|---|---|
 | INIT | 初始化 harness | team-lead | 已选择项目目录，Node.js 可用 | 项目内的 `.fxcode/` | 有可运行的校验入口 |
-| TEAM | 组队 | team-lead | 功能清单 | `.fxcode/team.md` | 每个阶段有责任角色 |
-| P1 | 需求分析 | spec-owner + domain-expert | PRD / 业务口径 | `need.md` | 无未决问题进入 AC |
-| P2 | 功能规格设计 | spec-owner | `need.md` | `spec.md` | 每条 AC 有验证方式 |
+| TEAM | 组队 | team-lead | 功能清单 | `board.log` 的 `channel`、`dispatch` 事件 | 每个阶段有责任角色 |
+| P1 | 需求分析 | team-lead + domain-expert | PRD / 业务口径 | `need.md` | 无未决问题进入 AC |
+| P2 | 功能规格设计 | team-lead | `need.md` | `spec.md` | 每条 AC 有验证方式 |
 | P3 | 数据模型设计 | system-architect | P2 证据有效且通过 | `model.md` | 模型完整。适用范围以第 7 章为准 |
 | P4 | 技术设计 | system-architect。涉及界面时，由 frontend-dev 参与 | P3 证据有效且通过 | `design.md`、`tasks.md`。接口和原型按第 8 章产出 | 设计齐全，任务有优先级 |
 | P5 | 歧义收敛 | system-architect 列点。有待裁决项时御零使确认 | P4 证据 pass | `review-design.md` | `待裁决：0`，或人确认无空项 |
@@ -418,7 +411,6 @@ flowchart TD
 | 缩写 | 角色 | 会话前缀 |
 |---|---|---|
 | TL | team-lead | `tl` |
-| SO | spec-owner | `so` |
 | DE | domain-expert | `de` |
 | SA | system-architect | `sa` |
 | BD | backend-dev | `bd` |
@@ -498,7 +490,7 @@ flowchart TD
 结论：<角色> 在 <阶段> 交付 <产出路径>。
 
 ## 阶段与 AC
-<阶段编号>；<AC 编号>
+<阶段编号>；<AC 编号>；任务 <tasks.md 的任务编号>；依赖 <依赖任务编号及状态，无依赖写「无」>
 
 ## 角色
 <角色名>，会话 <会话名>。身份见 `.fxcode/roles/<角色名>.md`。
@@ -534,6 +526,7 @@ flowchart TD
 | M-4.8.1.2 | 只读、可写、禁止三类文件互不重叠。并行卡的可写文件互不重叠 | MUST |
 | M-4.8.1.3 | 出口条件可判定：写命令及期望结果，或写文件及必含内容 | MUST |
 | M-4.8.1.4 | 规范条款写章节引用，不抄原文 | MUST |
+| M-4.8.1.5 | 卡写明 `tasks.md` 的任务编号与依赖状态。任务编号必须在 `tasks.md` 中存在 | MUST |
 
 ### 4.8.2 接卡四项检查
 
@@ -551,7 +544,7 @@ flowchart TD
 | M-4.8.2.1 | 本节是四项检查的唯一定义。角色文件、技能和任务卡只写引用 | MUST |
 | M-4.8.2.2 | 接卡角色开工前逐项检查任务卡。全部通过才开工。交付前不再单独做四项检查 | MUST |
 | M-4.8.2.3 | 任一项不通过时，接卡角色不开工，立即向总管回报。回报末行写 `blocked:`，写明哪一项、原因和需要谁处理 | MUST |
-| M-4.8.2.4 | 交付报告第一段写四项检查结论。总管收报告时核对齐全。不齐全时退回，不写 `done` 事件 | MUST |
+| M-4.8.2.4 | 交付报告第一段写四项检查结论。总管收报告时核对齐全，不齐全时退回 | MUST |
 | M-4.8.2.5 | 总管收到 `blocked:` 后修卡重派。属于规范歧义或业务口径时，按第 4.9 节上报御零使 | MUST |
 
 ### 4.9 问题讨论
@@ -585,7 +578,7 @@ P8 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 ### 5.2 必须产出
 
-`.fxcode/features/<feature>/need.md`。责任角色：spec-owner。domain-expert 提供业务口径和业务证据。
+`.fxcode/features/<feature>/need.md`。责任角色：team-lead。domain-expert 提供业务口径和业务证据。
 
 | 段 | 必填内容 |
 |---|---|
@@ -625,7 +618,7 @@ P8 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 | P | 已有业务要求或原始证据。有 PRD、原型或描述时，`intake.md` 闭环条件已满足 |
 | D | `need.md` 七段齐全 |
 | C | 5.3 全部 MUST 判定通过；证据 `verdict=pass` |
-| A | 疑点全部关闭；spec-owner 交付 team-lead，流转 P2 |
+| A | 疑点全部关闭；team-lead 流转 P2 |
 
 ---
 
@@ -637,7 +630,7 @@ P8 签字后，有上线要求的交付先准备发布记录、验证步骤和�
 
 ### 6.2 必须产出
 
-`.fxcode/features/<feature>/spec.md`。责任角色：spec-owner。AC 的业务断言和编号以该文件为唯一来源。测试及其他文档引用相同 AC 编号。
+`.fxcode/features/<feature>/spec.md`。责任角色：team-lead。AC 的业务断言和编号以该文件为唯一来源。测试及其他文档引用相同 AC 编号。
 
 | 段 | 必填内容 |
 |---|---|
@@ -696,7 +689,7 @@ AC 用 Gherkin。格式见 `gherkin.md`。
 
 ### 6.7 校验
 
-spec-owner 按第 6.5 节自查验收标准。运行 `check p2` 生成阶段证据。规格与设计的冲突在 P5 列为待裁决项，由御零使确认。
+team-lead 按第 6.5 节自查验收标准。运行 `check p2` 生成阶段证据。规格与设计的冲突在 P5 列为待裁决项，由御零使确认。
 
 ### 6.8 闭环条件
 
@@ -713,7 +706,7 @@ spec-owner 按第 6.5 节自查验收标准。运行 `check p2` 生成阶段证�
 
 ### 7.1 目的
 
-把 AC 落成模型。确定流程、数据库表、领域模型、状态设计。
+把 AC 落成模型。确定流程、数据库表、领域模型、状态设计。数据库表按 `db-design.md` 设计。
 
 ### 7.2 必须产出
 
@@ -787,12 +780,13 @@ system-architect 按第 7.4 节自查数据模型。运行 `check p3` 生成阶�
 | UI 原型。有界面行为时必需 | `.fxcode/features/<feature>/ui-prototype.html` | frontend-dev |
 | 任务清单 | `.fxcode/features/<feature>/tasks.md` | system-architect |
 
-### 8.3 design.md 六段
+### 8.3 design.md 七段
 
-设计文档固定六段。适用内容缺失时退回。无 HTTP 接口或界面时，在影响范围中写明依据。无事务时，在事务与并发段写明不适用原因。保留 `design.md` 和 `tasks.md`。
+设计文档固定七段。适用内容缺失时退回。无 HTTP 接口或界面时，在影响范围中写明依据。无事务时，在事务与并发段写明不适用原因。保留 `design.md` 和 `tasks.md`。
 
 | 段 | 内容 |
 |---|---|
+| 架构与职责 | 分层包与依赖方向；每个模块、类、页面、接口一行职责。命名在 `.fxcode/product/term.md` 有术语落点 |
 | 影响范围 | 改哪些模块、哪些契约、哪些数据 |
 | 接口与数据 | 接口清单、数据结构、字段与类型 |
 | 处理逻辑 | 主流程、分支、幂等与重复提交 |
@@ -804,9 +798,11 @@ system-architect 按第 7.4 节自查数据模型。运行 `check p3` 生成阶�
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-8.3.1 | `design.md` 六段齐全 | MUST |
+| M-8.3.1 | `design.md` 七段齐全 | MUST |
 | M-8.3.2 | 每条 AC 在「验证方法」段有归属 | MUST |
 | M-8.3.3 | 事务不跨聚合边界 | MUST |
+| M-8.3.4 | 「架构与职责」段写分层包与依赖方向，每个模块、类、页面、接口有一行职责。实现遵循单一职责、Law of Demeter、组合优于继承；只在第二个真实使用场景引入抽象 | MUST |
+| M-8.3.5 | 模块、类、页面、接口的命名在 `.fxcode/product/term.md` 有术语落点。新概念先入术语表再进设计；一词一义，不为同一事物加同义词 | MUST |
 
 ### 8.4 api.md 四段
 
@@ -875,7 +871,7 @@ system-architect 按第 7.4 节自查数据模型。运行 `check p3` 生成阶�
 
 | # | 判定 | 命令 | 等级 |
 |---|---|---|---|
-| M-8.7.1 | `design.md` 六段齐全 | 六段标题齐全 | MUST |
+| M-8.7.1 | `design.md` 七段齐全 | 七段标题齐全 | MUST |
 | M-8.7.2 | 涉及 HTTP 接口时，`api.md` 每条接口四段齐全 | 逐接口比对 | MUST |
 | M-8.7.3 | 有界面功能有原型 | `test -f ui-prototype.html` | MUST |
 | M-8.7.4 | 适用的界面原型展示各状态 | 按第 15 章核对状态或不适用原因 | MUST |
@@ -945,12 +941,13 @@ flowchart LR
 | # | 收集项 | 等级 |
 |---|---|---|
 | M-9.3.1 | 每条 AC 有无设计落点。无落点写歧义点 | MUST |
-| M-9.3.2 | `design.md` 六段有无缺段。缺段写歧义点 | MUST |
+| M-9.3.2 | `design.md` 七段有无缺段。缺段写歧义点 | MUST |
 | M-9.3.3 | 接口、状态机、事务、异常、埋点有无冲突。冲突写争议点 | MUST |
 | M-9.3.4 | 任务有无优先级与可判定完成条件。缺失写歧义点 | MUST |
-| M-9.3.5 | 设计有无未定义术语。术语冲突写争议点 | MUST |
+| M-9.3.5 | 设计有无未定义术语；模块、类、页面、接口命名在 `.fxcode/product/term.md` 无术语落点写歧义点。术语冲突写争议点 | MUST |
 | M-9.3.6 | 设计与 `spec.md` 有无冲突。冲突写争议点 | MUST |
 | M-9.3.7 | 每条推理是否写成大前提、小前提、结论三段 | MUST |
+| M-9.3.8 | 设计有无违反分层与依赖方向、职责越界（一个元素承担多个不相关职责）。违反写争议点 | MUST |
 
 ### 9.4 判定方式
 
@@ -1097,6 +1094,7 @@ Gherkin 语法见 `gherkin.md`。生成文件中的场景与 `spec.md` 的原文
 | M-10.7.4 | 禁止把任何跳过用例作为必做测试的通过证据 | MUST |
 | M-10.7.5 | 禁止埋点携带个人数据明文 | MUST |
 | M-10.7.6 | 禁止手写红绿证据、单元证据或 P6 证据 | MUST |
+| M-10.7.7 | 禁止实现命名偏离 design.md「架构与职责」段，或以同义词另起概念 | MUST |
 
 ### 10.8 TDD 校验
 
@@ -1392,7 +1390,7 @@ e2e-dev 检查场景覆盖、实际报告、数据清理、真实操作和接口
 | OpenCode 插件回调 | `.opencode/plugins/fxcode/` | 同上。插件加载 `.fxcode/opencode-plugin.mjs` |
 | Grok `SessionStart`、`PreToolUse`、`PostToolUse`、`Stop` | `.grok/hooks/fxcode.json` | 同上。写入工具为 `apply_patch` |
 | Git `pre-commit` | `.fxcode/pre-commit` | 按暂存文件核对对应阶段和证据版本 |
-| Codex `Stop`、Claude Code `TaskCompleted`/`Stop`、Cursor `stop`、Copilot `agentStop`、Gemini CLI `AfterAgent`、Grok `Stop` | 各宿主 Hook 配置 | 完成类 Hook：调用 `unit --check`，缺单元测试证据或证据失效时阻断完成并要求重跑。Grok 的 `Stop` 只提示，报告写入由 `PreToolUse` 兜底 |
+| Codex `Stop`、Claude Code `TaskCompleted`/`Stop`、Cursor `stop`、Copilot `agentStop`、Gemini CLI `AfterAgent`、Grok `Stop` | 各宿主 Hook 配置 | 完成类 Hook：调用 `unit --check`，缺单元测试证据或证据失效时阻断完成并要求重跑 |
 | OpenCode 插件 | `.opencode/plugins/fxcode/` | 报告写入前的 `tool.execute.before` 校验单元证据 |
 
 Agent 的项目 Hook 取决于工具版本和项目授权。启用后必须验证实际触发。其他宿主用命令执行阶段校验。宿主事件和返回值按对应协议配置。 [Codex Hook](https://learn.chatgpt.com/docs/hooks) · [Claude Code Hook](https://code.claude.com/docs/en/hooks) · [Git Hook](https://git-scm.com/docs/githooks)
@@ -1570,15 +1568,16 @@ flowchart LR
 2026-10-07T14:23:00Z | dispatch | F-001-order | p3 | system-architect | sa-001
 ```
 
-事件取值：`dispatch` / `done` / `blocked` / `verdict` / `na`。
+事件取值：`channel` / `dispatch` / `done` / `blocked` / `config` / `process`。派工必写 `channel` 与 `dispatch`；其余为可选审计。
 
 ### 17.3 规则
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-17.3.1 | 每次派工与收工写 `.fxcode/board.log` | MUST |
+| M-17.3.1 | 派工前写 `channel` 事件，每次派工写 `dispatch` 事件；P6 校验核对 `channel` 先于本功能首条 `dispatch` | MUST |
 | M-17.3.2 | `.fxcode/board.md` 只由工具从 `.fxcode/board.log` 生成。没有工具时不维护 `board.md`，不手写 | MUST |
 | M-17.3.3 | 阻塞项必须带原因与上报对象 | MUST |
+| M-17.3.4 | `done`、`blocked`、`config`、`process` 为可选审计事件；不写不阻断校验 | MAY |
 
 ---
 
@@ -1733,8 +1732,8 @@ flowchart LR
 | V8 | ego 不可用 | e2e-dev 确认工具可用性 | 按第 11.4 节处置 |
 | V9 | 项目安装路径冲突或不可写 | 安装命令 | 停止安装并报告路径 |
 | V10 | 证据 JSON 损坏 | JSON 解析失败 | 视为无证据 |
-| V11 | 设立互验角色，或接卡未做四项检查就开工 | `.fxcode/team.md` 与交付报告第一段比对 | 阻断 |
-| V12 | AC 编号被非 spec-owner 改动 | `spec.md` AC 段 diff | 阻断 |
+| V11 | 设立互验角色，或接卡未做四项检查就开工 | 交付报告第一段与 `roles/*.md` 角色枚举比对 | 阻断 |
+| V12 | AC 编号被需求规格产物以外的文件改动 | `spec.md` AC 段 diff | 阻断 |
 | V13 | 同根因经验重复出现 2 次未升级为 pattern | `index.jsonl` 比对 | 阻断，退回写入 |
 | V14 | 知识库条目缺根因或无来源证据 | schema 校验 | 阻断登记 |
 | V15 | 手写 `wiki/*.md` | `git diff` 命中 wiki 路径 | 阻断，改为生成 |
