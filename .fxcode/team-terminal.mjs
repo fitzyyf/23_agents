@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 
 const script = fileURLToPath(import.meta.url);
-const agents = ["claude", "codex", "pi", "opencode"];
+const agents = ["claude", "codex", "grok", "pi", "opencode"];
 const memberWidth = 32;
 const memberHeight = 8;
 const leadWidth = 40;
@@ -21,7 +21,7 @@ const waitForSize = 250;
 // Codex treats Enter as a newline for 120 ms after a burst of typed characters
 // (codex-rs/tui/src/bottom_pane/paste_burst.rs, PASTE_ENTER_SUPPRESS_WINDOW).
 const submitDelay = 500;
-const token = /^[a-zA-Z0-9][a-zA-Z0-9._:-]*$/;
+const token = /^[\p{L}\p{N}][\p{L}\p{N}._:-]*$/u;
 const modelName = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$/;
 const thinkingName = /^[a-z][a-z0-9-]*$/;
 // Each program lists its own levels in `--help`. Pi only warns on an unknown
@@ -30,6 +30,7 @@ const thinkingName = /^[a-z][a-z0-9-]*$/;
 const thinkingLevels = {
   claude: ["low", "medium", "high", "xhigh", "max"],
   codex: ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
+  grok: ["low", "medium", "high"],
   pi: ["off", "minimal", "low", "medium", "high", "xhigh", "max"],
 };
 
@@ -391,13 +392,17 @@ function previousAssignment(board, role, member) {
 
 /** Build the program's own process-scoped thinking switch. */
 function programArgs(name, model, thinking) {
-  const args = model ? ["--model", model] : [];
+  // Grok 成员无人值守执行任务卡，必须自动批准工具执行，否则停在确认提示。
+  let args = name === "grok" ? ["--always-approve"] : [];
+  if (model) args = [...args, "--model", model];
   if (!thinking) return args;
   switch (name) {
     case "claude":
       return [...args, "--effort", thinking];
     case "codex":
       return [...args, "-c", `model_reasoning_effort="${thinking}"`];
+    case "grok":
+      return [...args, "--reasoning-effort", thinking];
     case "pi":
       return [...args, "--thinking", thinking];
     default:
@@ -410,7 +415,7 @@ async function dispatch(host, state, root, options) {
   const { feature, stage, role, member, model, card: input, agent } = options;
   requireValue([feature, stage, role, member].every((value) => value && token.test(value)),
     "必须提供 --feature、--stage、--role 和 --member");
-  for (const option of ["model", "codex-model", "pi-model"]) {
+  for (const option of ["model", "codex-model", "grok-model", "pi-model"]) {
     requireValue(!options[option] || modelName.test(options[option]), "模型名格式无效");
   }
   requireValue(!options["opencode-model"],
@@ -421,7 +426,7 @@ async function dispatch(host, state, root, options) {
   const board = join(root, ".fxcode", "board.log");
   const executable = new Map(agents.map((name) => [name, findExecutable(name)]));
   const available = agents.filter((name) => executable.get(name));
-  requireValue(available.length > 0, "没有可用的成员程序。请安装 claude、codex、pi 或 opencode");
+  requireValue(available.length > 0, "没有可用的成员程序。请安装 claude、codex、grok、pi 或 opencode");
   requireValue(agent || available.length === 1,
     `可用程序有 ${available.join("、")}。请用 --agent 指定成员程序`);
   const selected = agent ?? available[0];
@@ -543,12 +548,12 @@ async function main() {
   }
   if (action === "board") return board(realpathSync(process.cwd()));
   if (action === "--help") {
-    process.stdout.write("用法：node .fxcode/team-terminal.mjs board 或 detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--agent AGENT] [--model MODEL] [--codex-model MODEL] [--pi-model MODEL] [--thinking LEVEL] [--wait]\n");
+    process.stdout.write("用法：node .fxcode/team-terminal.mjs board 或 detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--agent AGENT] [--model MODEL] [--codex-model MODEL] [--grok-model MODEL] [--pi-model MODEL] [--thinking LEVEL] [--wait]\n");
     return;
   }
   requireValue(["dispatch", "watch"].includes(action), "请使用 dispatch 或 --help");
   const strings = ["feature", "stage", "role", "member", "model", "thinking", "card", "agent", "channel",
-    "window", "codex-model", "pi-model", "opencode-model"];
+    "window", "codex-model", "grok-model", "pi-model", "opencode-model"];
   const { values } = parseArgs({ args, options: {
     ...Object.fromEntries(strings.map((name) => [name, { type: "string" }])),
     wait: { type: "boolean" },

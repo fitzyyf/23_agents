@@ -49,7 +49,6 @@ function projectFiles(project, version) {
         "CONTRACT.md": "spec/SPEC-STANDARD.md",
         "START.md": "templates/kickoff.md",
         "issue.md": "templates/issue.md",
-        "agent-template.md": "templates/agent-template.md",
         "SPEC-protocol.md": "spec/SPEC-protocol.md",
         "gherkin.md": "spec/gherkin.md",
         "db-design.md": "spec/db-design.md",
@@ -65,11 +64,6 @@ function projectFiles(project, version) {
         })),
         ...["task.example.json", "pre-commit"].map((name) => ({
             name: `${projectFolder}/${name}`, content: readFileSync(join(source, name)), executable: name === "pre-commit",
-        })),
-        ...readdirSync(join(packageRoot, "roles"), { withFileTypes: true })
-            .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
-            .map(({ name }) => ({
-            name: `${projectFolder}/roles/${name}`, content: projectDoc(`roles/${name}`),
         })),
         { name: "docs/README.md", content: projectDoc("templates/docs-readme.md") },
         ...["bidding", "proposal", "solution", "design", "module-spec", "communication", "research"].map((folder) => ({
@@ -321,6 +315,9 @@ function uninstallProject(root, check) {
 // Installer-owned files that earlier versions wrote and this package no longer ships.
 // Upgrade overwrites installer-owned files regardless of local edits, so it removes these the same way.
 const retiredFiles = [
+    ...["backend-dev", "domain-expert", "e2e-dev", "frontend-dev", "knowledge-manager", "system-architect", "team-lead"]
+        .map((name) => `${projectFolder}/roles/${name}.md`),
+    `${projectFolder}/agent-template.md`,
     `${projectFolder}/roles/code-reviewer.md`,
     `${projectFolder}/roles/design-reviewer.md`,
     `${projectFolder}/roles/unit-tester.md`,

@@ -16,9 +16,9 @@ const REPORTER = ".fxcode/test-reporter.mjs";
 const CONTRACT = ".fxcode/CONTRACT.md";
 const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"];
 const RESPONSIBLE = [
-    "team-lead、domain-expert", "team-lead", "system-architect",
-    "system-architect", "system-architect（有待裁决项时御零使确认）", "backend-dev 或 frontend-dev",
-    "e2e-dev", "御零使",
+    "总管、领域专家", "总管", "系统架构师",
+    "系统架构师", "系统架构师（有待裁决项时御零使确认）", "后端开发 或 前端开发",
+    "端到端测试", "御零使",
 ];
 const ATTESTATIONS = { p5: "approver", p8: "signed_by" };
 // P6 is proven by test evidence, so task.json registers no documents for it.
@@ -223,6 +223,11 @@ class Gate {
     verify(stage) {
         let previous = null;
         for (const current of STAGES.slice(0, STAGES.indexOf(stage) + 1)) {
+            // P5 无 check 命令；待裁决为 0 时不产生证据，P6 直接绑定 P4
+            if (current === "p5" && !isFile(this.evidence("p5"))
+                && this.pendingDecisions(this.artifacts("p5")) === 0) {
+                continue;
+            }
             const path = this.evidence(current);
             requireCondition(isFile(path), `缺少 ${current} 放行证据`);
             const record = readObject(path, `${current} 放行证据`);
@@ -249,6 +254,9 @@ class Gate {
         this.checkAttestor(stage, actor);
         const previous = this.verify(STAGES[STAGES.indexOf(stage) - 1]);
         const [artifact, ...attachments] = this.artifacts(stage);
+        // M-9.6：确认人只能对着列明「待裁决：N」的合法报告确认
+        if (stage === "p5")
+            this.pendingDecisions([artifact, ...attachments]);
         const path = projectPath(artifact);
         requireCondition(artifact.endsWith(".json"), `${stage} 的确认文件必须是 JSON`);
         if (existsSync(path)) {
@@ -258,6 +266,12 @@ class Gate {
         store(path, {
             verdict: "pass", [ATTESTATIONS[stage]]: actor, previous, attachments: snapshot(attachments),
         });
+        // P5 确认时同步落放行证据；此后 verify 按普通阶段校验该证据
+        if (stage === "p5") {
+            store(this.evidence("p5"), {
+                verdict: "pass", previous, inputs: snapshot([CONFIG, GATE, CONTRACT, artifact, ...attachments]),
+            });
+        }
     }
     verifyAttestation(stage, artifacts, previous) {
         const [artifact, ...attachments] = artifacts;
@@ -302,15 +316,11 @@ class Gate {
             names.push(...this.tests, relativeProject(this.unitEvidence()));
         }
         else {
+            requireCondition(stage !== "p5", "check p5 已移除：P5 由御零使 attest p5 确认；待裁决为 0 时无需确认，P6 直接绑定 P4 证据");
             const artifacts = this.artifacts(stage);
-            if (stage === "p5" && this.pendingDecisions(artifacts) === 0) {
-                names.push(...artifacts.slice(1));
-            }
-            else {
-                names.push(...artifacts);
-                if (isAttestationStage(stage))
-                    this.verifyAttestation(stage, artifacts, previous);
-            }
+            names.push(...artifacts);
+            if (isAttestationStage(stage))
+                this.verifyAttestation(stage, artifacts, previous);
         }
         const tested = stage === "p7" ? this.testPhase(stage, names) : {};
         const record = { verdict: "pass", previous, inputs: snapshot(names), ...tested };
@@ -819,7 +829,7 @@ async function main(args) {
         const sections = [`CONTRACT.md 第 ${chapter} 章＝第 ${range(String(chapter))} 行（本阶段规则）`,
             `第 13 章＝第 ${range("13.")} 行（校验入口）`,
             `dev-team.md 第 4.1 节（派工通道）、第 5 节（执行者自验）按节读`];
-        console.log(`当前阶段 ${current}。必读：.fxcode/START.md、你的角色身份文件 .fxcode/roles/。按行读：${sections.join("；")}。全文按需查，不整篇读。`);
+        console.log(`当前阶段 ${current}。必读：.fxcode/START.md、本次任务卡（卡内含角色与约束）。按行读：${sections.join("；")}。全文按需查，不整篇读。`);
         return;
     }
     if ((command === "check" || command === "verify") && args.length === 2 && hasMember(STAGES, target)) {
@@ -846,7 +856,7 @@ async function main(args) {
     }
     else {
         requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
-        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
+        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p4、p6…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
         return;
     }
     console.log(`${command} ${target}：通过`);

@@ -5,7 +5,7 @@
 1. `.fxcode/START.md`：开工步骤和意图判定。
 2. `.fxcode/CONTRACT.md`：规范全文，阶段 P1 至 P8。
 3. `.fxcode/dev-team.md`：组队、派工和收工。
-4. `.fxcode/roles/`：受派角色的身份文件。
+4. `.fxcode/roles/`：任务卡内声明的角色与约束。
 
 三条不可违：
 

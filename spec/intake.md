@@ -7,7 +7,7 @@
 | 项 | 规则 |
 |---|---|
 | 入口 | 成员给出 PRD、原型、需求描述中的任意一项 |
-| 主责 | team-lead。原型由 frontend-dev 盘点。疑点涉及业务口径时，domain-expert 提供口径与业务证据 |
+| 主责 | 总管。原型由 前端开发 盘点。疑点涉及业务口径时，领域专家 提供口径与业务证据 |
 | 出口 | 原件留存 + 来源映射 + 需求池条目 + 每个功能一份 `need.md` 草稿 |
 | 不做 | 不写 AC 实现、不写方案、不编造 PRD 没有的功能 |
 
@@ -42,14 +42,14 @@ A 与 B 可混用：PRD 为主，描述为补充。描述与 PRD 冲突时记争
 
 | 产物 | 路径 | 责任 | 判定 |
 |---|---|---|---|
-| 原件 | `.fxcode/product/sources/` | team-lead | 原样保存。只读 |
-| 规整 PRD | `.fxcode/product/prd.md` | team-lead | 按原件章节转 Markdown。只改格式，不改语义 |
-| 来源映射 | `.fxcode/product/source-map.md` | team-lead | 原件每个需求段落都有去向 |
-| 术语候选 | `.fxcode/product/term.md` | team-lead | 新词入表，来源写段落编号 |
-| 需求池 | `.fxcode/product/backlog.md` | team-lead | 每个功能一行，状态「接入」 |
-| 原型盘点 | `.fxcode/features/<feature>/prototype-map.md` | frontend-dev | 有原型时必填 |
-| 原型原件 | `.fxcode/features/<feature>/prototype/` | frontend-dev | 截图、导出页或链接清单 |
-| 需求草稿 | `.fxcode/features/<feature>/need.md` | team-lead | 七段齐全。疑点可未关闭 |
+| 原件 | `.fxcode/product/sources/` | 总管 | 原样保存。只读 |
+| 规整 PRD | `.fxcode/product/prd.md` | 总管 | 按原件章节转 Markdown。只改格式，不改语义 |
+| 来源映射 | `.fxcode/product/source-map.md` | 总管 | 原件每个需求段落都有去向 |
+| 术语候选 | `.fxcode/product/term.md` | 总管 | 新词入表，来源写段落编号 |
+| 需求池 | `.fxcode/product/backlog.md` | 总管 | 每个功能一行，状态「接入」 |
+| 原型盘点 | `.fxcode/features/<feature>/prototype-map.md` | 前端开发 | 有原型时必填 |
+| 原型原件 | `.fxcode/features/<feature>/prototype/` | 前端开发 | 截图、导出页或链接清单 |
+| 需求草稿 | `.fxcode/features/<feature>/need.md` | 总管 | 七段齐全。疑点可未关闭 |
 
 ## 3. 模式 A：PRD
 
@@ -156,5 +156,5 @@ PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 
 |---|---|
 | P | 成员给出 PRD、原型或描述 |
 | D | 第 2 节产物落盘 |
-| C | team-lead 自查：`source-map.md` 无无去向段落；每份 `need.md` 七段齐全；原型四态缺口已登记。疑点由御零使逐项确认 |
-| A | team-lead 核对自查结果。需求池取第一个功能进入 P1 |
+| C | 总管 自查：`source-map.md` 无无去向段落；每份 `need.md` 七段齐全；原型四态缺口已登记。疑点由御零使逐项确认 |
+| A | 总管 核对自查结果。需求池取第一个功能进入 P1 |

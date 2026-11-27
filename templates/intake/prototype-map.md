@@ -1,6 +1,6 @@
 # F-00x 原型盘点
 
-原件：`prototype/`　来源：<截图 / 导出 HTML / 链接>　盘点人：frontend-dev
+原件：`prototype/`　来源：<截图 / 导出 HTML / 链接>　盘点人：<角色名>
 
 ## 页面
 

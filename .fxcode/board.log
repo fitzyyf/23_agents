@@ -15,5 +15,6 @@
 2026-11-21T23:45:00Z | dispatch | F-005-install-docs | p5-review-design-retry | design-reviewer | dr-004 | subagent:independent-design-reviewer-retry
 2026-11-22T03:25:42Z | config | F-006-center-canvas | 切换任务 | 用户确认按规范走；删除 docs 下草稿；task.json 切至 F-006；F-005 p6 后暂搁置
 2026-11-22T03:25:42Z | config | F-006-center-canvas | 术语 | term.md 新增任务目录树、任务画布、参与 Agent、关联事情
+2026-11-22T14:44:00Z | channel | F-006-center-canvas | 子代理 | p6重放通道判定（2026-11-27 补录）：单成员修复重放，pi 子代理可用，按 dev-team.md 4.1.1 序 1
 2026-11-22T14:45:00Z | dispatch | F-006-center-canvas | p6-server-tests | test-engineer | te-006 | 本会话:red-green测试编写
 2026-11-22T14:45:00Z | dispatch | F-006-center-canvas | p6-backend | backend-dev | impl-006 | 本会话:detail接口实现

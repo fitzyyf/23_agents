@@ -50,7 +50,7 @@
 
 | 归属 | 文件 | 升级行为 |
 |---|---|---|
-| 安装器拥有 | `.fxcode/` 下 CONTRACT.md、START.md、issue.md、agent-template.md、SPEC-protocol.md、gherkin.md、dev-team.md、intake.md、install.json（写入新版本号）、gate.mjs、hook-protocol.mjs、test-reporter.mjs、center.mjs、team-terminal.mjs、task.example.json、pre-commit、roles/*.md、templates/**、docs/README.md 及 docs 子目录占位 | 内容有差异就覆盖 |
+| 安装器拥有 | `.fxcode/` 下 CONTRACT.md、START.md、issue.md、SPEC-protocol.md、gherkin.md、dev-team.md、intake.md、install.json（写入新版本号）、gate.mjs、hook-protocol.mjs、test-reporter.mjs、center.mjs、team-terminal.mjs、task.example.json、pre-commit、templates/**、docs/README.md 及 docs 子目录占位 | 内容有差异就覆盖 |
 | 入口 entry 文件 | 按 `--agent` 写入的宿主入口：AGENTS.md、CLAUDE.md、GEMINI.md、`.cursor/rules/fxcode.mdc`、`.github/copilot-instructions.md` 等 | 首次安装写入；已存在且内容不同的不碰，报告给出提示 |
 | 项目自有 | `.fxcode/task.json`、`center.json`、`evidence/`、`board.log`、`features/`、`cards/` | 不碰 |
 

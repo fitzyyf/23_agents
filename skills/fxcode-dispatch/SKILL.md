@@ -31,7 +31,7 @@ description: fxcode 派工技能。用户要求派工、派活、分派任务卡
 
 | 项 | 规则 |
 |---|---|
-| 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色缩写>.md`，由 team-lead 写 |
+| 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色名>.md`，由总管写 |
 | 卡内容 | 按 `.fxcode/CONTRACT.md` 第 4.8.1 节的任务卡模板写。段落齐全，不留空 |
 | 接卡四项检查 | 接卡角色开工前按 `.fxcode/CONTRACT.md` 第 4.8.2 节检查任务卡。任一项不通过时回报 `blocked:`，不开工 |
 | 报告文件 | `.fxcode/cards/<卡名>-report.md`，由接卡角色写。第一段写接卡四项检查结论。正文写自验命令和结果。末行 `done: <完成内容>` 或 `blocked: <原因与需要谁处理>`。任一项检查不通过时写 `blocked:`，不开工 |
@@ -44,7 +44,7 @@ description: fxcode 派工技能。用户要求派工、派活、分派任务卡
 
 ```sh
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
-  --role backend-dev --member bd-001 --card .fxcode/cards/p6-AC-001-BD.md \
+  --role后端开发--member 后端开发-001 --card .fxcode/cards/p6-AC-001-后端开发.md \
   --agent claude --model "$CLAUDE_MODEL" --wait
 ```
 
@@ -76,6 +76,6 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 ## 红线
 
-- 无会话的角色产出物不得进入阶段。`roles/*.md` 未枚举的角色不得参与。
-- 禁止一个会话兼任两个角色。禁止 team-lead 写代码或写测试。
+- 无会话的角色产出物不得进入阶段。角色名须为中文全称，且在 `CONTRACT.md` 3.2 角色清单内。
+- 禁止一个会话兼任两个角色。禁止总管写代码或写测试。
 - 禁止设立评审、复核、专职测试或验收角色，禁止角色之间互相验证。每个执行者自己验证自己的产出。禁止 Agent 自行裁决规范歧义——升级给人。

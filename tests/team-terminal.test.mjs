@@ -52,42 +52,42 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   const board = join(root, ".fxcode", "board.log");
   const card = ".fxcode/cards/task.md";
   const dispatchArgs = (member, ...args) => [script, "dispatch", "--feature", "F-001", "--stage", "p6",
-    "--role", "backend-dev", "--member", member, "--card", card, ...args];
+    "--role", "后端开发", "--member", member, "--card", card, ...args];
   const dispatch = (...args) => spawnSync(process.execPath, dispatchArgs(...args), { ...options, env });
   const panes = () => tmux("list-panes", "-t", lead,
     "-F", "#{pane_id} #{window_id} #{pane_width} #{pane_height} #{pane_top} #{pane_active}")
     .split("\n").map((row) => row.split(" "));
 
-  const missing = dispatch("bd-001", "--agent", "claude");
+  const missing = dispatch("后端开发-001", "--agent", "claude");
   assert.equal(missing.status, 1);
   assert.match(missing.stderr, /缺少模型名/);
   assert.equal(panes().length, 1);
   assert.equal(existsSync(board), false);
 
-  const ambiguous = dispatch("bd-001");
+  const ambiguous = dispatch("后端开发-001");
   assert.equal(ambiguous.status, 1);
   assert.match(ambiguous.stderr, /请用 --agent 指定成员程序/);
   assert.equal(panes().length, 1);
 
-  const absent = dispatch("bd-001", "--agent", "pi", "--model", "chosen-model");
+  const absent = dispatch("后端开发-001", "--agent", "pi", "--model", "chosen-model");
   assert.equal(absent.status, 1);
   assert.match(absent.stderr, /指定的程序 pi 不在 PATH 中/);
   assert.equal(panes().length, 1);
 
-  const unknownLevel = dispatch("bd-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "extreme");
+  const unknownLevel = dispatch("后端开发-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "extreme");
   assert.equal(unknownLevel.status, 1);
   assert.match(unknownLevel.stderr, /claude 不支持思考级别 extreme。可选：low、medium、high、xhigh、max/);
   assert.equal(panes().length, 1);
 
-  const first = dispatch("bd-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "low");
+  const first = dispatch("后端开发-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "low");
   assert.equal(first.status, 0, first.stderr);
 
-  const failed = dispatch("bd-002", "--agent", "claude", "--model", "failed-model");
+  const failed = dispatch("后端开发-002", "--agent", "claude", "--model", "failed-model");
   assert.equal(failed.status, 1);
   assert.match(failed.stderr, /成员程序不可用。claude:启动失败/);
   assert.equal(panes().length, 2);
 
-  const second = dispatch("bd-002", "--agent", "codex", "--codex-model", "alternate-model", "--thinking", "high");
+  const second = dispatch("后端开发-002", "--agent", "codex", "--codex-model", "alternate-model", "--thinking", "high");
   assert.equal(second.status, 0, second.stderr);
   assert.equal(panes().length, 3);
   assert.equal(new Set(panes().map((pane) => pane[1])).size, 1);
@@ -96,17 +96,17 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   assert.match(readFileSync(board, "utf8"), /terminal-verified tmux claude chosen-model \S+ \S+ thinking=low/);
   assert.match(readFileSync(board, "utf8"), /terminal-verified tmux codex alternate-model \S+ \S+ thinking=high/);
 
-  const busy = dispatch("bd-001", "--agent", "claude", "--model", "chosen-model");
+  const busy = dispatch("后端开发-001", "--agent", "claude", "--model", "chosen-model");
   assert.equal(busy.status, 1);
   assert.match(busy.stderr, /没有已完成/);
-  appendFileSync(board, "2026-01-01T00:00:00Z | done | F-001 | p6 | backend-dev | bd-001 | fixture\n");
-  const otherAgent = dispatch("bd-001", "--agent", "codex", "--codex-model", "alternate-model");
+  appendFileSync(board, "2026-01-01T00:00:00Z | done | F-001 | p6 | 后端开发 | 后端开发-001 | fixture\n");
+  const otherAgent = dispatch("后端开发-001", "--agent", "codex", "--codex-model", "alternate-model");
   assert.equal(otherAgent.status, 1);
   assert.match(otherAgent.stderr, /该成员已绑定其他程序/);
-  const otherLevel = dispatch("bd-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "medium");
+  const otherLevel = dispatch("后端开发-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "medium");
   assert.equal(otherLevel.status, 1);
   assert.match(otherLevel.stderr, /该成员的思考级别与本次派工不同/);
-  const reuse = dispatch("bd-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "low");
+  const reuse = dispatch("后端开发-001", "--agent", "claude", "--model", "chosen-model", "--thinking", "low");
   assert.equal(reuse.status, 0, reuse.stderr);
   assert.equal(panes().length, 3);
 
@@ -127,7 +127,7 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   assert.equal(received.match(/请读取并执行任务卡/g)?.length, 3);
 
   tmux("resize-window", "-t", lead, "-x", "60", "-y", "18");
-  const queued = spawn(process.execPath, dispatchArgs("bd-003", "--agent", "claude", "--model", "chosen-model", "--wait"),
+  const queued = spawn(process.execPath, dispatchArgs("后端开发-003", "--agent", "claude", "--model", "chosen-model", "--wait"),
     { ...options, env, stdio: ["ignore", "ignore", "pipe"] });
   context.after(() => queued.kill());
   const exitStatus = new Promise((resolve, reject) => {
@@ -146,18 +146,18 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   assert.match(queueMessage, /等待窗口空间/);
   assert.equal(await exitStatus, 0);
   assert.equal(panes().length, 4);
-  assert.match(readFileSync(board, "utf8"), /bd-003.*terminal-verified/);
+  assert.match(readFileSync(board, "utf8"), /后端开发-003.*terminal-verified/);
 
   // OpenCode's interactive interface takes no model or thinking flag.
-  const opencodeLevel = dispatch("bd-004", "--agent", "opencode", "--thinking", "max");
+  const opencodeLevel = dispatch("后端开发-004", "--agent", "opencode", "--thinking", "max");
   assert.equal(opencodeLevel.status, 1);
   assert.match(opencodeLevel.stderr, /OpenCode 的交互界面不接受命令行思考级别/);
-  const opencodeModel = dispatch("bd-004", "--agent", "opencode", "--opencode-model", "opencode/model");
+  const opencodeModel = dispatch("后端开发-004", "--agent", "opencode", "--opencode-model", "opencode/model");
   assert.equal(opencodeModel.status, 1);
   assert.match(opencodeModel.stderr, /OpenCode 的交互界面不接受命令行模型参数/);
   assert.equal(panes().length, 4);
 
-  const opencode = dispatch("bd-004", "--agent", "opencode");
+  const opencode = dispatch("后端开发-004", "--agent", "opencode");
   assert.equal(opencode.status, 0, opencode.stderr);
   assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /^argv opencode *$/m);
   assert.match(readFileSync(board, "utf8"), /terminal-verified tmux opencode 默认模型 \S+ \S+ thinking=默认/);
@@ -170,20 +170,20 @@ test("board renders member dispatch status from board.log without a terminal", (
   mkdirSync(join(root, ".fxcode"));
   writeFileSync(join(root, ".fxcode", "board.log"), [
     "2026-01-01T00:00:00Z | channel | F-001 | rex | REX_SESSION 非空",
-    "2026-01-01T00:00:01Z | dispatch | F-001 | p6 | backend-dev | bd-001 | task.md",
-    "2026-01-01T00:00:02Z | done | F-001 | p6 | backend-dev | bd-001 | ok",
-    "2026-01-01T00:00:03Z | dispatch | F-002 | p6 | backend-dev | bd-001 | task2.md",
-    "2026-01-01T00:00:04Z | dispatch | F-002 | p6 | e2e-dev | ed-001 | task3.md",
-    "2026-01-01T00:00:05Z | blocked | F-002 | p6 | e2e-dev | ed-001 | reason",
-    "2026-01-01T00:00:06Z | done | F-002 | p6 | backend-dev | bd-002 | ok",
+    "2026-01-01T00:00:01Z | dispatch | F-001 | p6 | 后端开发 | 后端开发-001 | task.md",
+    "2026-01-01T00:00:02Z | done | F-001 | p6 | 后端开发 | 后端开发-001 | ok",
+    "2026-01-01T00:00:03Z | dispatch | F-002 | p6 | 后端开发 | 后端开发-001 | task2.md",
+    "2026-01-01T00:00:04Z | dispatch | F-002 | p6 | 端到端测试 | 端到端测试-001 | task3.md",
+    "2026-01-01T00:00:05Z | blocked | F-002 | p6 | 端到端测试 | 端到端测试-001 | reason",
+    "2026-01-01T00:00:06Z | done | F-002 | p6 | 后端开发 | 后端开发-002 | ok",
     "",
   ].join("\n"));
   const result = spawnSync(process.execPath, [script, "board"], { cwd: root, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
-  // 同一成员取最新事件：bd-001 以 F-002 的派工为准，不是 F-001 的 done。
-  assert.match(result.stdout, /\| backend-dev \| bd-001 \| F-002 \| p6 \| 已派工 \| 2026-01-01T00:00:03Z \|/);
-  assert.match(result.stdout, /\| e2e-dev \| ed-001 \| F-002 \| p6 \| 阻塞 \| 2026-01-01T00:00:05Z \|/);
-  assert.match(result.stdout, /\| backend-dev \| bd-002 \| F-002 \| p6 \| 空闲 \| 2026-01-01T00:00:06Z \|/);
+  // 同一成员取最新事件：后端开发-001 以 F-002 的派工为准，不是 F-001 的 done。
+  assert.match(result.stdout, /\| 后端开发 \| 后端开发-001 \| F-002 \| p6 \| 已派工 \| 2026-01-01T00:00:03Z \|/);
+  assert.match(result.stdout, /\| 端到端测试 \| 端到端测试-001 \| F-002 \| p6 \| 阻塞 \| 2026-01-01T00:00:05Z \|/);
+  assert.match(result.stdout, /\| 后端开发 \| 后端开发-002 \| F-002 \| p6 \| 空闲 \| 2026-01-01T00:00:06Z \|/);
   // channel 不是派工状态，不出现在表中。
   assert.doesNotMatch(result.stdout, /channel/);
 

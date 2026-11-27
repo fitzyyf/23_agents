@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>23Agents 操作手册</title>
+<style>
+  :root {
+    --ink: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --line: #e5e7eb;
+    --tint: #f8fafc;
+    --sidebar: 230px;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    padding-left: var(--sidebar);
+    color: var(--ink);
+    font: 15px/1.8 -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: #fff;
+  }
+
+  /* 目录 */
+  nav#TOC {
+    position: fixed; inset: 0 auto 0 0;
+    width: var(--sidebar);
+    padding: 2em 1.2em;
+    overflow-y: auto;
+    background: var(--tint);
+    border-right: 1px solid var(--line);
+    font-size: 13px;
+  }
+  nav#TOC::before {
+    content: "目录";
+    display: block;
+    font-weight: 700; font-size: 14px;
+    margin-bottom: 1em; color: var(--ink);
+  }
+  nav#TOC ul { list-style: none; margin: 0; padding: 0; }
+  nav#TOC ul ul { padding-left: 1em; }
+  nav#TOC li { margin: .25em 0; }
+  nav#TOC a { display: block; padding: .2em .5em; color: #4b5563; text-decoration: none; border-radius: 4px; }
+  nav#TOC a:hover { color: var(--accent); background: #eff6ff; }
+
+  /* 正文 */
+  body > *:not(nav#TOC) { max-width: 860px; margin: 0 auto; padding: 0 2.5em; }
+
+  header.cover { padding: 3.5em 2.5em 2em; border-bottom: 3px solid var(--accent); margin-bottom: 1em; }
+  header.cover h1 { font-size: 30px; margin: 0 0 .3em; color: #111827; }
+  header.cover .sub { font-size: 15px; color: var(--muted); margin: 0 0 1.5em; }
+  header.cover .meta { font-size: 13px; color: var(--muted); }
+
+  h2 {
+    font-size: 20px; color: #111827;
+    margin: 2.2em 0 1em; padding-bottom: .3em;
+    border-bottom: 2px solid var(--line);
+    scroll-margin-top: 1.5em;
+  }
+  h3 { font-size: 16px; color: var(--accent); margin: 1.6em 0 .8em; scroll-margin-top: 1.5em; }
+
+  p { margin: .6em 0; }
+  strong { color: #111827; }
+  ol, ul { padding-left: 1.6em; margin: .7em 0; }
+  li { margin: .35em 0; }
+  li::marker { color: var(--accent); }
+
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: .9em;
+    background: var(--tint); border: 1px solid var(--line);
+    border-radius: 4px; padding: .1em .4em; color: #b91c1c;
+  }
+
+  pre {
+    background: #f6f8fa; border: 1px solid var(--line); border-radius: 6px;
+    padding: 1em 1.2em; overflow-x: auto;
+    font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace;
+    color: #111827;
+  }
+  pre code { background: none; border: none; padding: 0; color: inherit; }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    margin: 1.1em 0; font-size: 14px;
+  }
+  th, td { border: 1px solid var(--line); padding: 8px 12px; text-align: left; vertical-align: top; }
+  th { background: #eff6ff; color: #111827; font-weight: 600; }
+  tbody tr:nth-child(even) { background: var(--tint); }
+
+  .note {
+    background: #fffbeb; border: 1px solid #fde68a; border-radius: 6px;
+    padding: .8em 1.2em; margin: 1.2em 0; font-size: 14px;
+  }
+  .note p { margin: .25em 0; }
+
+  /* 流程图：横向步骤条 */
+  .flow {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .4em;
+    margin: 1.2em 0; font-size: 13.5px;
+  }
+  .flow .step {
+    border: 1px solid var(--line); background: var(--tint);
+    border-radius: 6px; padding: .4em .9em; white-space: nowrap; color: var(--ink);
+  }
+  .flow .step.gate {
+    border-color: var(--accent); background: #eff6ff; color: var(--accent); font-weight: 600;
+  }
+  .flow .arr { color: #9ca3af; }
+  .flow .lbl { font-size: 12px; color: var(--muted); }
+  .flow .branch { display: flex; flex-direction: column; gap: .35em; }
+  .flow .path { display: flex; align-items: center; gap: .4em; }
+  .flow .note-line {
+    flex-basis: 100%;
+    font-size: 12.5px; color: var(--muted);
+    border-top: 1px dashed var(--line);
+    padding-top: .5em; margin-top: .2em;
+  }
+  .figcap { font-size: 12.5px; color: var(--muted); text-align: center; margin: -.5em 0 1.5em; }
+
+  /* 确认单 */
+  .eco {
+    border: 1px solid #bfdbfe; border-left: 4px solid var(--accent);
+    background: #f8fbff; border-radius: 6px;
+    padding: 1em 1.3em; margin: 1.6em 0;
+  }
+  .eco > .eco-tag {
+    display: inline-block;
+    font-weight: 700; font-size: 14px; color: var(--accent);
+    margin-bottom: .7em;
+  }
+  .eco table { background: #fff; font-size: 13.5px; }
+  .eco th { background: #dbeafe; }
+  .eco th:last-child, .eco td:last-child { width: 3em; text-align: center; }
+  .eco .sign { font-size: 13px; color: var(--muted); text-align: right; margin: .8em 0 0; }
+  .eco .after { font-size: 13.5px; color: var(--ink); margin: .8em 0 0; }
+
+  /* 窄屏 */
+  @media (max-width: 900px) {
+    body { padding-left: 0; }
+    nav#TOC { position: static; width: auto; border-right: none; border-bottom: 1px solid var(--line); }
+    body > *:not(nav#TOC) { padding: 0 1.3em; }
+    .flow { flex-direction: column; align-items: flex-start; }
+    .flow .arr { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav id="TOC">
+  <ul>
+    <li><a href="#s1">1 手册说明</a></li>
+    <li><a href="#s2">2 确认单怎么用</a></li>
+    <li><a href="#s3">3 安装与升级</a></li>
+    <li><a href="#s4">4 需求接入</a></li>
+    <li><a href="#s5">5 开发主流程</a></li>
+    <li><a href="#s6">6 派工</a></li>
+    <li><a href="#s7">7 需求拆解</a></li>
+    <li><a href="#s8">8 御零使确认节点</a></li>
+    <li><a href="#s9">9 版本发布</a></li>
+    <li><a href="#s10">10 工具类技能</a></li>
+    <li><a href="#s11">11 异常处理</a></li>
+    <li><a href="#s12">12 三条红线</a></li>
+  </ul>
+</nav>
+
+<header class="cover">
+  <h1>23Agents 操作手册</h1>
+  <p class="sub">本项目 SOP 全流程与御零使确认单</p>
+  <p class="meta">23.yyf · 2026-11-27 · REV 1.0</p>
+</header>
+
+<h2 id="s1">1 手册说明</h2>
+<p>本手册是 23Agents 本项目自己的操作手册，覆盖全部标准作业流程（SOP）。每一节给三样东西：流程入口、操作步骤、需要御零使确认的节点。</p>
+<p>产物只要两种：<strong>Markdown 源稿</strong>和 <strong>HTML 展示页</strong>。MD 是内容事实，HTML 是展示。本页零依赖、无脚本，双击即开。</p>
+<div class="note">
+  <p><code>manual.md</code> 是内容源稿，流程图写成 mermaid 代码块（GitHub 可直接渲染）。</p>
+  <p>本页是展示页，流程图用纯 HTML/CSS 绘制。改了源稿，手动同步对应章节。</p>
+</div>
+<p>确认节点统一用「确认单」表示：上方流程图，中间逐项待确认清单，下方签字线。御零使只需看图、看表、填结果三件事。</p>
+
+<h2 id="s2">2 确认单怎么用</h2>
+<div class="flow">
+  <span class="step">机器汇总事实</span><span class="arr">→</span>
+  <span class="step">生成确认单</span><span class="arr">→</span>
+  <span class="step">御零使逐项看图看表</span><span class="arr">→</span>
+  <span class="step gate">每一项都有结果？</span><span class="arr">→</span>
+  <span class="step">回写证据</span><span class="arr">→</span>
+  <span class="step">阶段放行</span>
+  <span class="note-line">否 → 补证据或标「待补证据」，回到逐项确认</span>
+</div>
+<p class="figcap">图 1 · 确认单流转</p>
+
+<table>
+  <tr><th>符号</th><th>含义</th></tr>
+  <tr><td>□</td><td>未确认</td></tr>
+  <tr><td>√</td><td>已确认</td></tr>
+  <tr><td>×</td><td>否决</td></tr>
+  <tr><td>△</td><td>待补证据</td></tr>
+</table>
+
+<p>三条规则：</p>
+<ol>
+  <li>确认单里不留空项。空项等于未确认，阶段不放行。</li>
+  <li>每项只写三种结果：<code>确认</code>、<code>改为 X</code>、<code>待补证据</code>。</li>
+  <li>机器不写裁决结论。御零使填什么，证据就记什么。</li>
+</ol>
+
+<h2 id="s3">3 安装与升级</h2>
+
+<h3>3.1 安装</h3>
+<p>前提：Node.js 22 或以上，目标项目目录已建好。</p>
+<ol>
+  <li>取安装包。</li>
+  <li>在安装包目录运行安装命令。项目目录是位置参数。</li>
+  <li>看安装报告的 <code>selfcheck</code>，必须是 <code>passed</code>。</li>
+  <li>重开会话，核对 Hook 是否实际触发。</li>
+</ol>
+<pre>sh &lt;安装包&gt;/install.sh &lt;项目目录&gt; --agent claude-code</pre>
+<p>宿主取值：<code>codex</code>、<code>claude-code</code>、<code>cursor</code>、<code>opencode</code>、<code>gemini</code>、<code>grok</code>、<code>copilot</code>，或 <code>none</code>。Windows 用 <code>&amp; '&lt;安装包&gt;\install.ps1' &lt;项目目录&gt; -Agent claude-code</code>。</p>
+
+<h3>3.2 升级与卸载</h3>
+<table>
+  <tr><th>要做</th><th>命令</th></tr>
+  <tr><td>预览差异</td><td><code>sh &lt;安装包&gt;/install.sh &lt;项目目录&gt; --agent claude-code --check</code></td></tr>
+  <tr><td>升级</td><td><code>sh &lt;安装包&gt;/install.sh &lt;项目目录&gt; --agent claude-code --upgrade</code></td></tr>
+  <tr><td>卸载</td><td><code>sh &lt;安装包&gt;/install.sh &lt;项目目录&gt; --agent claude-code --uninstall</code></td></tr>
+</table>
+<p>升级保留任务配置、功能规格、证据文件和宿主配置。卸载只删内容未变的文件。升级不接受 <code>--git-hook</code> 和 <code>--center</code>，要改这两项时重新安装。</p>
+
+<div class="eco">
+  <span class="eco-tag">确认单：安装或升级写入本机</span>
+  <div class="flow">
+    <span class="step">预检无冲突</span><span class="arr">→</span>
+    <span class="step">御零使确认</span><span class="arr">→</span>
+    <span class="step">写入 .fxcode</span><span class="arr">→</span>
+    <span class="step">selfcheck</span><span class="arr">→</span>
+    <span class="step gate">passed？</span>
+    <span class="branch">
+      <span class="path"><span class="lbl">是</span><span class="step">重开会话核对 Hook</span></span>
+      <span class="path"><span class="lbl">否</span><span class="step">回滚并报告</span></span>
+    </span>
+  </div>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>C-1</td><td>目标目录</td><td>项目根目录</td><td>是否就是本目录</td><td>□</td></tr>
+    <tr><td>C-2</td><td>宿主程序</td><td>例如 Claude Code</td><td>是否为本机在用宿主</td><td>□</td></tr>
+    <tr><td>C-3</td><td>覆盖范围</td><td>只写 .fxcode/ 与宿主配置</td><td>是否允许覆盖同名文件</td><td>□</td></tr>
+    <tr><td>C-4</td><td>本地改动</td><td>已列出有差异的文件</td><td>是否保留本地改动</td><td>□</td></tr>
+  </table>
+  <p class="after"><strong>确认后效果</strong>：安装器写入文件并跑 selfcheck。不通过则回报并停止。</p>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h2 id="s4">4 需求接入</h2>
+<p>成员给出 PRD、原型、需求清单或一段描述时走这一节。</p>
+<table>
+  <tr><th>成员给了</th><th>处理方式</th></tr>
+  <tr><td>PRD 文件或链接</td><td>存原件，写来源映射</td></tr>
+  <tr><td>一句或几段描述</td><td>逐条判断功能边界</td></tr>
+  <tr><td>已有 PRD 的新版本</td><td>只处理增量</td></tr>
+  <tr><td>原型</td><td>盘点控件，推断项只进疑点</td></tr>
+</table>
+<ol>
+  <li>原件存入 <code>.fxcode/product/sources/</code>，不改原件。</li>
+  <li>写来源映射，拆功能，写 <code>.fxcode/features/&lt;功能&gt;/need.md</code> 草稿。</li>
+  <li>疑点一次问一轮，按影响排序，最多 10 项。每项给 2–3 个选项加一个推荐，成员可回「按推荐」。</li>
+  <li>运行 <code>node .fxcode/gate.mjs check p1</code>。</li>
+</ol>
+<p>需求接入不写验收标准、不写方案、不写代码。推断出的功能只进疑点，不进范围。</p>
+
+<div class="eco">
+  <span class="eco-tag">确认单：需求口径与疑点</span>
+  <div class="flow">
+    <span class="step">原件入库</span><span class="arr">→</span>
+    <span class="step">拆功能</span><span class="arr">→</span>
+    <span class="step">列疑点</span><span class="arr">→</span>
+    <span class="step">御零使确认口径</span>
+    <span class="branch">
+      <span class="path"><span class="lbl">口径定</span><span class="step">P2 功能规格</span></span>
+      <span class="path"><span class="lbl">待补</span><span class="step">补资料再问</span></span>
+    </span>
+  </div>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>Q-1</td><td>功能边界</td><td>拆出 N 个功能</td><td>边界是否正确</td><td>□</td></tr>
+    <tr><td>Q-2</td><td>业务口径</td><td>列出待定口径</td><td>取哪个值</td><td>□</td></tr>
+    <tr><td>Q-3</td><td>资料缺口</td><td>列出缺的原件</td><td>谁能补</td><td>□</td></tr>
+  </table>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h2 id="s5">5 开发主流程</h2>
+<div class="flow">
+  <span class="step">P1 需求接入<br><span class="lbl">总管 + 领域专家</span></span><span class="arr">→</span>
+  <span class="step">P2 功能规格<br><span class="lbl">总管</span></span><span class="arr">→</span>
+  <span class="step">P3 模型设计<br><span class="lbl">系统架构师</span></span><span class="arr">→</span>
+  <span class="step">P4 技术设计<br><span class="lbl">系统架构师</span></span>
+</div>
+<div class="flow">
+  <span class="step">P5 歧义收敛<br><span class="lbl">系统架构师</span></span><span class="arr">→</span>
+  <span class="step">P6 开发与单元校验<br><span class="lbl">后端开发 / 前端开发</span></span><span class="arr">→</span>
+  <span class="step">P7 集成与验收<br><span class="lbl">端到端测试</span></span><span class="arr">→</span>
+  <span class="step">P8 交付验收<br><span class="lbl">御零使</span></span>
+</div>
+
+<p>阶段名用中文。<code>p1</code> 至 <code>p8</code> 只是命令与文件名里的机器参数。</p>
+<table>
+  <tr><th>阶段</th><th>阶段名</th><th>出口证据</th></tr>
+  <tr><td>p1</td><td>需求接入</td><td><code>check p1</code></td></tr>
+  <tr><td>p2</td><td>功能规格</td><td><code>check p2</code></td></tr>
+  <tr><td>p3</td><td>模型设计</td><td><code>check p3</code></td></tr>
+  <tr><td>p4</td><td>技术设计</td><td><code>check p4</code></td></tr>
+  <tr><td>p5</td><td>歧义收敛</td><td><code>attest p5</code>，<code>待裁决：0</code> 时免</td></tr>
+  <tr><td>p6</td><td>开发与单元校验</td><td><code>red</code>、<code>green</code>、<code>unit</code>、<code>check p6</code></td></tr>
+  <tr><td>p7</td><td>集成与验收</td><td><code>check p7</code></td></tr>
+  <tr><td>p8</td><td>交付验收</td><td><code>check p8</code> + <code>attest p8</code></td></tr>
+</table>
+
+<h3>常用命令</h3>
+<table>
+  <tr><th>命令</th><th>用途</th></tr>
+  <tr><td><code>node .fxcode/gate.mjs status</code></td><td>当前阶段、下一步与主责</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs reading &lt;阶段&gt;</code></td><td>本阶段必读清单</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs check &lt;阶段&gt;</code></td><td>阶段校验</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs verify &lt;阶段&gt;</code></td><td>阶段证据核对</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs attest &lt;阶段&gt; --by &lt;御零使&gt;</code></td><td>人工裁决回写</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs red &lt;AC&gt;</code> / <code>green &lt;AC&gt;</code></td><td>单条 AC 的红绿证据</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs unit</code></td><td>单元校验</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs selfcheck</code></td><td>接入完整性校验</td></tr>
+  <tr><td><code>node .fxcode/gate.mjs hooks</code></td><td>Hook 状态</td></tr>
+</table>
+<p>证据由校验脚本写入。Agent 无权写证据，也不能自称完成。</p>
+
+<h2 id="s6">6 派工</h2>
+<p>总管是唯一派工者。派工前先看板，空闲成员优先复用。</p>
+<div class="flow">
+  <span class="step">定缺口</span><span class="arr">→</span>
+  <span class="step">写任务卡</span><span class="arr">→</span>
+  <span class="step">detect 定通道</span><span class="arr">→</span>
+  <span class="step">board 看空闲成员</span>
+  <span class="branch">
+    <span class="path"><span class="lbl">有空闲</span><span class="step">复用成员交卡</span></span>
+    <span class="path"><span class="lbl">无空闲</span><span class="step">开窗格启动程序</span></span>
+  </span>
+  <span class="arr">→</span>
+  <span class="step">写派工事件</span><span class="arr">→</span>
+  <span class="step">盯报告末行</span>
+</div>
+<p class="figcap">图 2 · 派工流程</p>
+
+<pre>node .fxcode/team-terminal.mjs detect   # 判定 rex / tmux 通道
+node .fxcode/team-terminal.mjs board    # 成员派工状态
+node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
+  --role 后端开发 --member 后端开发-001 \
+  --card .fxcode/cards/p6-AC-001-后端开发.md \
+  --agent claude --model "$CLAUDE_MODEL" --wait</pre>
+
+<table>
+  <tr><th>参数</th><th>说明</th></tr>
+  <tr><td><code>--agent</code></td><td><code>claude</code>、<code>codex</code>、<code>grok</code>、<code>pi</code>、<code>opencode</code>。多程序可用时必须指定</td></tr>
+  <tr><td><code>--model</code></td><td>Claude 必填</td></tr>
+  <tr><td><code>--codex-model</code> / <code>--grok-model</code> / <code>--pi-model</code></td><td>各程序独立模型</td></tr>
+  <tr><td><code>--thinking</code></td><td>只作用于本进程，取值随程序不同</td></tr>
+  <tr><td><code>--wait</code></td><td>空间不足时排队等待</td></tr>
+</table>
+
+<p>卡名格式 <code>&lt;阶段&gt;-&lt;AC或范围&gt;-&lt;角色名&gt;.md</code>。报告文件是卡名加 <code>-report.md</code>，末行必须是 <code>done:</code> 或 <code>blocked:</code>。</p>
+<p>派工布局：总管窗格固定在主分割区域，居左或居上，约占 65%。布局调整不移动、不缩小总管窗格。</p>
+
+<h2 id="s7">7 需求拆解</h2>
+<p>成员给的需求太粗、边界不清、口径打架时走这一节。</p>
+<div class="flow">
+  <span class="step">分析现状</span><span class="arr">→</span>
+  <span class="step">画 UML</span><span class="arr">→</span>
+  <span class="step">拆解成条目</span><span class="arr">→</span>
+  <span class="step gate">本轮待确认（最多 2 项）</span><span class="arr">→</span>
+  <span class="step">御零使确认</span><span class="arr">→</span>
+  <span class="step">落文档</span>
+  <span class="note-line">未确认完 → 回到分析现状，进入下一轮</span>
+</div>
+<ol>
+  <li>先分析现状：谁在用、怎么用、异常怎么处理。</li>
+  <li>画图：时序图、状态图、类图，按需要选。</li>
+  <li>拆解成条目，每条一句话。</li>
+  <li>每轮最多问两项。问多了御零使会答不准。</li>
+  <li>确认后落文档，再进下一轮。</li>
+</ol>
+
+<div class="eco">
+  <span class="eco-tag">确认单：拆解结论</span>
+  <div class="flow">
+    <span class="step">拆解条目</span><span class="arr">→</span>
+    <span class="step">御零使逐条确认</span><span class="arr">→</span>
+    <span class="step gate">有争议？</span>
+    <span class="branch">
+      <span class="path"><span class="lbl">是</span><span class="step">改条目重问</span></span>
+      <span class="path"><span class="lbl">否</span><span class="step">落文档</span></span>
+    </span>
+  </div>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>D-1</td><td>拆解粒度</td><td>拆出 N 条</td><td>粒度是否合适</td><td>□</td></tr>
+    <tr><td>D-2</td><td>条目内容</td><td>逐条列出</td><td>是否与实际一致</td><td>□</td></tr>
+    <tr><td>D-3</td><td>未覆盖场景</td><td>列出疑点</td><td>是否遗漏</td><td>□</td></tr>
+  </table>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h2 id="s8">8 御零使确认节点</h2>
+<p>全部需要人工裁决的节点只有五处。每处都给一张确认单。</p>
+<table>
+  <tr><th>节点</th><th>何时出现</th><th>证据动作</th></tr>
+  <tr><td>需求口径</td><td>P1 之后</td><td>确认后 <code>check p1</code></td></tr>
+  <tr><td>歧义收敛</td><td>P5，<code>待裁决：N</code> 大于 0</td><td><code>attest p5 --by &lt;御零使&gt;</code></td></tr>
+  <tr><td>交付验收</td><td>P8</td><td><code>attest p8</code></td></tr>
+  <tr><td>版本发布</td><td>准备发版</td><td>御零使亲自运行 <code>run</code></td></tr>
+  <tr><td>对外发送</td><td>发邮件、发通知</td><td>御零使确认收件人与附件</td></tr>
+</table>
+
+<h3>8.1 歧义收敛确认单</h3>
+<div class="flow">
+  <span class="step">设计完成</span><span class="arr">→</span>
+  <span class="step">列争议点与歧义点</span><span class="arr">→</span>
+  <span class="step gate">待裁决 N？</span>
+  <span class="branch">
+    <span class="path"><span class="lbl">N=0</span><span class="step">直接进 P6</span></span>
+    <span class="path"><span class="lbl">N&gt;0</span><span class="step">生成确认单 → 御零使逐项裁决 → attest p5</span></span>
+  </span>
+</div>
+
+<div class="eco">
+  <span class="eco-tag">确认单：P5 待裁决项</span>
+  <table>
+    <tr><th>编号</th><th>争议或歧义</th><th>两种以上做法</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>Q-1</td><td>超时时间取多少</td><td>10 秒 / 30 秒</td><td>取哪个值</td><td>□</td></tr>
+    <tr><td>Q-2</td><td>退回是否必填原因</td><td>必填 / 可空</td><td>是否必填</td><td>□</td></tr>
+    <tr><td>Q-3</td><td>并发冲突如何处理</td><td>拒绝 / 覆盖 / 合并</td><td>取哪种</td><td>□</td></tr>
+  </table>
+  <p class="after"><strong>确认后效果</strong>：每项有结果，<code>待裁决：0</code>，运行 attest p5 后进 P6。任一项留空，P5 不放行。</p>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h3>8.2 交付验收确认单</h3>
+<div class="flow">
+  <span class="step">P7 通过</span><span class="arr">→</span>
+  <span class="step">汇总交付包</span><span class="arr">→</span>
+  <span class="step">御零使验收</span><span class="arr">→</span>
+  <span class="step gate">签字？</span>
+  <span class="branch">
+    <span class="path"><span class="lbl">签</span><span class="step">attest p8</span></span>
+    <span class="path"><span class="lbl">退回</span><span class="step">列问题回 P6 或 P7</span></span>
+  </span>
+</div>
+
+<div class="eco">
+  <span class="eco-tag">确认单：P8 交付</span>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>S-1</td><td>验收标准</td><td>全部 AC 通过</td><td>是否认可结果</td><td>□</td></tr>
+    <tr><td>S-2</td><td>遗留问题</td><td>列出已知限制</td><td>是否接受</td><td>□</td></tr>
+    <tr><td>S-3</td><td>交付物</td><td>代码、文档、手册</td><td>是否齐全</td><td>□</td></tr>
+  </table>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h2 id="s9">9 版本发布</h2>
+<p>版本号唯一来源是 <code>package.json</code>，格式 <code>x.y.z</code>，tag 与版本号完全一致，不带前缀。</p>
+<table>
+  <tr><th>步骤</th><th>谁做</th><th>命令</th></tr>
+  <tr><td>预检</td><td>Agent 可做</td><td><code>sh scripts/release.sh check</code></td></tr>
+  <tr><td>写版本号</td><td>Agent 可做</td><td><code>sh scripts/release.sh bump 1.4.0</code></td></tr>
+  <tr><td>演练完整流程</td><td>Agent 可做</td><td><code>sh scripts/release.sh run 1.4.0 --dry-run</code></td></tr>
+  <tr><td>真实发布</td><td><strong>只有 23.yyf</strong></td><td><code>sh scripts/release.sh run 1.4.0</code></td></tr>
+</table>
+<p>预检内容：<code>npm run typecheck</code>、<code>npm test</code>、版本号格式、tag 是否已存在。</p>
+
+<div class="eco">
+  <span class="eco-tag">确认单：发版</span>
+  <div class="flow">
+    <span class="step">check 通过</span><span class="arr">→</span>
+    <span class="step">bump 写版本号</span><span class="arr">→</span>
+    <span class="step">dry-run 看命令清单</span><span class="arr">→</span>
+    <span class="step">御零使确认</span><span class="arr">→</span>
+    <span class="step gate">御零使运行 run</span><span class="arr">→</span>
+    <span class="step">commit + tag + push</span>
+  </div>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>R-1</td><td>目标版本</td><td>例如 1.4.0</td><td>是否正确</td><td>□</td></tr>
+    <tr><td>R-2</td><td>改动范围</td><td>git status 列出的文件</td><td>是否全部纳入</td><td>□</td></tr>
+    <tr><td>R-3</td><td>预检结果</td><td>typecheck、测试</td><td>是否都通过</td><td>□</td></tr>
+    <tr><td>R-4</td><td>tag 冲突</td><td>该 tag 是否存在</td><td>是否换版本号</td><td>□</td></tr>
+  </table>
+  <p class="after"><strong>确认后效果</strong>：run 执行 git add -A、commit、tag、推送。此操作改历史，只由御零使亲自执行。</p>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h2 id="s10">10 工具类技能</h2>
+
+<h3>10.1 邮件发送</h3>
+<p>本机用 Mail.app 发信，不走自建 SMTP。</p>
+<pre>~/.claude/skills/mail-send/scripts/send_mail.sh</pre>
+<p>安全门禁：主题、正文、附件名不得出现 <code>.com</code>、<code>.exe</code>、<code>.sh</code>、<code>.py</code> 等危险扩展名。发送后核对附件数量。</p>
+
+<div class="eco">
+  <span class="eco-tag">确认单：对外发信</span>
+  <div class="flow">
+    <span class="step">拟稿</span><span class="arr">→</span>
+    <span class="step">安全检查</span><span class="arr">→</span>
+    <span class="step">御零使确认</span><span class="arr">→</span>
+    <span class="step">发送</span><span class="arr">→</span>
+    <span class="step">核对附件</span>
+  </div>
+  <table>
+    <tr><th>编号</th><th>事项</th><th>现状</th><th>需确认</th><th>结果</th></tr>
+    <tr><td>M-1</td><td>收件人</td><td>列出地址</td><td>是否正确</td><td>□</td></tr>
+    <tr><td>M-2</td><td>发信账号</td><td>本机账号</td><td>是否用该账号</td><td>□</td></tr>
+    <tr><td>M-3</td><td>附件</td><td>列出文件名</td><td>是否齐全</td><td>□</td></tr>
+    <tr><td>M-4</td><td>敏感内容</td><td>已扫描</td><td>是否可外发</td><td>□</td></tr>
+  </table>
+  <p class="sign">御零使签字 ________________　日期 ________</p>
+</div>
+
+<h3>10.2 完成通知</h3>
+<p>多步任务完成并已验证后发一条通知，不超过 60 字，写结果与验证方式。问答类不发。</p>
+
+<h3>10.3 客户操作手册</h3>
+<p>给客户交付的操作手册用 <code>skills/user-manual/SKILL.md</code>：按角色核对流程、截图、导出 Word 与 PDF。本手册（本项目自己的操作手册）不走那个技能，产物只要 Markdown 与 HTML。</p>
+
+<h2 id="s11">11 异常处理</h2>
+<table>
+  <tr><th>现象</th><th>处理</th></tr>
+  <tr><td><code>selfcheck</code> 未通过</td><td>停止，报告缺失文件</td></tr>
+  <tr><td>阶段校验失败</td><td>按 gate.mjs 输出的缺口补证据，不绕过</td></tr>
+  <tr><td>成员报 <code>blocked:</code></td><td>修卡重派；超权限则上报</td></tr>
+  <tr><td>派工无空间</td><td>加 <code>--wait</code> 排队，或收工释放成员</td></tr>
+  <tr><td>证据输入变化</td><td>报告失效位置，重跑该阶段校验</td></tr>
+  <tr><td>找不到通道</td><td>手动在用户终端执行，记录到 board.log</td></tr>
+</table>
+
+<h2 id="s12">12 三条红线</h2>
+<ol>
+  <li><strong>无证据不算完成。</strong>证据由 gate.mjs 写入，Agent 无权写。</li>
+  <li><strong>没有规格不写代码。</strong>行为不在规格中视为未约定。</li>
+  <li><strong>接卡先做四项检查。</strong>不通过先回报，不开工。</li>
+</ol>
+
+</body>
+</html>

@@ -619,13 +619,13 @@ f006Test("AC-001", async (t) => {
 f006Test("AC-002", async (t) => {
     const { base, admin } = await f006Setup(t);
 
-    // 假如 任务卡 fxcode-spec:F-003:AC-001 有一条 verdict=pass 的 step 事件，操作者为 fd-001（AC-002 场景一）
+    // 假如 任务卡 fxcode-spec:F-003:AC-001 有一条 verdict=pass 的 step 事件，操作者为 前端开发-001（AC-002 场景一）
     assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-003", ["AC-001"]) })])).status, 202);
     const t1 = "2026-11-22T09:00:01.000Z";
     assert.equal((await sendEvents(base, [
         envelope({
             id: "f006-step-1",
-            operator: "fd-001",
+            operator: "前端开发-001",
             type: "com.fxcode.spec.step",
             time: t1,
             payload: { ac: "AC-001", verdict: "pass", command: "green AC-001" },
@@ -643,12 +643,12 @@ f006Test("AC-002", async (t) => {
     assert.equal(data.state, "passed");
     assert.equal(data.progress, 100);
     assert.deepEqual(data.acs, [{ ac_id: "AC-001", state: "passed", last_time: t1 }]);
-    assert.deepEqual(data.agents, ["fd-001"]);
+    assert.deepEqual(data.agents, ["前端开发-001"]);
     assert.equal(data.events.length, 1);
     assert.deepEqual(Object.keys(data.events[0]).sort(), ["ac_id", "id", "operator", "summary", "time", "type", "verdict"]);
     assert.equal(data.events[0].id, "f006-step-1");
     assert.equal(data.events[0].time, t1);
-    assert.equal(data.events[0].operator, "fd-001");
+    assert.equal(data.events[0].operator, "前端开发-001");
     assert.equal(data.events[0].type, "com.fxcode.spec.step");
     assert.equal(data.events[0].ac_id, "AC-001");
     assert.equal(data.events[0].verdict, "pass");
@@ -659,14 +659,14 @@ f006Test("AC-002", async (t) => {
     assert.equal((await sendEvents(base, [
         envelope({ id: "f006-step-2", operator: "unknown", type: "com.fxcode.spec.step", time: t2, payload: { ac: "AC-001", verdict: "fail", command: "red AC-001" } }),
     ])).status, 202);
-    // 补一条无 command 的事件：summary 回退为事件类型（api.md summary 规则）；fd-002 首现晚于 fd-001
+    // 补一条无 command 的事件：summary 回退为事件类型（api.md summary 规则）；前端开发-002 首现晚于 前端开发-001
     const t3 = "2026-11-22T09:00:03.000Z";
     assert.equal((await sendEvents(base, [
-        envelope({ id: "f006-step-3", operator: "fd-002", type: "com.fxcode.spec.step", time: t3, payload: { ac: "AC-001", verdict: "pass" } }),
+        envelope({ id: "f006-step-3", operator: "前端开发-002", type: "com.fxcode.spec.step", time: t3, payload: { ac: "AC-001", verdict: "pass" } }),
     ])).status, 202);
     const data2 = (await json(await getDetail(base, admin, "fxcode-spec", "fxcode-spec:F-003:AC-001"))).data;
-    // agents 按操作者首次出现时间升序（Q-05、Y-02）：fd-001 首现 t1、fd-002 首现 t3
-    assert.deepEqual(data2.agents, ["fd-001", "fd-002"]);
+    // agents 按操作者首次出现时间升序（Q-05、Y-02）：前端开发-001 首现 t1、前端开发-002 首现 t3
+    assert.deepEqual(data2.agents, ["前端开发-001", "前端开发-002"]);
     // events 按 time 降序；最新结论 pass → state=passed、progress=100（spec 输入输出：0–100）
     assert.deepEqual(data2.events.map((event) => event.time), [t3, t2, t1]);
     assert.equal(data2.state, "passed");
@@ -680,7 +680,7 @@ f006Test("AC-002", async (t) => {
     const batch = Array.from({ length: 201 }, (_, index) =>
         envelope({
             id: `f006-bulk-${String(index).padStart(3, "0")}`,
-            operator: "fd-001",
+            operator: "前端开发-001",
             type: "com.fxcode.spec.step",
             time: new Date(Date.parse("2026-11-22T10:00:00.000Z") + index * 1000).toISOString(),
             payload: { ac: "AC-001", verdict: "pass" },
@@ -736,8 +736,8 @@ f006Test("AC-004", async (t) => {
     // 假如 卡 fxcode-spec:F-003:AC-001 有验收条件、参与 Agent 与关联事件；AC-002 无事件（AC-004 场景一）
     assert.equal((await sendEvents(base, [envelope({ payload: taskPayload("F-003", ["AC-001", "AC-002"]) })])).status, 202);
     assert.equal((await sendEvents(base, [
-        envelope({ id: "f006-ev-1", operator: "fd-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass", command: "green AC-001" } }),
-        envelope({ id: "f006-ev-2", operator: "cr-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass" } }),
+        envelope({ id: "f006-ev-1", operator: "前端开发-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass", command: "green AC-001" } }),
+        envelope({ id: "f006-ev-2", operator: "代码评审-001", type: "com.fxcode.spec.step", payload: { ac: "AC-001", verdict: "pass" } }),
     ])).status, 202);
 
     // 画布四类节点的数据全部来自详情响应（spec 规则 7）：任务卡、acs、agents、events 三组节点数据齐备
@@ -751,7 +751,7 @@ f006Test("AC-004", async (t) => {
     // 验收条件节点：每条带 ac_id，供事件连线到对应验收条件节点
     assert.deepEqual(data.acs.map((ac) => ac.ac_id), ["AC-001"]);
     // 参与 Agent 节点：两个操作者按首现升序
-    assert.deepEqual(data.agents, ["fd-001", "cr-001"]);
+    assert.deepEqual(data.agents, ["前端开发-001", "代码评审-001"]);
     // 事件节点：每条带 ac_id 与 verdict，供连线与配色
     assert.deepEqual(data.events.map((event) => [event.ac_id, event.verdict]),
         [["AC-001", "pass"], ["AC-001", "pass"]]);

@@ -1,7 +1,7 @@
 # 数据库设计规范（全局）
 
 > **全局要求**，不是某个角色的职责：P3 数据模型设计中的「数据库表」块、文档型数据设计和迁移脚本，统一按本规范执行。
-> 适用：`CONTRACT.md` P3 产出的 model.md 数据库设计与迁移脚本。约束 system-architect 和承担实现的 backend-dev。
+> 适用：`CONTRACT.md` P3 产出的 model.md 数据库设计与迁移脚本。约束 系统架构师 和承担实现的 后端开发。
 > 依据：ISO/IEC 9075（SQL 标准）的类型词汇与三值逻辑；PostgreSQL 手册（标识符、数据类型）；MySQL 8.0 手册（数据类型、字符集）；Oracle Database SQL 手册（数据类型）；alibaba/p3c《Java开发手册（黄山版）》MySQL 规约（条款来源之一）。
 > 条款方言无关。标「特例」的行写 MySQL、PostgreSQL、Oracle 的差异写法。项目显式声明的数据库规范优先于本规范。
 

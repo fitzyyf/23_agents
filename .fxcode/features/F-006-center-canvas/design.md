@@ -1,9 +1,39 @@
 # F-006 技术设计：中心监听任务画布
 
-> 阶段：P4。责任角色：system-architect（设计）、frontend-dev（原型）。
+> 阶段：P4。责任角色：系统架构师（设计）、前端开发（原型）。
 > 视觉基准：参考页面 designed-to-scale 的设计令牌已从其产物提取核对（2026-11-22），用户要求 1:1（口述，2026-11-22）。
+> 设计方法：按 §8.3.0 走图优先；自检 diff 于第 8 节留痕。
 
-## 1. 影响范围
+## 1. 架构与职责
+
+```mermaid
+flowchart TB
+    subgraph WEB["center-web/src（修改）"]
+        APP["App 三栏布局页"] --> TREE["目录树（沿用 /board）"]
+        APP --> CANVAS["任务画布（自绘 SVG）"]
+        APP --> DETAIL["详情面板"]
+        CANVAS --- SEL["selected 状态与联动"]
+        SEL --- DETAIL
+    end
+    APP -->|GET detail| API
+    subgraph SERVER["center-server/src/index.mts（修改）"]
+        API["任务详情接口"] --> AUTH["会话与授权（沿用）"]
+        API --> QRY["三条只读 SELECT"]
+    end
+    QRY --> DB[("events / task_cards / task_ac")]
+```
+
+| 单元 | 一行职责 |
+|---|---|
+| App 三栏布局页 | 组树、画布、详情三栏；持有 selected 状态 |
+| 目录树 | 渲染 `/board` 项目→卡两级树与状态图标 |
+| 任务画布 | 按详情数据确定性布局并渲染节点与边；上报点击 |
+| 详情面板 | 渲染 AC、Agent、时间线三节；执行滚动定位 |
+| 任务详情接口 | 鉴权后聚合三条只读查询，返回 TaskDetail |
+| 会话与授权 | 沿用既有中间件，401/403 判定 |
+| `harness/` | 不改（上报契约不变） |
+
+## 2. 影响范围
 
 | 类型 | 内容 | 依据 |
 |---|---|---|
@@ -16,9 +46,9 @@
 
 界面风格修正：F-004 设计采用 shadcn/ui 风格；本功能起主看板页改为参考页面视觉系统（暖纸色 + JetBrains Mono + 等距 SVG）。登录页与管理员页暂不重做，沿用现有实现。用户口述「界面效果要达到 1:1」，2026-11-22。
 
-## 2. 接口与数据
+## 3. 接口与数据
 
-接口清单见 `api.md`。详情响应数据结构：
+接口清单见 `api.md`（唯一来源：第 4 节顺序图消息线）。详情响应数据结构：
 
 ```ts
 type TaskDetail = {
@@ -39,45 +69,61 @@ type TaskDetail = {
 
 单卡 `state`/`progress` 复用 F-004 的服务端计算（单 AC：verdict 最新值即状态）。
 
-## 3. 处理逻辑
+## 4. 处理逻辑（主流程顺序图）
 
-详情查询主流程：
-
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant W as App 三栏页
+    participant S as 任务详情接口
+    participant A as 会话与授权
+    participant D as events/task_cards/task_ac
+    U->>W: 点树中任务卡
+    W->>S: GET /api/v1/projects/:pid/tasks/:tid/detail
+    S->>A: 会话检查
+    alt 无会话
+        A-->>S: 401
+    else 项目不存在
+        S-->>W: 404
+    else 普通用户未授权
+        A-->>S: 403
+    else 卡不存在或跨项目
+        S-->>W: 404（防枚举，不区分原因）
+    else 通过
+        S->>D: ① 卡+task_ac → acs（每 AC 取最新 verdict 事件）
+        S->>D: ② events 按 task_id → agents（operator 首现升序，排 unknown）
+        S->>D: ③ events 按 time 降序 LIMIT 200
+        D-->>S: 行集
+        S-->>W: 200 TaskDetail
+    end
+    W->>W: 确定性布局并渲染画布与详情
 ```
-GET /projects/:id/tasks/:task_id/detail
-  ├─ 无会话 ──────────────► 401
-  ├─ 项目不存在 ──────────► 404
-  ├─ 普通用户未授权 ──────► 403
-  ├─ task_cards 无该行 ───► 404
-  └─ 三条只读查询 ────────► 200
-       ① 卡 + task_ac → acs（每 AC 取最新 verdict 事件）
-       ② events 按 task_id 过滤 → agents（operator 首现升序，排除 unknown）
-       ③ events 按 time 降序 LIMIT 200 → events[]
+
+复杂分支另图（画布交互，纯前端）：
+
+```mermaid
+sequenceDiagram
+    participant U as 用户
+    participant C as 任务画布
+    participant P as 详情面板
+    U->>C: 点节点/时间线条目
+    C->>C: selected={kind,id}（高亮）
+    C->>P: 滚动定位对应条目
+    U->>C: 拖拽/缩放
+    C->>C: transform 更新，钳制 0.5–2
+    U->>C: 切卡或刷新
+    C->>C: selected=null、视角复位
 ```
 
-画布布局算法（纯前端、确定性、无随机）：
+图外约束：幂等与重复提交不适用（只读接口，GET 天然幂等）。画布布局算法：节点按数量均布、固定栅格间距、无随机、不落库；SVG 分层 `defs→floor→links→ents→over→hud` 沿用参考页面结构。403 时三栏统一无权限态且不发起详情请求；详情失败不影响树。
 
-```text
-任务卡节点居中 (0, 0)，等距立体块，橙色渐变
-验收条件节点：任务卡上方一排，绿色
-参与 Agent 节点：任务卡左侧一列，蓝色
-事件节点：任务卡下方一排，按 time 降序从左到右，紫色；事件色按 verdict 微调
-边：卡→各 AC、卡→各 Agent、事件→其 AC 节点（无 AC 的事件→卡）
-```
+## 5. 事务与并发
 
-节点坐标按节点数均布计算，固定栅格间距，不落库。画布 SVG 分层沿用参考页面结构：`defs（渐变/网格）→ floor（等距网格底纹）→ links → ents → over（节点光泽/徽标）→ hud（顶栏 chip）`。平移缩放用 `<g transform>`，缩放钳制 0.5–2。
+并入顺序图：三条查询为顺序图 par 语义的独立只读 SELECT（实现顺序执行），无锁、无写事务；WAL 模式读不阻塞写；无跨聚合写。前端树/详情/画布请求相互独立。
 
-联动规则（spec 规则 10–11）：`selected` 状态记录 `{ kind: 'agent'|'event'|'ac', id }`，画布高亮 + 详情滚动到对应条目；点时间线条目等价于点对应事件节点。切卡时重建 `selected=null`、视角复位。
+## 6. 权限与异常
 
-四态渲染：树与详情各挂自己的 loading/empty/error/forbidden 状态；详情失败不影响树；403 时三栏统一无权限态且不发起详情请求。
-
-## 4. 事务与并发
-
-不适用写事务。详情接口是三条只读 SELECT，无锁；WAL 模式读不阻塞写。前端三个请求相互独立，无并发冲突。无跨聚合写。
-
-## 5. 权限与异常
-
-| 异常 | 检测位置 | 返回 | 日志 |
+| 异常（对应主图 alt 片段） | 检测位置 | 返回 | 日志 |
 |---|---|---|---|
 | 未登录 | 会话中间件（沿用） | 401 | 记路径与结果 |
 | 项目不存在 | 详情接口授权检查 | 404 | 记项目 id 与结果 |
@@ -87,7 +133,7 @@ GET /projects/:id/tasks/:task_id/detail
 
 归属检查防跨项目枚举：`task_id` 前缀与 `project_id` 不一致或库中无该卡行，一律 404，不区分原因。
 
-## 6. 验证方法
+## 7. 验证方法
 
 | AC | 测试入口 | 可观察断言 |
 |---|---|---|
@@ -97,9 +143,22 @@ GET /projects/:id/tasks/:task_id/detail
 | AC-004 | `tests/ui.e2e.mjs` | 四类节点与连线数量；点 Agent 节点详情滚动；点事件两侧高亮；无事件卡显示空文案 |
 | AC-005 | `tests/ui.e2e.mjs` | 缩放钳制 0.5–2；刷新后视角复位；四态文案与按钮 |
 
-人工验收：`ego-browser` 打开真实页面，接另一项目的真实上报数据核对树、画布、详情、联动，留截图（用户口述「用另一个项目验证」，2026-11-22）。
+人工验收：`ego-browser` 打开真实页面，接另一项目的真实上报数据核对树、画布、详情、联动，留截图；按 §15.5 渲染验收核对对齐、换行、留白与遮挡（用户口述「用另一个项目验证」，2026-11-22）。
 
-### 视觉规格（1:1 基准，提取自参考页面产物）
+## 8. 自检留痕（M-8.3.10）
+
+反向派生 diff（顺序图消息 ←→ api.md 接口；类图属性 ←→ 字段表）：
+
+| 派生项 | 来源图 | 结果 |
+|---|---|---|
+| `GET /…/:task_id/detail` | 主图「GET detail」消息线，唯一接口消息 | api.md 接口数 1 = 图中接口消息数 1，一致 |
+| acs/agents/events 字段 | model.md 类图 TaskDetail/AcState/EventItem 属性 | 与第 3 节 TaskDetail 类型逐字段比对，一致 |
+| 401/404/403/404 异常分支 | 主图 alt 四分支 | 与第 6 节异常表逐行对应，一致 |
+| selected 联动行为 | 交互分支图两条消息 | 与 spec 规则 10–11、AC-004 断言一致 |
+
+未发现不一致，diff 为空。
+
+## 9. 视觉规格（1:1 基准，提取自参考页面产物）
 
 | 令牌 | 值 |
 |---|---|
@@ -123,3 +182,4 @@ GET /projects/:id/tasks/:task_id/detail
 | 事件截断 200 条 | 防单卡超长事件拖垮渲染；200 覆盖任何单卡日常红绿循环量级（经验判断） |
 | 树沿用 `/board` 不改 | Q-03 定案；避免为树复制一份数据契约 |
 | 视觉令牌抄参考页面产物值 | 用户要求 1:1；提取自 CSS 变量与实体调色板，非目测 |
+| 记法偏离声明 | Mermaid 无原生组件图/活动图语法，用 flowchart 近似并标注（§M-14.0.4）；PlantUML 需 Java 运行时，不值（Occam） |

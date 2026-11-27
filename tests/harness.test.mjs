@@ -60,7 +60,7 @@ function initTask(root, customize = () => {}) {
     customize(config);
     writeJson(root, ".fxcode/task.json", config);
     // 开工即按 dev-team.md 第 4.1.1 节与 M-4.5 写通道判定和派工事件，作为 P6 团队模式证据。
-    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | channel | ${config.feature} | rex\n2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | team-lead | tl-001 | test\n`);
+    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | channel | ${config.feature} | rex\n2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | 总管 | 总管-001 | test\n`);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
         const signoff = ["p5", "p8"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
@@ -73,7 +73,6 @@ function initTask(root, customize = () => {}) {
 function reviewDesign(root) {
     for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
     gate(root, ["attest", "p5", "--by", "approver"]);
-    gate(root, ["check", "p5"]);
 }
 
 function testTotal(root, ac, module, action) {
@@ -103,12 +102,13 @@ test("AC-007 / AC-008. Preview does not write and a plain directory can install"
     node(root, installer, [root, "--agent", "codex"]);
     assert.equal(existsSync(join(root, ".git")), false);
     for (const path of [".fxcode/START.md", ".fxcode/CONTRACT.md", gateFile,
-        ".fxcode/roles/team-lead.md", ".fxcode/test-reporter.mjs", ".fxcode/install.json",
+        ".fxcode/test-reporter.mjs", ".fxcode/install.json",
         ".fxcode/team-terminal.mjs",
         ".fxcode/templates/test-config/java.md", ".fxcode/templates/test-config/python.md",
         ".fxcode/templates/test-config/node.md", ".codex/hooks.json"]) {
         assert.equal(existsSync(join(root, path)), true, path);
     }
+    assert.equal(existsSync(join(root, ".fxcode/roles")), false);
     gate(root, ["selfcheck"]);
     const hooks = readJson(root, ".codex/hooks.json");
     const start = hooks.hooks.SessionStart[0].hooks[0].command;
@@ -296,16 +296,16 @@ test("F-006 team mode. P6 requires a dispatch event for the feature and unit evi
     write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
     // 派工记录属于其他功能：同样拒绝。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | team-lead | tl-001 | test\n");
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | 总管 | 总管-001 | test\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
     // 派工前未写本功能 channel 事件：拒绝（通道判定先于派工，dev-team.md 第 4.1.1 节）。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n");
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
     // channel 晚于首条 dispatch：同样拒绝。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
     assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
     // 补上先于派工的 channel 事件后放行。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | backend-dev | bd-001 | test\n");
+    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n");
     gate(root, ["red", "AC-001"]);
     write(root, "example.mjs", "export const total = () => 1;\n");
     gate(root, ["green", "AC-001"]);
@@ -321,7 +321,6 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     write(root, "example.mjs", "export const total = () => 0;\n");
     testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
     gate(root, ["red", "AC-001"], { expected: "failure" });
-    gate(root, ["check", "p5"], { expected: "failure" });
     reviewDesign(root);
     gate(root, ["check", "p6"], { expected: "failure" });
 
@@ -378,7 +377,10 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     write(root, config.artifacts.p2[0], "Specification changed\n");
     gate(root, ["verify", "p8"], { expected: "failure" });
     for (const stage of ["p2", "p3", "p4"]) gate(root, ["check", stage]);
-    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /旧版本|版本|重新/);
+    // spec 变更后：旧 p5 证据绑定旧 p4 摘要，verify 失效；重新 attest 确认当前状态后恢复。
+    gate(root, ["verify", "p5"], { expected: "failure" });
+    gate(root, ["attest", "p5", "--by", "approver"]);
+    gate(root, ["verify", "p5"]);
 });
 
 test("P5 needs human confirmation only when the report lists pending decisions", (context) => {
@@ -388,24 +390,24 @@ test("P5 needs human confirmation only when the report lists pending decisions",
     for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
 
     write(root, report, "Example phase artifact\n");
-    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /待裁决：N/);
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /check p5 已移除/);
     write(root, report, "待裁决：0\n待裁决：1\n");
-    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /待裁决：N/);
+    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /check p5 已移除/);
 
-    write(root, report, "Example phase artifact\n待裁决：2\n");
-    assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /缺少文件|确认/);
+    // 无「待裁决：N」行时 attest 失败：确认人须对着列明争议点的报告确认。
+    write(root, report, "Example phase artifact\n");
+    gate(root, ["attest", "p5", "--by", "approver"], { expected: "failure" });
 
+    // 待裁决为 0：无需确认，verify 直接通过；确认文件不存在。
     write(root, report, "Example phase artifact\n待裁决：0\n");
-    gate(root, ["check", "p5"]);
     gate(root, ["verify", "p5"]);
     assert.equal(existsSync(join(root, confirmation)), false);
-
-    // 报告改出待裁决项后，旧证据失效，须由御零使确认。
+    // 待裁决 > 0：必须 attest；attest 同步落 p5 放行证据。
+    // 待裁决 > 0：必须 attest；attest 同步落 p5 放行证据。
     write(root, report, "Example phase artifact\n待裁决：1\n");
     gate(root, ["verify", "p5"], { expected: "failure" });
     gate(root, ["check", "p5"], { expected: "failure" });
     gate(root, ["attest", "p5", "--by", "approver"]);
-    gate(root, ["check", "p5"]);
     gate(root, ["verify", "p5"]);
 });
 
@@ -572,7 +574,7 @@ test("F-004 T-010. Uninstall removes only unchanged installer files and keeps us
     assert.ok(report.version);
     assert.deepEqual(report.files, preview.files);
     for (const name of [".fxcode/gate.mjs", ".fxcode/CONTRACT.md", ".fxcode/install.json",
-        ".fxcode/roles/team-lead.md", ".codex/hooks.json", ".git/hooks/pre-commit"]) {
+        ".codex/hooks.json", ".git/hooks/pre-commit"]) {
         assert.ok(report.files.deleted.includes(name), name);
         assert.equal(existsSync(join(root, name)), false, name);
     }

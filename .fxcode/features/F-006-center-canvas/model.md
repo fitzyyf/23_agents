@@ -1,6 +1,6 @@
 # F-006 数据模型设计
 
-> 阶段：P3。责任角色：system-architect。
+> 阶段：P3。责任角色：系统架构师。
 
 ## 流程
 
@@ -11,7 +11,7 @@ flowchart LR
     C --> D{派生}
     D --> D1[验收条件清单<br/>ac_id + 最新结论 + 时间]
     D --> D2[参与 Agent<br/>operator 去重排除 unknown]
-    D --> D3[关联事情<br/>事件降序前 200 条]
+    D --> D3[关联事件<br/>事件降序前 200 条]
     D1 & D2 & D3 --> E[JSON 详情响应]
     E --> F[任务画布 SVG 渲染]
     E --> G[任务卡详情面板]
@@ -36,29 +36,46 @@ flowchart LR
 
 查询路径：`events` 已有索引 `idx_events_task_ac_time (task_id, ac_id, time)`，详情查询按 `task_id` 过滤后按 `time` 降序取 200，走既有索引，不新增。
 
-无持久化变更的理由：参与 Agent 与关联事情均为事件的派生视图（Q-05 定案），落库会造成与事件表重复的真相来源。刷新即得最新派生结果。
+无持久化变更的理由：参与 Agent 与关联事件均为事件的派生视图（Q-05 定案），落库会造成与事件表重复的真相来源。刷新即得最新派生结果。
 
 ## 领域模型
 
-```text
-TaskDetail ─ task_id: string          = <project_id>:<feature>:<ac_id>
-          ├─ name: string             = AC 编号
-          ├─ state: passed|active|rework|not_started
-          ├─ progress: number|null    = null 当无结论
-          ├─ acs: AcState[]           不变量：覆盖该卡全部关联 AC
-          ├─ agents: string[]         不变量：无重复、无 unknown、升序
-          └─ events: EventItem[]      不变量：≤200、按 time 降序
-
-AcState   ─ ac_id: string
-          ├─ state: 同上四态（单 AC 只取 pass/fail 最新结论）
-          └─ last_time: RFC 3339 UTC | null
-
-EventItem ─ id, time, operator, type, ac_id
-          ├─ verdict: pass|fail|null
-          └─ summary: string          = payload.command 或事件类型
+```mermaid
+classDiagram
+    class TaskDetail {
+        +task_id: string
+        +name: string
+        +state: TaskState
+        +progress: number | null
+    }
+    class AcState {
+        +ac_id: string
+        +state: TaskState
+        +last_time: RFC3339 | null
+    }
+    class EventItem {
+        +id: string
+        +time: RFC3339
+        +operator: string
+        +type: string
+        +ac_id: string | null
+        +verdict: verdict | null
+        +summary: string
+    }
+    class TaskState {
+        <<enumeration>>
+        passed
+        active
+        rework
+        not_started
+    }
+    TaskDetail "1" o-- "1..*" AcState: acs 覆盖该卡全部关联 AC
+    TaskDetail "1" o-- "0..*" EventItem: events ≤200 按 time 降序
+    TaskDetail --> TaskState
+    AcState --> TaskState
 ```
 
-数据只在内存中转换，无聚合事务。查询为单条只读 SELECT，无跨聚合写。
+派生规则（不变量）：`agents = dedup(events.operator) − unknown`，按首次出现升序；`TaskDetail.task_id = <project_id>:<feature>:<ac_id>`。数据只在内存中转换，无聚合事务。查询为单条只读 SELECT，无跨聚合写。
 
 ## 状态设计
 

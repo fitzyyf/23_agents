@@ -9,31 +9,44 @@
 
 定义本次开发由哪些角色参与、谁做哪项任务、谁写看板。验证交给执行者自己完成。本规范不设评审、复核、专职测试或验收角色。
 
-角色身份写在 `roles/*.md`。接入项目后，按 `.fxcode/START.md` 读取项目规则、规范、角色和任务卡。
+角色身份由任务卡的「角色」段给出。接入项目后，按 `.fxcode/START.md` 读取项目规则、规范和任务卡。
 
 对话约定：御零使与总管对话时，指令中的「你」默认指整个团队（总管与全体成员），不是总管本人。面向执行成员的指示由总管转派对应角色，结果以团队名义回报。
 
 ---
 
-## 2. 角色与缩写
+## 2. 角色与阶段
 
-角色名、缩写、会话名以 `CONTRACT.md` 第 3.2 节为准。此处只列会话前缀。
+角色名用中文全称，不用缩写、不用代号。角色清单以 `CONTRACT.md` 第 3.2 节为准。此处只列会话名。
 
-| 角色 | 缩写 | 会话名前缀 | 身份文件 |
-|---|---|---|---|
-| team-lead | TL | `tl` | `roles/team-lead.md` |
-| domain-expert | DE | `de` | `roles/domain-expert.md` |
-| system-architect | SA | `sa` | `roles/system-architect.md` |
-| backend-dev | BD | `bd` | `roles/backend-dev.md` |
-| frontend-dev | FD | `fd` | `roles/frontend-dev.md` |
-| e2e-dev | ED | `ed` | `roles/e2e-dev.md` |
-| knowledge-manager | KM | `km` | `roles/knowledge-manager.md` |
+| 角色名 | 职责一句话 | 会话名示例 |
+|---|---|---|
+| 总管 | 意图判定、派工、阶段流转、收工，不写代码不写测试 | `总管-001` |
+| 领域专家 | 提供业务口径与业务证据 | `领域专家-001` |
+| 系统架构师 | 模型设计、技术设计、争议与歧义列点 | `系统架构师-001` |
+| 后端开发 | 后端实现与单元测试 | `后端开发-001` |
+| 前端开发 | 前端实现与单元测试 | `前端开发-001` |
+| 端到端测试 | e2e 与接口测试、功能验收、验收报告 | `端到端测试-001` |
+| 知识管理 | 知识沉淀与检索 | `知识管理-001` |
+
+阶段用中文名称，不用代号。阶段与机器参数的对应关系只有一张表，机器参数只出现在命令与文件名里。
+
+| 阶段名 | 是什么 | 机器参数 |
+|---|---|---|
+| 需求接入 | 收原件、盘来源、拆功能、写需求文档草稿 | p1 |
+| 功能规格 | 写规格、定 AC 编号 | p2 |
+| 模型设计 | 建模与模型文档 | p3 |
+| 技术设计 | 设计文档、接口契约、任务拆分 | p4 |
+| 歧义收敛 | 列争议点与歧义点，御零使裁决 | p5 |
+| 开发与单元校验 | 红绿测试驱动实现与单元证据 | p6 |
+| 集成与验收 | e2e、接口测试、验收报告 | p7 |
+| 交付验收 | 交付包与人工签字 | p8 |
 
 | # | 规则 | 等级 |
 |---|---|---|
-| M-2.1 | 会话名 = 前缀 + `-` + 三位序号。如 `sa-001` | MUST |
-| M-2.2 | 同一角色的第二个会话用 `-002`，不换前缀 | MUST |
-| M-2.3 | 身份文件缺角色名或缩写时，以 `CONTRACT.md` 3.2 为准 | MUST |
+| M-2.1 | 会话名 = 中文角色名 + `-` + 三位序号。如 `系统架构师-001` | MUST |
+| M-2.2 | 同一角色的第二个会话用 `-002`，不换角色名 | MUST |
+| M-2.3 | 卡里的角色名必须是第 3.2 节角色清单中的中文全称 | MUST |
 
 ---
 
@@ -42,13 +55,13 @@
 会话只反映运行实例。会话不是角色。
 
 ```text
-rex 块 / tmux 窗格 / 用户终端 / 子代理实例: sa-001   ← 一个正在运行的 system-architect
+rex 块 / tmux 窗格 / 用户终端 / 子代理实例: 系统架构师-001   ← 一个正在运行的系统架构师
 ```
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-3.1 | 禁止用会话数量推断角色数量 | MUST |
-| M-3.2 | 一个角色可有多个会话（如两个 backend-dev） | MAY |
+| M-3.2 | 一个角色可有多个会话（如两个后端开发会话） | MAY |
 | M-3.3 | 一个会话只承担一个角色的职责 | MUST |
 | M-3.4 | 角色无会话时，其阶段暂停，不跳过 | MUST |
 | M-3.5 | 组队和派工前先查现有会话：已有同角色且空闲的成员优先复用，不新开会话。成员身份以 `.fxcode/board.log` 的 `dispatch` 事件为准，派工状态用 `node .fxcode/team-terminal.mjs board` 生成，不登记角色清单文件 | MUST |
@@ -59,38 +72,38 @@ rex 块 / tmux 窗格 / 用户终端 / 子代理实例: sa-001   ← 一个正�
 |---|---|
 | 开工 | 创建会话，写 `.fxcode/board.log` 事件 `dispatch` |
 | 收工 | 会话内跑阶段校验，写证据。`done` 事件为可选审计 |
-| 阻塞 | 上报 team-lead。`blocked` 事件为可选审计 |
+| 阻塞 | 上报总管。`blocked` 事件为可选审计 |
 | 空闲 | 保留会话，不销毁。等待下一次派工 |
 
 ---
 
 ## 4. 派工规则
 
-team-lead 是唯一派工者。派工不写死。按三个输入决定：
+总管是唯一派工者。派工不写死。按三个输入决定：
 
 | 输入 | 来源 |
 |---|---|
 | 工程缺口 | 运行 `node .fxcode/gate.mjs status`，核对阶段证据和实际缺口 |
-| 能力匹配 | `roles/*.md` 的职责与输入输出 |
+| 能力匹配 | 派工决策表与任务卡「角色」段 |
 | 会话现状 | 当前通道的会话清单（见 4.1） |
 
 派工决策表：
 
 | 缺口 | 派给 | 输入 | 产出 |
 |---|---|---|---|
-| 有 PRD、原型或描述，未接入 | team-lead | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
-| 原型未盘点 | frontend-dev | 原型原件 | `prototype-map.md` |
-| 接入疑点涉及业务口径 | domain-expert | 原件、`need.md` 草稿的疑点 | 口径结论与业务证据 |
-| need.md 缺失 | team-lead | PRD、业务口径 | `need.md` |
-| AC 不可判定 | team-lead | `need.md` | `spec.md` |
-| model.md 不完整 | system-architect | `spec.md` | `model.md` |
-| 设计缺失 | system-architect | `model.md` | `design.md`、`api.md` |
-| 实现缺失 | backend-dev / frontend-dev | `design.md`、`tasks.md` | 代码 |
-| 单元测试缺失 | 承担实现的 backend-dev / frontend-dev | `spec.md`、`design.md` | 单元测试、红绿证据、单元证据、P6 证据 |
-| e2e 或接口测试缺失 | e2e-dev | `spec.md`、`design.md` | e2e 与接口测试、运行结果 |
-| 设计歧义收敛缺失 | system-architect 列点。`待裁决：N` 大于 0 时御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图、`待裁决：N`） |
-| 验收缺失 | e2e-dev | `spec.md`、P6 证据 | 验收报告、验收清单、P7 证据 |
-| 知识未沉淀 | knowledge-manager | 各阶段失败项 | `index.jsonl` 条目 |
+| 有 PRD、原型或描述，未接入 | 总管 | 原件、`intake.md` | `source-map.md`、`backlog.md`、`need.md` 草稿 |
+| 原型未盘点 | 前端开发 | 原型原件 | `prototype-map.md` |
+| 接入疑点涉及业务口径 | 领域专家 | 原件、`need.md` 草稿的疑点 | 口径结论与业务证据 |
+| need.md 缺失 | 总管 | PRD、业务口径 | `need.md` |
+| AC 不可判定 | 总管 | `need.md` | `spec.md` |
+| model.md 不完整 | 系统架构师 | `spec.md` | `model.md` |
+| 设计缺失 | 系统架构师 | `model.md` | `design.md`、`api.md` |
+| 实现缺失 | 后端开发 / 前端开发 | `design.md`、`tasks.md` | 代码 |
+| 单元测试缺失 | 承担实现的后端开发 / 前端开发 | `spec.md`、`design.md` | 单元测试、红绿证据、单元证据、P6 证据 |
+| e2e 或接口测试缺失 | 端到端测试 | `spec.md`、`design.md` | e2e 与接口测试、运行结果 |
+| 设计歧义收敛缺失 | 系统架构师列点。`待裁决：N` 大于 0 时御零使确认 | 设计 | `review-design.md`（争议点、歧义点、演绎推理、示意图、`待裁决：N`） |
+| 验收缺失 | 端到端测试 | `spec.md`、P6 证据 | 验收报告、验收清单、P7 证据 |
+| 知识未沉淀 | 知识管理 | 各阶段失败项 | `index.jsonl` 条目 |
 
 | # | 规则 | 等级 |
 |---|---|---|
@@ -102,7 +115,7 @@ team-lead 是唯一派工者。派工不写死。按三个输入决定：
 
 ### 4.1 派工通道
 
-team-lead 在会话开始时选一次通道。通道只决定「怎样把任务卡交给角色、怎样收回报」。阶段、卡内容、证据规则对所有通道相同。
+总管在会话开始时选一次通道。通道只决定「怎样把任务卡交给角色、怎样收回报」。阶段、卡内容、证据规则对所有通道相同。
 
 #### 4.1.1 选择顺序
 
@@ -137,15 +150,15 @@ team-lead 在会话开始时选一次通道。通道只决定「怎样把任务�
 
 ```sh
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
-  --role backend-dev --member bd-001 --card .fxcode/cards/p6-AC-001-BD.md \
+  --role 后端开发 --member 后端开发-001 --card .fxcode/cards/p6-AC-001-后端开发.md \
   --agent claude --model "$CLAUDE_MODEL" --wait
 ```
 
 - 派工命令只在总管所在窗口开窗格。不得另开标签页或窗口。开窗格和调整布局时保留当前焦点。
-- 派工命令按空间选择左右或上下分割。总管居左或居上，占约 65% 的分割空间。该命令只移动它创建的成员窗格。
+- 派工命令按空间选择左右或上下分割。总管窗格固定占主分割区域，居左或居上，占约 65% 的分割空间；成员窗格靠边排列。任何布局调整不移动、不缩小总管窗格，焦点保留在总管。该命令只移动它创建的成员窗格。
 - 空间不足时，`--wait` 等待空间恢复。窗口尺寸变化后，后台监视进程重新计算布局。现有窗格无法满足最小尺寸时，保留现有成员。
-- 成员程序由总管按成员指定：派工命令加 `--agent`，取值为 `claude`、`codex`、`pi`、`opencode`，不同成员可混用。只装了一个可用程序时可省略，命令自动使用；装了多个时必须指定，命令不取第一个。指定的程序不可用或启动失败时，命令报错，不换其他程序。Claude Code 必须用 `--model`。缺少模型名时，向用户确认。`--codex-model`、`--pi-model` 分别指定 Codex 和 Pi 的模型。OpenCode 的交互界面不接受命令行模型参数，派驻 OpenCode 时在该程序内选择模型。
-- `--thinking` 只设置本进程的思考级别，不改程序的全局配置。可选值按程序不同：Claude 为 low、medium、high、xhigh、max；Codex 为 none、minimal、low、medium、high、xhigh、max、ultra、persistent；Pi 为 off、minimal、low、medium、high、xhigh、max。OpenCode 的交互界面没有思考级别参数，不能用 `--thinking`。省略时用程序自身的配置。级别名称以各程序 `--help` 为准。
+- 成员程序由总管按成员指定：派工命令加 `--agent`，取值为 `claude`、`codex`、`grok`、`pi`、`opencode`，不同成员可混用。只装了一个可用程序时可省略，命令按占用最少自动选择；装了多个时必须指定，命令不取第一个。指定的程序不可用或启动失败时，命令报错，不换其他程序。Claude Code 必须用 `--model`。缺少模型名时，向用户确认。`--codex-model`、`--grok-model`、`--pi-model` 分别指定 Codex、Grok 和 Pi 的模型。OpenCode 的交互界面不接受命令行模型参数，派驻 OpenCode 时在该程序内选择模型。Grok 成员无人值守执行任务卡，派工命令自动加 `--always-approve`。
+- `--thinking` 只设置本进程的思考级别，不改程序的全局配置。可选值按程序不同：Claude 为 low、medium、high、xhigh、max；Codex 为 none、minimal、low、medium、high、xhigh、max、ultra、persistent；Grok 为 low、medium、high；Pi 为 off、minimal、low、medium、high、xhigh、max。OpenCode 的交互界面没有思考级别参数，不能用 `--thinking`。省略时用程序自身的配置。级别名称以各程序 `--help` 为准。
 - 派工命令验证窗口归属、布局和成员启动状态后才交卡。命令写入 `dispatch` 事件。所有程序启动失败时，报告原因并保留任务卡。
 - 成员完成上张卡且看板已有 `done` 事件时，可以沿用成员编号、模型和思考级别。三者有一项不同时报错，改用新的成员编号。
 - 总管用终端输出核对成员是否开始执行任务。人工和子代理通道的做法见上表。
@@ -154,7 +167,7 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 | 项 | 规则 |
 |---|---|
-| 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色缩写>.md`，由 team-lead 写 |
+| 卡文件 | `.fxcode/cards/<阶段>-<AC或范围>-<角色名>.md`，由总管写 |
 | 卡内容 | 按 `CONTRACT.md` 第 4.8.1 节的任务卡模板写。满足 M-4.2 |
 | 报告文件 | `.fxcode/cards/<卡名>-report.md`，由接卡角色写 |
 | 接卡检查与报告 | 按 `CONTRACT.md` 第 4.8.1 节模板的「报告」「接卡检查」两段和第 4.8.2 节 |
@@ -171,13 +184,13 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 | M-4.9 | 交卡后必须确认接卡方已开工。未开工时重发一次，仍未开工则降级通道 | MUST |
 | M-4.10 | 并行只发生在文件范围互不重叠的卡之间。同一文件不得同时派给两个会话。文件范围不重叠的卡必须并行派工，不许串行排队 | MUST |
 | M-4.11 | 子代理通道下，每张卡派给一个子代理。子代理自己运行本卡的测试和校验命令 | MUST |
-| M-4.12 | 子代理通道下，卡文件是唯一的上下文来源。子代理不依赖 team-lead 的对话历史 | MUST |
+| M-4.12 | 子代理通道下，卡文件是唯一的上下文来源。子代理不依赖总管的对话历史 | MUST |
 | M-4.13 | 询问用户通道下，一次只问一件事。问题写明卡路径、角色、期望的回复 | MUST |
 | M-4.14 | 阶段收工仍以 `gate.mjs` 证据为准。通道回报不代替证据 | MUST |
 | M-4.15 | 卡里写明 Git 红线：成员不执行改变工作区、暂存区、提交历史的命令 | MUST |
 | M-4.16 | 卡按 `CONTRACT.md` 第 4.8.1 节模板写。段落齐全，不留空 | MUST |
 | M-4.17 | 同一阶段内，上游任务卡未 `done` 时不得派下游任务卡。卡上的任务编号与依赖取自 `tasks.md` | MUST |
-| M-4.18 | 多个成员程序可用时必须用 `--agent` 指定；不同成员可使用不同程序。禁止默认取第一个 | MUST |
+| M-4.18 | 多个成员程序可用时必须用 `--agent` 指定；不同成员可使用不同程序。禁止默认取第一个。未指定时按各程序占用最少自动选择，并列按 claude、codex、grok、pi、opencode 顺序取第一个 | MUST |
 | M-4.19 | 思考级别只设置本进程。禁止修改 `settings.json`、`config.toml` 等全局配置 | MUST |
 
 #### 4.1.5 通道选择流程
@@ -206,14 +219,14 @@ flowchart TD
 
 | 产出物 | 执行者 | 执行者自己运行 | 人工确认 |
 |---|---|---|---|
-| `need.md` | team-lead | `check p1` | 疑点由有权限的人裁决 |
-| `spec.md` | team-lead | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
-| `model.md`、`design.md`、`api.md`、`tasks.md` | system-architect | `check p3`、`check p4` | 争议与歧义在 P5 计入待裁决项 |
-| `review-design.md` | system-architect | 无；P5 不设 `check p5` | `待裁决：N` 大于 0 时，御零使确认，登记成员运行 `attest p5 --by <成员>` |
-| 后端代码、前端代码及其单元测试 | 承担实现的 backend-dev、frontend-dev | `red`、`green`、`unit`、`check p6` | 无 |
-| e2e 脚本、接口测试脚本、验收报告 | e2e-dev | `check p7` | 无 |
-| 交付包 | team-lead 汇总 | `check p8` | 御零使签字，`attest p8` |
-| 知识库条目 | knowledge-manager | 收工核对 | 无 |
+| `need.md` | 总管 | `check p1` | 疑点由有权限的人裁决 |
+| `spec.md` | 总管 | `check p2` | 与设计的冲突在 P5 计入待裁决项 |
+| `model.md`、`design.md`、`api.md`、`tasks.md` | 系统架构师 | `check p3`、`check p4` | 争议与歧义在 P5 计入待裁决项 |
+| `review-design.md` | 系统架构师 | 无；P5 不设 `check p5` | `待裁决：N` 大于 0 时，御零使确认，登记成员运行 `attest p5 --by <成员>` |
+| 后端代码、前端代码及其单元测试 | 承担实现的后端开发、前端开发 | `red`、`green`、`unit`、`check p6` | 无 |
+| e2e 脚本、接口测试脚本、验收报告 | 端到端测试 | `check p7` | 无 |
+| 交付包 | 总管汇总 | `check p8` | 御零使签字，`attest p8` |
+| 知识库条目 | 知识管理 | 收工核对 | 无 |
 
 规则见 `CONTRACT.md` 第 4.8 节。
 
@@ -223,26 +236,26 @@ flowchart TD
 
 | 场景 | 角色 |
 |---|---|
-| 后端功能 | TL、SA、BD、ED |
-| 有界面功能 | 上述 + FD |
-| 涉及待定业务口径 | 上述 + DE |
-| 有知识沉淀需求 | 上述 + KM |
+| 后端功能 | 总管、系统架构师、后端开发、端到端测试 |
+| 有界面功能 | 上述 + 前端开发 |
+| 涉及待定业务口径 | 上述 + 领域专家 |
+| 有知识沉淀需求 | 上述 + 知识管理 |
 
 | # | 规则 | 等级 |
 |---|---|---|
 | M-6.1 | 最少配置必须覆盖 P1 至 P8 每个阶段的责任角色 | MUST |
-| M-6.2 | TL 只承担 P1、P2 产出（需求接入、need.md、spec.md）；P3 至 P8 的产出角色不派给 TL | MUST |
+| M-6.2 | 总管只承担需求接入、功能规格两个阶段（need.md、spec.md）；后续阶段的产出角色不派给总管 | MUST |
 ---
 
 ## 7. 待裁决上报
 
 | 情形 | 上报对象 | 处置 |
 |---|---|---|
-| 技术方案冲突 | system-architect | 列出两种做法和依据，交御零使裁决，写 `decisions.md` |
-| 业务口径冲突 | domain-expert | 提供业务证据。交有权限的业务负责人裁决 |
-| 设计 vs 实现冲突 | system-architect | 列为争议点，计入 `待裁决：N`，交御零使确认，写 `review-design.md` |
-| 跨功能影响 | team-lead | 升级给人（23.yyf） |
-| 规范本身有歧义 | team-lead | 升级给人，不许自行解释 |
+| 技术方案冲突 | 系统架构师 | 列出两种做法和依据，交御零使裁决，写 `decisions.md` |
+| 业务口径冲突 | 领域专家 | 提供业务证据。交有权限的业务负责人裁决 |
+| 设计 vs 实现冲突 | 系统架构师 | 列为争议点，计入 `待裁决：N`，交御零使确认，写 `review-design.md` |
+| 跨功能影响 | 总管 | 升级给人（23.yyf） |
+| 规范本身有歧义 | 总管 | 升级给人，不许自行解释 |
 
 | # | 规则 | 等级 |
 |---|---|---|
@@ -267,7 +280,7 @@ Agent 声明完成时，按顺序执行：
 | 3 | 运行 `node .fxcode/gate.mjs unit`，执行按语言接入的单元测试 | 单元证据 JSON |
 | 4 | 检索知识库，写入 `kb_refs` | 证据字段 |
 | 5 | 可选：写 `.fxcode/board.log` 事件 `done` | 看板日志 |
-| 6 | 将证据交 team-lead | 交接记录 |
+| 6 | 将证据交总管 | 交接记录 |
 
 | # | 规则 | 等级 |
 |---|---|---|
@@ -283,9 +296,9 @@ Agent 声明完成时，按顺序执行：
 
 | 角色 | 看板职责 | 知识库职责 |
 |---|---|---|
-| team-lead | 写 `.fxcode/board.log` | 收工核对条目 |
+| 总管 | 写 `.fxcode/board.log` | 收工核对条目 |
 | 各产出角色 | 收工时可选写 `.fxcode/board.log` 审计事件 | 失败项写条目 |
-| knowledge-manager | 汇总未闭环项 | 整理条目、生成 WIKI、计量 `refs` |
+| 知识管理 | 汇总未闭环项 | 整理条目、生成 WIKI、计量 `refs` |
 
 ---
 
@@ -294,7 +307,7 @@ Agent 声明完成时，按顺序执行：
 | # | 禁令 | 等级 |
 |---|---|---|
 | M-10.1 | 禁止无会话的角色产出物进入阶段 | MUST |
-| M-10.2 | 禁止派 `roles/*.md` 未枚举的角色 | MUST |
+| M-10.2 | 禁止派角色清单未枚举的角色。角色名须为中文全称 | MUST |
 | M-10.3 | 禁止一个会话兼任两个角色 | MUST |
-| M-10.4 | 禁止 team-lead 写代码或写测试 | MUST |
+| M-10.4 | 禁止总管写代码或写测试 | MUST |
 | M-10.5 | 禁止 Agent 自行裁决规范歧义 | MUST |

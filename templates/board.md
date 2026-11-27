@@ -13,22 +13,22 @@
 
 | 功能 | 阶段 | 主责 | 状态 | 产出或证据 | 更新时间 |
 |---|---|---|---|---|---|
-| F-001-harness | P6 TDD 开发 | team-lead | 完成 ✅ | .fxcode/features/F-001-harness/cards/implementation-report.md | 2026-11-21 |
-| F-002-hook-coverage | P6 TDD 开发 | team-lead | 完成 ✅ | .fxcode/features/F-002-hook-coverage/cards/implementation-report.md | 2026-11-21 |
+| F-001-harness | P6 开发与单元校验 |总管| 完成 ✅ | .fxcode/features/F-001-harness/cards/implementation-report.md | 2026-11-21 |
+| F-002-hook-coverage | P6 开发与单元校验 |总管| 完成 ✅ | .fxcode/features/F-002-hook-coverage/cards/implementation-report.md | 2026-11-21 |
 
 ## 角色状态看板
 
-> tmux 会话对应关系：会话名 = `<缩写小写>-<三位序号>`（如 `tl-001`）。缩写见 `SPEC-STANDARD.md` 第 3.2 节。
+> tmux 会话对应关系：会话名 = `<中文角色名>-<三位序号>`（如 `总管-001`）。角色名见 `SPEC-STANDARD.md` 3.2。
 
 | 角色 | 会话 | 当前任务 | 状态 | 忙/闲 |
 |---|---|---|---|---|
-| team-lead | tl-001 | — | 待命 | 闲 |
-| domain-expert | — | — | 待命 | 闲 |
-| system-architect | — | — | 待命 | 闲 |
-| backend-dev | — | — | 待命 | 闲 |
-| e2e-dev | — | — | 待命 | 闲 |
-| frontend-dev | — | — | 待命 | 闲 |
-| knowledge-manager | — | — | 待命 | 闲 |
+|总管| 总管-001 | — | 待命 | 闲 |
+|领域专家| — | — | 待命 | 闲 |
+|系统架构师| — | — | 待命 | 闲 |
+|后端开发| — | — | 待命 | 闲 |
+|端到端测试| — | — | 待命 | 闲 |
+|前端开发| — | — | 待命 | 闲 |
+|知识管理| — | — | 待命 | 闲 |
 
 ## 阻塞看板
 
@@ -38,7 +38,7 @@
 
 ## 待裁决看板
 
-> 两种来源：口径缺口（team-lead 上报）、设计 vs 实现冲突（system-architect 上报）。
+> 两种来源：口径缺口（总管上报）、设计 vs 实现冲突（系统架构师上报）。
 
 | 裁决项 | 来源 | 方案选项 | 裁决人 | 状态 |
 |---|---|---|---|---|
