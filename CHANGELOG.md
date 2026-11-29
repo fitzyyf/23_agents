@@ -6,6 +6,15 @@
 
 ### 新增
 
+- PreToolUse 窗格改动硬闸（claude-code Bash）：Agent 直接运行 rex/tmux 改窗格结构的命令（split、new-session、kill-pane 等）时按宿主格式拒绝，只读命令与派工命令放行；行为规则新增排障纪律（同一方法失败两次停下回报，不绕开工具手工搭窗）。
+
+### 变更
+
+- Rex 检测不再要求 REX_SESSION：Rex 终端只注入 REX_BLOCK，session 改为从 `rex block inspect` 反查；空值与未设置同样视为缺失。
+- 终端检测失败时报错列明缺失项（REX_BLOCK/REX_SESSION/TMUX/tmux 程序）与两条出路，不再笼统报错。
+
+### 新增
+
 - 新增 doc-style 中文文档语言组织规范，随安装器分发到 `.fxcode/skills/doc-style/`；入口文件加一句指针，规则升级随安装器自动更新。
 - 组队通道改为用户选定：多成员组队时发起询问，选项为终端窗格（当前标签页内分屏，成员为 coding agent）、coding agent + subagent（混合）、subagent（全子代理），用户也可自行输入其他方式；单成员仍自动走子代理。
 - 成员程序新增 agy（antigravity）：支持 `--agy-model` 独立模型与 `--effort` 思考级别。
