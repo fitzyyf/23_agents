@@ -69,12 +69,32 @@ function rexLeaves(layout) {
   return [...rexLeaves(before), ...rexLeaves(after)];
 }
 
+// Rex 终端 App 创建的 shell 块只注入 REX_BLOCK，不注入 REX_SESSION。
+// session 从 REX_BLOCK 反查（block inspect 返回 session_id），不把检测卡死在环境变量上。
 function rexTerminal() {
-  const { REX_SESSION: session, REX_BLOCK: lead } = process.env;
+  const { REX_SESSION: givenSession, REX_BLOCK: lead } = process.env;
   const executable = findExecutable("rex") ?? process.env.REX_BIN;
-  if (!session || !lead || !executable) return;
+  const missing = [
+    !lead && "REX_BLOCK（当前 shell 块不在 Rex 会话中）",
+    !executable && "rex 可执行程序（不在 PATH，也没设 REX_BIN）",
+  ].filter(Boolean);
+  if (missing.length) {
+    throw new Error(
+      `Rex 检测失败：缺少 ${missing.join(" 和 ")}。`
+      + "不手工搭窗。出路二选一：回组队询问改 subagent 通道；或请用户在 rex 或 tmux 会话中重开总管再派。",
+    );
+  }
   const run = (...args) => command(executable, ["--autostart=false", ...args]);
   const json = (...args) => JSON.parse(run(...args));
+  // 空字符串与未设置同样视为缺失（|| 而非 ??）。
+  const session = givenSession
+    || json("block", "inspect", lead, "--json").session_id;
+  if (!session) {
+    throw new Error(
+      `Rex 检测失败：REX_SESSION 缺失且无法从 ${lead} 反查 session。`
+      + "不手工搭窗。出路二选一：回组队询问改 subagent 通道；或请用户在 rex 或 tmux 会话中重开总管再派。",
+    );
+  }
   const scoped = ["-s", session];
   const initial = json("block", "inspect", lead, ...scoped, "--json");
   const window = initial.block?.window_id;
@@ -132,8 +152,19 @@ function rexTerminal() {
 
 function tmuxTerminal() {
   const { TMUX: socket, TMUX_PANE: lead } = process.env;
-  if (!socket || !lead || !findExecutable("tmux")) return;
-  const run = (...args) => command("tmux", args);
+  const executable = findExecutable("tmux");
+  const missing = [
+    !socket && "TMUX（当前 shell 不在 tmux 会话中）",
+    !lead && "TMUX_PANE",
+    !executable && "tmux 可执行程序（不在 PATH）",
+  ].filter(Boolean);
+  if (missing.length) {
+    throw new Error(
+      `tmux 检测失败：缺少 ${missing.join(" 和 ")}。`
+      + "不手工搭窗。出路二选一：回组队询问改 subagent 通道；或请用户在 rex 或 tmux 会话中重开总管再派。",
+    );
+  }
+  const run = (...args) => command(executable, args);
   const window = run("display-message", "-p", "-t", lead, "#{window_id}");
   requireValue(window, "tmux 无法识别总管所在窗口");
   return {

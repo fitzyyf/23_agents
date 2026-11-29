@@ -180,6 +180,53 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   assert.equal(panes().length, 6);
 });
 
+test("rex 检测从 REX_BLOCK 反查 session；前置缺失时报错列明缺项与出路", (context) => {
+  const root = mkdtempSync(join(tmpdir(), "team-rex-"));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, ".fxcode", "cards"), { recursive: true });
+  writeFileSync(join(root, ".fxcode", "cards", "task.md"), "# Fixture");
+  const bin = join(root, "bin");
+  mkdirSync(bin);
+  // 假 rex：只实现检测与派工需要的子命令，输出固定 JSON。
+  writeFileSync(join(bin, "rex"), `#!/bin/sh
+printf 'argv rex %s\\n' "$*" >> "\${REX_CALLS:-/dev/null}"
+# 检测与派工调用都带 --autostart=false 前缀，跳过后再匹配子命令。
+[ "$1" = "--autostart=false" ] && shift
+case "$1 $2" in
+  "block inspect")
+    printf '{"session_id":"sess-1","block":{"window_id":"win-9"}}\\n' ;;
+  "window inspect")
+    printf '{"zoomed_block_id":null,"layers":[{"kind":"tiled","blocks":[],"layout":{"block_id":"\${REX_BLOCK}"}}]}' ;;
+  "block call")
+    printf '{"columns":160,"rows":45}\\n' ;;
+  "split")
+    printf '{"block_ids":["blk-new"]}\\n' ;;
+  *)
+    printf '{}' ;;
+esac
+`, { mode: 0o755 });
+  const board = join(root, ".fxcode", "board.log");
+  const card = ".fxcode/cards/task.md";
+  const env = (extra = {}) => ({ ...process.env, REX_BIN: join(bin, "rex"),
+    PATH: `${bin}:${process.env.PATH}`, ...extra });
+  const run = (args, extra) => spawnSync(process.execPath,
+    [script, ...args], { cwd: root, encoding: "utf8", timeout: 10000, env: env(extra) });
+
+  // 前置缺失：无 REX_BLOCK 时报错列明缺项与出路，不手工搭窗。
+  const noBlock = run(["detect"], { REX_BLOCK: "", REX_SESSION: "" });
+  assert.equal(noBlock.status, 1);
+  assert.match(noBlock.stderr, /REX_BLOCK（当前 shell 块不在 Rex 会话中）/);
+  assert.match(noBlock.stderr, /出路二选一/);
+
+  // REX_SESSION 缺失：从 REX_BLOCK 反查 session（block inspect 被调用）。
+  const calls = join(root, ".fxcode", "rex-calls");
+  const detect = run(["detect"], { REX_BLOCK: "blk-lead", REX_SESSION: "",
+    REX_CALLS: calls });
+  assert.equal(detect.status, 0, detect.stderr);
+  assert.equal(detect.stdout.trim(), "rex");
+  assert.match(readFileSync(calls, "utf8"), /argv rex --autostart=false block inspect blk-lead --json/);
+});
+
 test("board renders member dispatch status from board.log without a terminal", (context) => {
   const root = mkdtempSync(join(tmpdir(), "team-board-"));
   context.after(() => rmSync(root, { recursive: true, force: true }));
