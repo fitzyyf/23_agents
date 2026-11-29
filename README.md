@@ -107,8 +107,8 @@
 
 | 技能 | 时机 | 触发方式 |
 |---|---|---|
-| fxcode-team | 组队、建团队、拉成员、开窗格 | 「按 fxcode-team 组队，做 F-00x」 |
-| fxcode-dispatch | 派工、派活、推进阶段 | 「派工」「把 P6 派给 后端开发」 |
+| fxcode-team | 组队、建团队、拉成员、开窗格 | 「开两个 Claude 成员，稍后派活」 |
+| fxcode-dispatch | 派工、派活、推进阶段 | 「把这张后端开发卡派给一个空闲成员」 |
 | 规则全文 | 两技能的源规则都在 [spec/dev-team.md](spec/dev-team.md) | — |
 
 ### 操作手册

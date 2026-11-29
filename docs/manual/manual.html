@@ -158,7 +158,7 @@
     <li><a href="#s3">3 安装与升级</a></li>
     <li><a href="#s4">4 需求接入</a></li>
     <li><a href="#s5">5 开发主流程</a></li>
-    <li><a href="#s6">6 派工</a></li>
+    <li><a href="#s6">6 组队与派工</a></li>
     <li><a href="#s7">7 需求拆解</a></li>
     <li><a href="#s8">8 御零使确认节点</a></li>
     <li><a href="#s9">9 版本发布</a></li>
@@ -336,41 +336,37 @@
 </table>
 <p>证据由校验脚本写入。Agent 无权写证据，也不能自称完成。</p>
 
-<h2 id="s6">6 派工</h2>
-<p>总管是唯一派工者。派工前先看板，空闲成员优先复用。</p>
+<h2 id="s6">6 组队与派工</h2>
+<p>组队确定成员数量、程序和通道。用户已指定程序时，总管直接检测终端通道。用户未指定时，总管请用户选择程序或通道。只要求组队时，成员就绪后即可结束。</p>
+<p>派工从首张任务卡开始。总管按任务确定角色，选择空闲成员交卡。成员首次接卡时绑定角色。后续任务卡应使用同一角色。空闲成员不足时，先组队补充成员，再交卡。</p>
 <div class="flow">
-  <span class="step">定缺口</span><span class="arr">→</span>
-  <span class="step">写任务卡</span><span class="arr">→</span>
-  <span class="step">detect 定通道</span><span class="arr">→</span>
-  <span class="step">board 看空闲成员</span>
+  <span class="step">启动成员</span><span class="arr">→</span>
+  <span class="step">核对可用成员</span>
   <span class="branch">
-    <span class="path"><span class="lbl">有空闲</span><span class="step">复用成员交卡</span></span>
-    <span class="path"><span class="lbl">无空闲</span><span class="step">开窗格启动程序</span></span>
+    <span class="path"><span class="lbl">只要求组队</span><span class="step">汇报成员</span></span>
+    <span class="path"><span class="lbl">需要派工</span><span class="step">确定任务角色</span><span class="arr">→</span><span class="step">选空闲成员交卡</span><span class="arr">→</span><span class="step">收取任务报告</span></span>
   </span>
-  <span class="arr">→</span>
-  <span class="step">写派工事件</span><span class="arr">→</span>
-  <span class="step">盯报告末行</span>
 </div>
-<p class="figcap">图 2 · 派工流程</p>
+<p class="figcap">图 2 · 组队与派工</p>
 
-<pre>node .fxcode/team-terminal.mjs detect   # 判定 rex / tmux 通道
-node .fxcode/team-terminal.mjs board    # 成员派工状态
+<pre>node .fxcode/team-terminal.mjs detect
+node .fxcode/team-terminal.mjs start --member 成员-001 --agent claude \
+  --model "$CLAUDE_MODEL" --wait
+node .fxcode/team-terminal.mjs list
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
-  --role 后端开发 --member 后端开发-001 \
-  --card .fxcode/cards/p6-AC-001-后端开发.md \
-  --agent claude --model "$CLAUDE_MODEL" --wait</pre>
+  --role 后端开发 --member 成员-001 --card .fxcode/cards/p6-AC-001-后端开发.md</pre>
 
 <table>
   <tr><th>参数</th><th>说明</th></tr>
-  <tr><td><code>--agent</code></td><td><code>claude</code>、<code>codex</code>、<code>grok</code>、<code>pi</code>、<code>opencode</code>。多程序可用时必须指定</td></tr>
+  <tr><td><code>--agent</code></td><td><code>claude</code>、<code>codex</code>、<code>grok</code>、<code>pi</code>、<code>agy</code>、<code>opencode</code>。多程序可用时必须指定</td></tr>
   <tr><td><code>--model</code></td><td>Claude 必填</td></tr>
-  <tr><td><code>--codex-model</code> / <code>--grok-model</code> / <code>--pi-model</code></td><td>各程序独立模型</td></tr>
+  <tr><td><code>--codex-model</code> / <code>--grok-model</code> / <code>--pi-model</code> / <code>--agy-model</code></td><td>各程序独立模型</td></tr>
   <tr><td><code>--thinking</code></td><td>只作用于本进程，取值随程序不同</td></tr>
   <tr><td><code>--wait</code></td><td>空间不足时排队等待</td></tr>
 </table>
 
 <p>卡名格式 <code>&lt;阶段&gt;-&lt;AC或范围&gt;-&lt;角色名&gt;.md</code>。报告文件是卡名加 <code>-report.md</code>，末行必须是 <code>done:</code> 或 <code>blocked:</code>。</p>
-<p>派工布局：总管窗格固定在主分割区域，居左或居上，约占 65%。布局调整不移动、不缩小总管窗格。</p>
+<p>组队命令在当前窗口创建成员窗格。总管窗格居左或居上，约占主分割区域的 65%。</p>
 
 <h2 id="s7">7 需求拆解</h2>
 <p>成员给的需求太粗、边界不清、口径打架时走这一节。</p>
@@ -538,9 +534,9 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
   <tr><td><code>selfcheck</code> 未通过</td><td>停止，报告缺失文件</td></tr>
   <tr><td>阶段校验失败</td><td>按 gate.mjs 输出的缺口补证据，不绕过</td></tr>
   <tr><td>成员报 <code>blocked:</code></td><td>修卡重派；超权限则上报</td></tr>
-  <tr><td>派工无空间</td><td>加 <code>--wait</code> 排队，或收工释放成员</td></tr>
+  <tr><td>组队开窗空间不足</td><td>为 <code>start</code> 加 <code>--wait</code> 等待空间</td></tr>
   <tr><td>证据输入变化</td><td>报告失效位置，重跑该阶段校验</td></tr>
-  <tr><td>找不到通道</td><td>手动在用户终端执行，记录到 board.log</td></tr>
+  <tr><td>找不到通道</td><td>报告检测结果，请用户指定总管窗格或选择其他通道</td></tr>
 </table>
 
 <h2 id="s12">12 三条红线</h2>

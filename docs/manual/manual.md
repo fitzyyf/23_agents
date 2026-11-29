@@ -182,29 +182,28 @@ flowchart LR
 
 证据由校验脚本写入。Agent 无权写证据，也不能自称完成。
 
-# 6 派工
+# 6 组队与派工
 
-总管是唯一派工者。派工前先看板，空闲成员优先复用。通道由用户选定：单成员自动走子代理；多成员组队时发起询问，用户在终端窗格（全部 coding agent，在当前标签页内分屏开 panel，不开新会话、新标签页、新窗口，总管 panel 在黄金区域）、coding agent + subagent（混合）、subagent（全子代理）中三选一，或自行输入其他方式。
+组队确定成员数量、程序和通道。用户已指定程序时，总管直接检测终端通道。用户未指定时，总管请用户选择程序或通道。只要求组队时，成员就绪后即可结束。
+
+派工从首张任务卡开始。总管按任务确定角色，选择空闲成员交卡。成员首次接卡时绑定角色。后续任务卡应使用同一角色。空闲成员不足时，先组队补充成员，再交卡。
 
 ```mermaid
 flowchart LR
-  A[定缺口] --> B[写任务卡]
-  B --> C[询问用户定通道]
-  C --> D[board 看空闲成员]
-  D -->|有空闲| E[复用成员交卡]
-  D -->|无空闲| F[开窗格启动程序]
-  E --> G[写派工事件]
-  F --> G
-  G --> H[盯报告末行]
+  A[启动成员] --> B[核对可用成员]
+  B -->|只要求组队| C[汇报成员]
+  B -->|需要派工| D[确定任务角色]
+  D --> E[选空闲成员交卡]
+  E --> F[收取任务报告]
 ```
 
 ```sh
-node .fxcode/team-terminal.mjs detect   # 判定 rex / tmux 可用性
-node .fxcode/team-terminal.mjs board    # 成员派工状态
+node .fxcode/team-terminal.mjs detect
+node .fxcode/team-terminal.mjs start --member 成员-001 --agent claude \
+  --model "$CLAUDE_MODEL" --wait
+node .fxcode/team-terminal.mjs list
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
-  --role 后端开发 --member 后端开发-001 \
-  --card .fxcode/cards/p6-AC-001-后端开发.md \
-  --agent claude --model "$CLAUDE_MODEL" --wait
+  --role 后端开发 --member 成员-001 --card .fxcode/cards/p6-AC-001-后端开发.md
 ```
 
 | 参数 | 说明 |
@@ -217,7 +216,7 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 卡名格式 `<阶段>-<AC或范围>-<角色名>.md`。报告文件是卡名加 `-report.md`，末行必须是 `done:` 或 `blocked:`。
 
-派工布局：总管窗格固定在主分割区域，居左或居上，约占 65%。布局调整不移动、不缩小总管窗格。
+组队命令在当前窗口创建成员窗格。总管窗格居左或居上，约占主分割区域的 65%。
 
 # 7 需求拆解
 
@@ -398,9 +397,9 @@ flowchart LR
 | `selfcheck` 未通过 | 停止，报告缺失文件 |
 | 阶段校验失败 | 按 `gate.mjs` 输出的缺口补证据，不绕过 |
 | 成员报 `blocked:` | 修卡重派；超权限则上报 |
-| 派工无空间 | 加 `--wait` 排队，或收工释放成员 |
+| 组队开窗空间不足 | 为 `start` 加 `--wait` 等待空间 |
 | 证据输入变化 | 报告失效位置，重跑该阶段校验 |
-| 找不到通道 | 手动在用户终端执行，记录到 `board.log` |
+| 找不到通道 | 报告检测结果，请用户指定总管窗格或选择其他通道 |
 
 # 12 三条红线
 
