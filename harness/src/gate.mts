@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync, gunzipSync } from "node:zlib";
 import {
-  HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload,
+  HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload, hookShell,
   type HookEvent, type HookHost,
 } from "./hook-protocol.mjs";
 import { report } from "./center.mjs";
@@ -784,13 +784,21 @@ function hook(event: HookEvent, hostName: string | undefined): void {
     } else if (payload) {
       try {
         const edit = hookEdit(host, payload);
-        if (!edit) return;
-        const changed = editedPaths(edit);
-        const gate = new Gate();
-        if (event === "before") gate.beforePatch(changed);
-        else {
-          const message = gate.afterPatch(changed);
-          if (message) response = hookAdvice(host, event, message);
+        // Bash 等非编辑工具也走此处拦截（窗格结构改动）；
+        // 不提前 return，响应统一在函数末尾打印。
+        if (!edit) {
+          if (event === "before") {
+            const paneDenial = hookShell(host, payload);
+            if (paneDenial) response = hookDenial(host, paneDenial);
+          }
+        } else {
+          const changed = editedPaths(edit);
+          const gate = new Gate();
+          if (event === "before") gate.beforePatch(changed);
+          else {
+            const message = gate.afterPatch(changed);
+            if (message) response = hookAdvice(host, event, message);
+          }
         }
       } catch (error) {
         if (event === "before") response = hookDenial(host, `开发校验：${errorMessage(error)}`);

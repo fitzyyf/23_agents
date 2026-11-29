@@ -39,7 +39,7 @@ function claudeCode(): Registration[] {
   return [json(".claude/settings.json", {
     hooks: {
       SessionStart: group(handler("start")),
-      PreToolUse: group(handler("before"), "Write|Edit"),
+      PreToolUse: [group(handler("before"), "Write|Edit")[0], group(handler("before"), "Bash")[0]],
       PostToolUse: group(handler("after"), "Write|Edit"),
       TaskCompleted: group(handler("complete")),
       Stop: [...group(handler("stop")), ...group(handler("complete"))],

@@ -285,6 +285,42 @@ test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callback
     assert.ok(JSON.parse(gate(root, ["hooks"]).stdout).observed.opencode.before);
 });
 
+test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读命令与派工命令放行", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    const denial = /"permissionDecision":"deny"/;
+    const denyCases = [
+        {tool_name: "Bash", tool_input: {command: "tmux split-window -t @0"}},
+        {tool_name: "Bash", tool_input: {command: "tmux new-session -d -s x"}},
+        {tool_name: "Bash", tool_input: {command: "tmux kill-pane -t pi-1"}},
+        {tool_name: "Bash", tool_input: {command: "rex split --vertical"}},
+        {tool_name: "Bash", tool_input: {command: "rex block launch -s s1"}},
+    ];
+    for (const payload of denyCases) {
+        const output = gate(root, ["hook", "before", "--host", "claude-code"],
+            { input: JSON.stringify({...payload, cwd: root}) }).stdout;
+        assert.match(output, denial, JSON.stringify(payload));
+        assert.match(output, /team-terminal\.mjs dispatch/, JSON.stringify(payload));
+    }
+    const passCases = [
+        {tool_name: "Bash", tool_input: {command: "tmux capture-pane -t pi-1 -p"}},
+        {tool_name: "Bash", tool_input: {command: "tmux display-message -p -t $TMUX_PANE '#{window_id}'"}},
+        {tool_name: "Bash", tool_input: {command: "node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 --role 后端开发 --member 后端开发-001 --card .fxcode/cards/task.md"}},
+        {tool_name: "Write", tool_input: {file_path: "example.mjs", content: "x"}},
+    ];
+    for (const payload of passCases) {
+        const output = gate(root, ["hook", "before", "--host", "claude-code"],
+            { input: JSON.stringify({...payload, cwd: root}) }).stdout;
+        // Write 走编辑闸（可能另有 TDD deny），此处只断言不触发窗格拦截。
+        assert.doesNotMatch(output, /team-terminal\.mjs dispatch/, JSON.stringify(payload));
+    }
+    // claude-code 注册了 Bash 与 Write|Edit 两个 PreToolUse matcher。
+    const cc = tempProject(context);
+    node(cc, installer, [cc, "--agent", "claude-code"]);
+    const settings = readJson(cc, ".claude/settings.json").hooks.PreToolUse;
+    assert.deepEqual(settings.map((entry) => entry.matcher).sort(), ["Bash", "Write|Edit"]);
+});
+
 test("F-006 team mode. P6 requires a dispatch event for the feature and unit evidence", (context) => {
     const root = tempProject(context);
     initTask(root);

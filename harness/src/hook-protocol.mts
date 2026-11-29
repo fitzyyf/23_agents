@@ -79,6 +79,32 @@ export function hookEdit(host: HookHost, payload: JsonObject): {cwd?: string; pa
   return {cwd: workdir, paths: [path]};
 }
 
+// 只拦改变窗格结构的命令；只读命令（capture、inspect、display-message、list-* 等）放行。
+const SHELL_TOOLS: Record<HookHost, readonly string[]> = {
+  codex: [],
+  "claude-code": ["Bash"],
+  cursor: [],
+  gemini: [],
+  copilot: [],
+  opencode: [],
+  grok: [],
+};
+const PANE_MUTATIONS = /\b(?:rex\s+[^&;|]*\b(?:split|new-session|new-window|move|block\s+close|block\s+launch)|tmux\s+[^&;|]*\b(?:split-window|new-session|new-window|join-pane|kill-pane|resize-pane|kill-session|kill-server))\b/;
+
+/** Reject direct pane-structure changes so team members only come from team-terminal. */
+export function hookShell(host: HookHost, payload: JsonObject): string | undefined {
+  const {tool_name, toolName, tool, tool_input, toolInput, toolArgs, args} = payload;
+  const name = tool_name ?? toolName ?? tool;
+  if (!SHELL_TOOLS[host].some((candidate) => candidate === name)) return undefined;
+  const value = tool_input ?? toolInput ?? toolArgs ?? args;
+  const input = readArguments(value);
+  const shellCommand = input?.command;
+  if (!nonemptyString(shellCommand)) return undefined;
+  if (!PANE_MUTATIONS.test(shellCommand)) return undefined;
+  return "组队成员窗格只能由 node .fxcode/team-terminal.mjs dispatch 创建与调整（dev-team.md 第 4.1.2 节）。"
+    + "不手工搭窗。出路二选一：用派工命令；或回组队询问改 subagent 通道。";
+}
+
 /** Encode a denied edit using the runtime's native response fields. */
 export function hookDenial(host: HookHost, message: string): JsonObject {
   switch (host) {
