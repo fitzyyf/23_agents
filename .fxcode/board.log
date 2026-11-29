@@ -18,3 +18,8 @@
 2026-11-22T14:44:00Z | channel | F-006-center-canvas | 子代理 | p6重放通道判定（2026-11-27 补录）：单成员修复重放，pi 子代理可用，按 dev-team.md 4.1.1 序 1
 2026-11-22T14:45:00Z | dispatch | F-006-center-canvas | p6-server-tests | test-engineer | te-006 | 本会话:red-green测试编写
 2026-11-22T14:45:00Z | dispatch | F-006-center-canvas | p6-backend | backend-dev | impl-006 | 本会话:detail接口实现
+2026-11-29T07:54:06.782Z | dispatch | TEST | p6 | dev | pi-1 | terminal-verified rex pi 默认模型 block:01a2264b-fea2-7b13-af31-e8018f38021e .fxcode/cards/pi-test-card.md thinking=默认
+2026-11-29T08:04:40.723Z | dispatch | TMUX-TEST | p6 | dev | pi-1 | terminal-verified tmux pi 默认模型 %1 .fxcode/cards/pi-tmux-test.md thinking=low
+2026-11-29T08:05:23.250Z | done | TMUX-TEST | p6 | dev | pi-1 | 通道自检通过，报告 .fxcode/cards/pi-tmux-test-report.md
+2026-11-29T08:11:25.470Z | dispatch | TMUX-TEST | p6 | 前端开发 | pi-2 | terminal-verified tmux pi 默认模型 %2 .fxcode/cards/pi-tmux-test.md thinking=high
+2026-11-29T08:11:41.670Z | dispatch | TMUX-TEST | p6 | 测试 | pi-3 | terminal-verified tmux pi 默认模型 %3 .fxcode/cards/pi-tmux-test.md thinking=默认
