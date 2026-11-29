@@ -289,25 +289,12 @@ class Gate {
         requireCondition(counts.length === 1, `${report} 须有且只有一行「待裁决：N」`);
         return Number(counts[0][1]);
     }
-    // M-4.5 与 M-17.3.1：派工写 board.log。P6 校验以 channel + dispatch 事件为团队模式
-    // 证据，防止单会话代跑整条链：通道判定（channel）必须先于本功能首条派工（dispatch）。
-    // 事件行格式见 dev-team.md 第 4.1 节。
-    requireDispatch() {
-        const log = projectPath(".fxcode/board.log");
-        requireCondition(isFile(log), "未按团队模式派工：缺少 .fxcode/board.log。按 dev-team.md 第 4 节派工并写 dispatch 事件后重新校验");
-        const events = readFileSync(log, "utf8").split("\n").map((line) => line.split(" | "));
-        const firstDispatch = events.findIndex((event) => event[1] === "dispatch" && event[2] === this.feature);
-        requireCondition(firstDispatch >= 0, `未按团队模式派工：.fxcode/board.log 缺少 ${this.feature} 的 dispatch 事件。按 dev-team.md 第 4 节派工后再校验`);
-        const channel = events.findIndex((event) => event[1] === "channel" && event[2] === this.feature);
-        requireCondition(channel >= 0 && channel < firstDispatch, `派工前未做通道判定：.fxcode/board.log 缺少 ${this.feature} 的 channel 事件，或 channel 晚于首条 dispatch。按 dev-team.md 第 4.1.1 节运行通道判定命令并补写 channel 事件后重新校验`);
-    }
     check(stage) {
         const index = STAGES.indexOf(stage);
         const previous = index === 0 ? null : this.verify(STAGES[index - 1]);
         const path = this.evidence(stage);
         const names = [CONFIG, GATE, CONTRACT];
         if (stage === "p6") {
-            this.requireDispatch();
             names.push(...this.sources);
             for (const ac of this.acceptance.keys())
                 names.push(relativeProject(this.greenRecord(ac)));

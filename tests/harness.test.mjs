@@ -59,8 +59,6 @@ function initTask(root, customize = () => {}) {
     const config = readJson(root, ".fxcode/task.example.json");
     customize(config);
     writeJson(root, ".fxcode/task.json", config);
-    // 开工即按 dev-team.md 第 4.1.1 节与 M-4.5 写通道判定和派工事件，作为 P6 团队模式证据。
-    write(root, ".fxcode/board.log", `2026-01-01T00:00:00Z | channel | ${config.feature} | rex\n2026-01-01T00:00:00Z | dispatch | ${config.feature} | p1 | 总管 | 总管-001 | test\n`);
     for (const [stage, artifacts] of Object.entries(config.artifacts)) {
         const signoff = ["p5", "p8"].includes(stage);
         for (const path of artifacts.slice(signoff ? 1 : 0)) {
@@ -285,7 +283,7 @@ test("F-002 AC-002 / AC-003. Installed OpenCode V2 plugin checks actual callback
     assert.ok(JSON.parse(gate(root, ["hooks"]).stdout).observed.opencode.before);
 });
 
-test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读命令与派工命令放行", (context) => {
+test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读、组队与派工命令放行", (context) => {
     const root = tempProject(context);
     initTask(root);
     const denial = /"permissionDecision":"deny"/;
@@ -300,19 +298,20 @@ test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读�
         const output = gate(root, ["hook", "before", "--host", "claude-code"],
             { input: JSON.stringify({...payload, cwd: root}) }).stdout;
         assert.match(output, denial, JSON.stringify(payload));
-        assert.match(output, /team-terminal\.mjs dispatch/, JSON.stringify(payload));
+        assert.match(output, /team-terminal\.mjs start/, JSON.stringify(payload));
     }
     const passCases = [
         {tool_name: "Bash", tool_input: {command: "tmux capture-pane -t pi-1 -p"}},
         {tool_name: "Bash", tool_input: {command: "tmux display-message -p -t $TMUX_PANE '#{window_id}'"}},
-        {tool_name: "Bash", tool_input: {command: "node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 --role 后端开发 --member 后端开发-001 --card .fxcode/cards/task.md"}},
+        {tool_name: "Bash", tool_input: {command: "node .fxcode/team-terminal.mjs start --member 成员-001 --agent codex"}},
+        {tool_name: "Bash", tool_input: {command: "node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 --role 后端开发 --member 成员-001 --card .fxcode/cards/task.md"}},
         {tool_name: "Write", tool_input: {file_path: "example.mjs", content: "x"}},
     ];
     for (const payload of passCases) {
         const output = gate(root, ["hook", "before", "--host", "claude-code"],
             { input: JSON.stringify({...payload, cwd: root}) }).stdout;
         // Write 走编辑闸（可能另有 TDD deny），此处只断言不触发窗格拦截。
-        assert.doesNotMatch(output, /team-terminal\.mjs dispatch/, JSON.stringify(payload));
+        assert.doesNotMatch(output, /team-terminal\.mjs start/, JSON.stringify(payload));
     }
     // claude-code 注册了 Bash 与 Write|Edit 两个 PreToolUse matcher。
     const cc = tempProject(context);
@@ -321,27 +320,14 @@ test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读�
     assert.deepEqual(settings.map((entry) => entry.matcher).sort(), ["Bash", "Write|Edit"]);
 });
 
-test("F-006 team mode. P6 requires a dispatch event for the feature and unit evidence", (context) => {
+test("P6 单元证据：无团队派工日志也放行，缺单元证据仍阻断", (context) => {
     const root = tempProject(context);
     initTask(root);
     write(root, "example.mjs", "export const total = () => 0;\n");
     testTotal(root, "AC-001", "example", "assert.equal(total(), 1);");
     gate(root, ["red", "AC-001"], { expected: "failure" });
     reviewDesign(root);
-    // board.log 缺 dispatch 事件：P6 校验拒绝，代表单会话代跑整条链。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
-    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
-    // 派工记录属于其他功能：同样拒绝。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-999-other | p1 | 总管 | 总管-001 | test\n");
-    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /未按团队模式派工/);
-    // 派工前未写本功能 channel 事件：拒绝（通道判定先于派工，dev-team.md 第 4.1.1 节）。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n");
-    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
-    // channel 晚于首条 dispatch：同样拒绝。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n2026-01-01T00:00:00Z | channel | F-001-example | rex\n");
-    assert.match(gate(root, ["check", "p6"], { expected: "failure" }).stderr, /通道判定/);
-    // 补上先于派工的 channel 事件后放行。
-    write(root, ".fxcode/board.log", "2026-01-01T00:00:00Z | channel | F-001-example | rex\n2026-01-01T00:00:00Z | dispatch | F-001-example | p6 | 后端开发 | 后端开发-001 | test\n");
+    // 看板日志已废除：P6 不再核对 channel/dispatch 事件，team-terminal 标签即成员事实。
     gate(root, ["red", "AC-001"]);
     write(root, "example.mjs", "export const total = () => 1;\n");
     gate(root, ["green", "AC-001"]);
