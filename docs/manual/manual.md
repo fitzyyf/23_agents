@@ -75,6 +75,8 @@ Windows 用 `& '<安装包>\install.ps1' <项目目录> -Agent claude-code`。
 
 升级保留任务配置、功能规格、证据文件和宿主配置。卸载只删内容未变的文件。升级不接受 `--git-hook` 和 `--center`，要改这两项时重新安装。
 
+升级不覆盖入口文件（AGENTS.md、CLAUDE.md 等）。入口文件与安装包模板不一致时，升级报告在 `files.entryStale` 列出文件名，并在提示里要求对照 `harness/entry.md` 手工合并新增规则段。
+
 ::: {.confirm}
 ### 确认单：安装或升级写入本机
 
@@ -182,12 +184,12 @@ flowchart LR
 
 # 6 派工
 
-总管是唯一派工者。派工前先看板，空闲成员优先复用。
+总管是唯一派工者。派工前先看板，空闲成员优先复用。通道由用户选定：单成员自动走子代理；多成员组队时发起询问，用户在终端窗格（全部 coding agent，在当前标签页内分屏开 panel，不开新会话、新标签页、新窗口，总管 panel 在黄金区域）、coding agent + subagent（混合）、subagent（全子代理）中三选一，或自行输入其他方式。
 
 ```mermaid
 flowchart LR
   A[定缺口] --> B[写任务卡]
-  B --> C[detect 定通道]
+  B --> C[询问用户定通道]
   C --> D[board 看空闲成员]
   D -->|有空闲| E[复用成员交卡]
   D -->|无空闲| F[开窗格启动程序]
@@ -197,7 +199,7 @@ flowchart LR
 ```
 
 ```sh
-node .fxcode/team-terminal.mjs detect   # 判定 rex / tmux 通道
+node .fxcode/team-terminal.mjs detect   # 判定 rex / tmux 可用性
 node .fxcode/team-terminal.mjs board    # 成员派工状态
 node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
   --role 后端开发 --member 后端开发-001 \
@@ -207,9 +209,9 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 | 参数 | 说明 |
 |---|---|
-| `--agent` | `claude`、`codex`、`grok`、`pi`、`opencode`。多程序可用时必须指定 |
+| `--agent` | `claude`、`codex`、`grok`、`pi`、`agy`、`opencode`。多程序可用时必须指定 |
 | `--model` | Claude 必填 |
-| `--codex-model`、`--grok-model`、`--pi-model` | 各程序独立模型 |
+| `--codex-model`、`--grok-model`、`--pi-model`、`--agy-model` | 各程序独立模型 |
 | `--thinking` | 只作用于本进程，取值随程序不同 |
 | `--wait` | 空间不足时排队等待 |
 

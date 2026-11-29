@@ -554,6 +554,52 @@ test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfill
     assert.equal(readFileSync(join(root, ".fxcode/evidence/p1/note.txt"), "utf8"), "kept\n");
 });
 
+test("Upgrade reports stale entry files instead of skipping silently", (context) => {
+    const root = tempProject(context, true);
+    node(root, installer, [root, "--agent", "codex"]);
+    // 入口文件被项目改写后，升级不覆盖，但报告必须点名并给出提示。
+    write(root, "AGENTS.md", "# 项目自有规则\n");
+
+    const preview = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade", "--check"]).stdout);
+    assert.deepEqual(preview.files.entryStale, ["AGENTS.md"]);
+    assert.ok(preview.hints.some((line) => line.includes("AGENTS.md") && line.includes("harness/entry.md")));
+    assert.ok(preview.hints.some((line) => line.includes("rules.md")));
+
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
+    assert.deepEqual(report.files.entryStale, ["AGENTS.md"]);
+    assert.ok(report.hints.some((line) => line.includes("AGENTS.md")));
+    assert.equal(readFileSync(join(root, "AGENTS.md"), "utf8"), "# 项目自有规则\n");
+
+    // 入口文件与模板一致时不提示。
+    node(root, installer, [root, "--agent", "codex"]);
+    write(root, ".fxcode/task.json", JSON.stringify({ feature: "DEMO" }));
+    write(root, "AGENTS.md", readFileSync(join(source, "harness/entry.md")));
+    const clean = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
+    assert.deepEqual(clean.files.entryStale, []);
+    assert.equal(clean.hints.some((line) => line.includes("entryStale") || line.includes("入口文件")), false);
+});
+
+test("Installer ships doc-style skill and entry file points to it", (context) => {
+    const root = tempProject(context, true);
+    const report = JSON.parse(node(root, installer, [root, "--agent", "codex"]).stdout);
+    for (const name of [".fxcode/skills/doc-style/SKILL.md", ".fxcode/skills/doc-style/examples.md"]) {
+        assert.ok(report.files.created.includes(name), name);
+        assert.equal(existsSync(join(root, name)), true);
+    }
+    assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /\.fxcode\/rules\.md/);
+    assert.equal(existsSync(join(root, ".fxcode/rules.md")), true);
+    assert.match(readFileSync(join(root, ".fxcode/rules.md"), "utf8"), /doc-style/);
+
+    // 升级把技能与规则文件覆盖到新内容；入口文件保留项目改动，但报告提示合并。
+    write(root, ".fxcode/skills/doc-style/SKILL.md", "# 旧版规范\n");
+    write(root, ".fxcode/rules.md", "# 旧版规则\n");
+    const upgrade = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
+    assert.ok(upgrade.files.updated.includes(".fxcode/skills/doc-style/SKILL.md"));
+    assert.ok(upgrade.files.updated.includes(".fxcode/rules.md"));
+    assert.equal(readFileSync(join(root, ".fxcode/skills/doc-style/SKILL.md"), "utf8").includes("doc-style：中文文档语言组织规范"), true);
+    assert.equal(readFileSync(join(root, ".fxcode/rules.md"), "utf8").includes("行为规则"), true);
+});
+
 test("F-004 T-010. Uninstall removes only unchanged installer files and keeps user data", (context) => {
     const root = tempProject(context, true);
     const endpoint = "http://center.example/api/v1/events";

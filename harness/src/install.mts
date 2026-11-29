@@ -67,6 +67,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
     "db-design.md": "spec/db-design.md",
     "dev-team.md": "spec/dev-team.md",
     "intake.md": "spec/intake.md",
+    "rules.md": "spec/behavior-rules.md",
   };
   return [
     ...Object.entries(docs).map(([name, path]) => ({ name: `${projectFolder}/${name}`, content: projectDoc(path) })),
@@ -87,6 +88,10 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
       .map(({ name }) => ({
         name: `${projectFolder}/templates/intake/${name}`, content: projectDoc(`templates/intake/${name}`),
       })),
+    ...["SKILL.md", "examples.md"].map((name) => ({
+      name: `${projectFolder}/skills/doc-style/${name}`,
+      content: readFileSync(join(packageRoot, "skills/doc-style", name)),
+    })),
     ...testProfiles(project),
   ];
 }
@@ -367,6 +372,27 @@ function upgradeProject(root: string, check: boolean): void {
     if (!check) unlinkSync(path);
     retired.push(name);
   }
+  // 升级不覆盖入口文件。与当前模板不一致的入口文件点名报告，提示维护者手工合并新规则。
+  // 多个宿主共用同一入口文件名（如 AGENTS.md），按名字去重。
+  const entryStale: string[] = [];
+  const seenEntries = new Set<string>();
+  for (const agent of codingAgents) {
+    for (const file of hostFiles(agent, source)) {
+      if (!file.entry || seenEntries.has(file.name)) continue;
+      seenEntries.add(file.name);
+      const path = join(root, file.name);
+      if (!fileInfo(path)?.isFile()) continue;
+      if (!readFileSync(path).equals(file.content)) entryStale.push(file.name);
+    }
+  }
+  if (entryStale.length) {
+    hints.push(
+      `入口文件与当前模板不一致（未覆盖，内容保留）：${entryStale.join("、")}。请处理：` +
+      `① 用安装包 harness/entry.md 的内容替换这些入口文件（只把 team-lead 换成你项目的角色称谓）；` +
+      `② 行为规则（定案、图示、汇报、文档语言）已自动写入 .fxcode/rules.md，入口文件不再整段书写规则，` +
+      `此前手工加进入口的规则段删除即可，不会丢失。`,
+    );
+  }
   if (!fileInfo(join(root, projectFolder))) {
     hints.push("未检测到 .fxcode 安装目录。请先安装再升级。");
     process.exitCode = 1;
@@ -386,7 +412,7 @@ function upgradeProject(root: string, check: boolean): void {
   console.log(JSON.stringify({
     mode: check ? "upgrade-check" : "upgrade",
     version,
-    files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [], retired },
+    files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [], retired, entryStale },
     selfcheck: !check ? "passed" : "not-run",
     hints,
   }, null, 2));

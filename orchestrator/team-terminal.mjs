@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 
 const script = fileURLToPath(import.meta.url);
-const agents = ["claude", "codex", "grok", "pi", "opencode"];
+const agents = ["claude", "codex", "grok", "pi", "agy", "opencode"];
 const memberWidth = 32;
 const memberHeight = 8;
 const leadWidth = 40;
@@ -32,6 +32,7 @@ const thinkingLevels = {
   codex: ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra", "persistent"],
   grok: ["low", "medium", "high"],
   pi: ["off", "minimal", "low", "medium", "high", "xhigh", "max"],
+  agy: ["low", "medium", "high", "xhigh", "max"],
 };
 
 function requireValue(condition, message) {
@@ -405,6 +406,8 @@ function programArgs(name, model, thinking) {
       return [...args, "--reasoning-effort", thinking];
     case "pi":
       return [...args, "--thinking", thinking];
+    case "agy":
+      return [...args, "--effort", thinking];
     default:
       // OpenCode's interactive interface has no thinking switch.
       throw new Error(`${name} 没有命令行思考级别参数`);
@@ -415,7 +418,7 @@ async function dispatch(host, state, root, options) {
   const { feature, stage, role, member, model, card: input, agent } = options;
   requireValue([feature, stage, role, member].every((value) => value && token.test(value)),
     "必须提供 --feature、--stage、--role 和 --member");
-  for (const option of ["model", "codex-model", "grok-model", "pi-model"]) {
+  for (const option of ["model", "codex-model", "grok-model", "pi-model", "agy-model"]) {
     requireValue(!options[option] || modelName.test(options[option]), "模型名格式无效");
   }
   requireValue(!options["opencode-model"],
@@ -426,7 +429,7 @@ async function dispatch(host, state, root, options) {
   const board = join(root, ".fxcode", "board.log");
   const executable = new Map(agents.map((name) => [name, findExecutable(name)]));
   const available = agents.filter((name) => executable.get(name));
-  requireValue(available.length > 0, "没有可用的成员程序。请安装 claude、codex、grok、pi 或 opencode");
+  requireValue(available.length > 0, "没有可用的成员程序。请安装 claude、codex、grok、pi、agy 或 opencode");
   requireValue(agent || available.length === 1,
     `可用程序有 ${available.join("、")}。请用 --agent 指定成员程序`);
   const selected = agent ?? available[0];
@@ -548,12 +551,12 @@ async function main() {
   }
   if (action === "board") return board(realpathSync(process.cwd()));
   if (action === "--help") {
-    process.stdout.write("用法：node .fxcode/team-terminal.mjs board 或 detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--agent AGENT] [--model MODEL] [--codex-model MODEL] [--grok-model MODEL] [--pi-model MODEL] [--thinking LEVEL] [--wait]\n");
+    process.stdout.write("用法：node .fxcode/team-terminal.mjs board 或 detect 或 dispatch --feature ID --stage p6 --role ROLE --member ID --card PATH [--agent AGENT] [--model MODEL] [--codex-model MODEL] [--grok-model MODEL] [--pi-model MODEL] [--agy-model MODEL] [--thinking LEVEL] [--wait]\n");
     return;
   }
   requireValue(["dispatch", "watch"].includes(action), "请使用 dispatch 或 --help");
   const strings = ["feature", "stage", "role", "member", "model", "thinking", "card", "agent", "channel",
-    "window", "codex-model", "grok-model", "pi-model", "opencode-model"];
+    "window", "codex-model", "grok-model", "pi-model", "agy-model", "opencode-model"];
   const { values } = parseArgs({ args, options: {
     ...Object.fromEntries(strings.map((name) => [name, { type: "string" }])),
     wait: { type: "boolean" },

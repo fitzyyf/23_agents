@@ -44,6 +44,11 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
 printf 'argv opencode %s\\n' "$*" >> .fxcode/received
 while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
 `, { mode: 0o755 });
+  writeFileSync(join(bin, "agy"),
+    `#!/bin/sh
+printf 'argv agy %s\\n' "$*" >> .fxcode/received
+while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
+`, { mode: 0o755 });
 
   const lead = tmux("new-session", "-d", "-x", "160", "-y", "45", "-P", "-F", "#{pane_id}", "sleep 60");
   const env = { ...process.env, TMUX: `${socket},0,0`, TMUX_PANE: lead,
@@ -162,6 +167,17 @@ while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
   assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /^argv opencode *$/m);
   assert.match(readFileSync(board, "utf8"), /terminal-verified tmux opencode 默认模型 \S+ \S+ thinking=默认/);
   assert.equal(panes().length, 5);
+
+  const agyLevel = dispatch("后端开发-005", "--agent", "agy", "--model", "agy-chosen", "--thinking", "ultra");
+  assert.equal(agyLevel.status, 1);
+  assert.match(agyLevel.stderr, /agy 不支持思考级别 ultra。可选：low、medium、high、xhigh、max/);
+  assert.equal(panes().length, 5);
+
+  const agy = dispatch("后端开发-005", "--agent", "agy", "--agy-model", "agy-chosen", "--thinking", "xhigh");
+  assert.equal(agy.status, 0, agy.stderr);
+  assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /argv agy --model agy-chosen --effort xhigh/);
+  assert.match(readFileSync(board, "utf8"), /terminal-verified tmux agy agy-chosen \S+ \S+ thinking=xhigh/);
+  assert.equal(panes().length, 6);
 });
 
 test("board renders member dispatch status from board.log without a terminal", (context) => {

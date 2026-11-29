@@ -2,6 +2,19 @@
 
 本文件记录每个版本的对外变化。格式参照 Keep a Changelog，版本号遵循 SemVer 2.0.0（见 RELEASE.md）。
 
+## [未发布]
+
+### 新增
+
+- 新增 doc-style 中文文档语言组织规范，随安装器分发到 `.fxcode/skills/doc-style/`；入口文件加一句指针，规则升级随安装器自动更新。
+- 组队通道改为用户选定：多成员组队时发起询问，选项为终端窗格（当前标签页内分屏，成员为 coding agent）、coding agent + subagent（混合）、subagent（全子代理），用户也可自行输入其他方式；单成员仍自动走子代理。
+- 成员程序新增 agy（antigravity）：支持 `--agy-model` 独立模型与 `--effort` 思考级别。
+
+### 变更
+
+- Agent 行为规则移入 `.fxcode/rules.md`（安装器拥有，升级自动更新）。入口文件瘦身为固定骨架：阅读清单、不可违红线、阶段命令；此后新增行为规则不改入口文件。
+- 升级报告新增 `files.entryStale`：入口文件（AGENTS.md、CLAUDE.md 等）与安装包模板不一致时明确列出，并在提示中要求手工合并新增规则段，不再静默跳过。
+
 ## [1.3.3] - 2026-11-28
 
 ### 新增
