@@ -101,8 +101,8 @@ export function hookShell(host: HookHost, payload: JsonObject): string | undefin
   const shellCommand = input?.command;
   if (!nonemptyString(shellCommand)) return undefined;
   if (!PANE_MUTATIONS.test(shellCommand)) return undefined;
-  return "组队成员窗格只能由 node .fxcode/team-terminal.mjs dispatch 创建与调整（dev-team.md 第 4.1.2 节）。"
-    + "不手工搭窗。出路二选一：用派工命令；或回组队询问改 subagent 通道。";
+  return "请用 node .fxcode/team-terminal.mjs start 启动成员。组队命令会创建窗格并调整布局。"
+    + "终端通道不可用时，请用户选择其他组队通道。";
 }
 
 /** Encode a denied edit using the runtime's native response fields. */
