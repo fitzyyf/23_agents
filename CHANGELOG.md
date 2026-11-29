@@ -4,6 +4,8 @@
 
 ## [未发布]
 
+## [1.4.0] - 2026-11-29
+
 ### 新增
 
 - PreToolUse 窗格改动硬闸（claude-code Bash）：Agent 直接运行 rex/tmux 改窗格结构的命令（split、new-session、kill-pane 等）时按宿主格式拒绝，只读命令与派工命令放行；行为规则新增排障纪律（同一方法失败两次停下回报，不绕开工具手工搭窗）。
@@ -12,6 +14,8 @@
 
 - Rex 检测不再要求 REX_SESSION：Rex 终端只注入 REX_BLOCK，session 改为从 `rex block inspect` 反查；空值与未设置同样视为缺失。
 - 终端检测失败时报错列明缺失项（REX_BLOCK/REX_SESSION/TMUX/tmux 程序）与两条出路，不再笼统报错。
+
+## [1.3.4] - 2026-11-29
 
 ### 新增
 
