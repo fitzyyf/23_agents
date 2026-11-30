@@ -986,8 +986,9 @@ async function dispatch(host, state, root, options) {
       host.label(other.id, programBinding(state.prefix, previous) + ":idle:" + encodeURIComponent(previous.role));
     }
     const baseline = reportVersion(root, card).version;
-    // 任务名 = <功能>/<角色>/<成员编号>。放在标签末尾，机器字段不变，窗格标题直接可读。
-    const taskTitle = `${feature}/${role}/${member}`;
+    // 任务名 = <功能>/<角色简称>。放在标签末尾，机器字段不变，窗格标题直接可读。
+    const roleShort = { "总管": "总管", "领域专家": "领域", "系统架构师": "架构", "后端开发": "后端", "前端开发": "前端", "端到端测试": "测试", "知识管理": "知识" };
+    const taskTitle = `${feature}/${roleShort[role] ?? role}`;
     const assigned = [programBinding(state.prefix, binding), "task", encodeURIComponent(role), encodeURIComponent(card), baseline,
       encodeURIComponent(taskTitle)];
     host.label(target.id, assigned.join(bindSeparator));
