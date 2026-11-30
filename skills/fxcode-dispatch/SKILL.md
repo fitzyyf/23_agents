@@ -29,7 +29,7 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 ## 监听回报与收卡
 
-1. 将本卡加入已有的报告监听任务。没有监听任务时启动一个。跟踪 `.fxcode/cards/<卡名>-report.md` 的本轮回报。`team-terminal.mjs watch` 只监视终端布局。
+1. 使用组队技能启动的报告监听循环。监听循环由总管 Agent 用 `/loop` 维持，覆盖所有 `*-report.md`。没有监听循环时，先按组队技能启动，再派本卡。`team-terminal.mjs watch` 只监视终端布局，不读报告。
 2. 核对报告首段的接卡四项检查及自验结果。检查按 `.fxcode/CONTRACT.md` 第 4.8.2 节执行。收到 `done:` 且检查结论齐全时收卡。结论不全时退回。
 3. 收到 `blocked:` 时，核对原因。卡本身有缺陷时修卡重派，超出权限时上报御零使。阶段校验和证据按 `.fxcode/dev-team.md` 第 5 节执行。
 
