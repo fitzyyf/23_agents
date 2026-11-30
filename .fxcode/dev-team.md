@@ -1,7 +1,7 @@
 # 多 Agent 组队规范
 
 > 状态：正式 · 版本：v1.0 · 日期：2026-10-07
-> 本文补充完整规范第 3 章。本仓库的完整规范为 `SPEC-STANDARD.md`。接入项目中的副本为 `.fxcode/CONTRACT.md`。
+> 本文补充完整规范第 3 章。本仓库的完整规范为 `CONTRACT.md`。接入项目中的副本为 `.fxcode/CONTRACT.md`。
 
 ---
 
