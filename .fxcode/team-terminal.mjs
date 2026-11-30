@@ -986,7 +986,10 @@ async function dispatch(host, state, root, options) {
       host.label(other.id, programBinding(state.prefix, previous) + ":idle:" + encodeURIComponent(previous.role));
     }
     const baseline = reportVersion(root, card).version;
-    const assigned = [programBinding(state.prefix, binding), "task", encodeURIComponent(role), encodeURIComponent(card), baseline];
+    // 任务名 = <功能>/<角色>/<成员编号>。放在标签末尾，机器字段不变，窗格标题直接可读。
+    const taskTitle = `${feature}/${role}/${member}`;
+    const assigned = [programBinding(state.prefix, binding), "task", encodeURIComponent(role), encodeURIComponent(card), baseline,
+      encodeURIComponent(taskTitle)];
     host.label(target.id, assigned.join(bindSeparator));
     // 先占用再发送，终端在交接中断线时保留在途状态，以免重试造成双派。
     try {

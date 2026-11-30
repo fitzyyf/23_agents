@@ -142,6 +142,10 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   assert.equal(panes().length, 3);
   const assigned = dispatch("成员-001");
   assert.equal(assigned.status, 0, assigned.stderr);
+  // 交卡后窗格标题带可读任务名：功能/角色/成员编号。
+  const assignedLabel = tmux("list-panes", "-t", lead, "-F", "#{pane_id} #{@fxcode_team}")
+    .split("\n").map((row) => row.split(" ")).find(([, label]) => label?.includes("成员-001"))?.[1] ?? "";
+  assert.match(assignedLabel, /F-001%2F%E5%90%8E%E7%AB%AF%E5%BC%80%E5%8F%91%2F%E6%88%90%E5%91%98-001$/);
   const otherCard = ".fxcode/cards/second.md";
   writeFileSync(join(root, otherCard), "# Second task");
   const busy = dispatch("成员-001", "后端开发", otherCard);
