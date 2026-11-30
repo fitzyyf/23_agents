@@ -1,9 +1,10 @@
 import { spawnSync } from "node:child_process";
 import {
-  accessSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync,
+  accessSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, symlinkSync,
   rmdirSync, unlinkSync, writeFileSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { codingAgents, inspectProject } from "./detect.mjs";
@@ -14,7 +15,7 @@ const source = dirname(distribution);
 const packageRoot = dirname(source);
 const projectFolder = ".fxcode";
 
-type File = { name: string; content: Buffer; executable?: boolean; hook?: "agent" | "git"; entry?: true };
+type File = { name: string; content: Buffer; executable?: boolean; hook?: "agent" | "git"; entry?: true; link?: string };
 type HookState = "not-requested" | "unidentified" | "unsupported" | "unavailable" | "planned" | "configured" | "conflict";
 type Hook = { name: string | null; state: HookState; authorization: "unverified" | "not-applicable"; triggerVerified: false };
 type SkipReason = "changed" | "user-data" | "project-original";
@@ -33,6 +34,23 @@ function fileInfo(path: string) {
     const code = (error as NodeJS.ErrnoException).code;
     if (code === "ENOENT" || code === "ENOTDIR") return undefined;
     throw error;
+  }
+}
+
+// Windows 的 junction 会把相对目标规范化为绝对路径，readlinkSync 与期望字符串不相等。
+// 比较时统一解析为绝对路径；目标不存在时也能用 path.resolve 得到稳定结果。
+function linkMatches(path: string, expected: string): boolean {
+  const actual = readlinkSync(path);
+  return resolve(dirname(path), actual) === resolve(dirname(path), expected);
+}
+
+// 旧版组队与派工技能装在全局目录。新版已项目级安装，提示用户删除旧副本。
+function staleGlobalHint(hints: string[]): void {
+  const stale = ["fxcode-team", "fxcode-dispatch"].filter((name) =>
+    [".claude", ".codex", ".agents", ".pi", ".opencode", ".cursor", ".gemini", ".grok"]
+      .some((host) => fileInfo(join(homedir(), host, "skills", name, "SKILL.md"))?.isFile()));
+  if (stale.length) {
+    hints.push(`全局技能目录仍有旧版 ${stale.join("、")}。新版已装进项目并随升级覆盖。请删除全局副本，避免同名技能并存。`);
   }
 }
 
@@ -92,7 +110,41 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
       name: `${projectFolder}/skills/doc-style/${name}`,
       content: readFileSync(join(packageRoot, "skills/doc-style", name)),
     })),
+    // 组队与派工技能只服务已接入项目。正文放宿主无关的 .fxcode/skills/（与 doc-style 同处），
+    // Claude Code 的项目技能目录用软连接指向正文；Windows 无软连接权限时退化为副本。
+    // 正文、软连接、副本都在安装器文件清单里，升级一并覆盖，卸载一并删除。
+    ...["fxcode-team", "fxcode-dispatch"].flatMap((name) => linkSkill(name)),
     ...testProfiles(project),
+  ];
+}
+
+// 正文放宿主无关的 .fxcode/skills/，一组固定工具目录用软连接指向它。
+// 安装时不检测当前宿主：所有工具目录一次装齐，切换工具不需要重新安装。
+// Windows 无软连接权限时退化为实体副本，规则仍可读。
+const skillHostDirs = [
+  // Claude Code 官方项目技能目录。
+  ".claude/skills",
+  // Codex、Antigravity 官方工作区技能目录；OpenCode 也兼容。
+  ".agents/skills",
+  // OpenCode 官方项目技能目录。
+  ".opencode/skills",
+  // Pi 项目技能目录（社区资料，官方核心页未给出路径）。
+  ".pi/skills",
+  // 其余工具目录按同一份正文装齐；软连接读取行为未经官方文档确认。
+  ".codex/skills", ".cursor/skills", ".gemini/skills", ".grok/skills", ".github/skills",
+];
+
+function linkSkill(name: string): File[] {
+  const content = readFileSync(join(packageRoot, "skills", name, "SKILL.md"));
+  const bodyDir = `${projectFolder}/skills/${name}`;
+  return [
+    { name: `${bodyDir}/SKILL.md`, content },
+    ...skillHostDirs.map((hostDir) => {
+      const item = `${hostDir}/${name}`;
+      const fromDepth = item.split("/").length - 1;
+      const up = Array.from({ length: fromDepth }, () => "..").join("/");
+      return { name: item, link: `${up}/${bodyDir}`, content };
+    }),
   ];
 }
 
@@ -170,6 +222,14 @@ function inspectFile(root: string, file: File): { state: "planned" | "reused" | 
     accessSync(existingParent ?? root, constants.W_OK);
     return { state: "planned" };
   }
+  if (file.link) {
+    // 只认指向正确目标的软连接；Windows 退化副本按内容识别。其余实体文件视为冲突，不覆盖。
+    if (existing.isSymbolicLink() && linkMatches(path, file.link)) return { state: "reused" };
+    if (process.platform === "win32" && existing.isFile() && readFileSync(path).equals(file.content)) {
+      return { state: "reused" };
+    }
+    return { state: "conflict", conflict: file.name };
+  }
   // A project's own entry file stays as it is. The report tells the maintainer what to add.
   if (file.entry && !(existing.isFile() && readFileSync(path).equals(file.content))) return { state: "skipped" };
   const executable = !file.executable || process.platform === "win32" || (existing.mode & 0o100);
@@ -193,6 +253,18 @@ function installFiles(root: string, files: File[]): void {
     for (const file of files) {
       const path = join(root, file.name);
       makeDirectory(dirname(path), directories);
+      // Windows 无软连接权限时退化成实体副本，规则仍可读；升级按文件覆盖处理。
+      if (file.link) {
+        try {
+          symlinkSync(file.link, path, "junction");
+          created.push(file);
+          continue;
+        } catch {
+          writeFileSync(path, file.content, { flag: "wx", mode: 0o644 });
+          created.push({ ...file, link: undefined });
+          continue;
+        }
+      }
       writeFileSync(path, file.content, { flag: "wx", mode: file.executable ? 0o755 : 0o644 });
       created.push(file);
     }
@@ -205,7 +277,11 @@ function installFiles(root: string, files: File[]): void {
     for (const file of created.reverse()) {
       const path = join(root, file.name);
       try {
-        if (fileInfo(path)?.isFile() && readFileSync(path).equals(file.content)) unlinkSync(path);
+        const info = fileInfo(path);
+        if (file.link) {
+          // 回滚必须删除已建的软连接；lstat 不跟目标，断链也能识别。
+          if (info?.isSymbolicLink()) unlinkSync(path);
+        } else if (info?.isFile() && readFileSync(path).equals(file.content)) unlinkSync(path);
       } catch {
         cleanupError = true;
       }
@@ -266,8 +342,18 @@ function uninstallProject(root: string, check: boolean): void {
   for (const file of uninstallCandidates(root, version)) {
     const path = join(root, file.name);
     const info = fileInfo(path);
-    if (!info?.isFile()) continue;
-    if (readFileSync(path).equals(file.content)) {
+    // Windows 退化副本是实体文件，按文件内容识别；其余只认软连接。
+    if (file.link) {
+      // 断链或文件类型不符也记录为 changed，不让残留隐形。
+      if (!info?.isSymbolicLink() && !(process.platform === "win32" && info?.isFile())) {
+        if (info) skipped.push({ name: file.name, reason: "changed" });
+        continue;
+      }
+    } else if (!info?.isFile()) continue;
+    const matches = file.link
+      ? info!.isSymbolicLink() ? linkMatches(path, file.link) : readFileSync(path).equals(file.content)
+      : readFileSync(path).equals(file.content);
+    if (matches) {
       if (!check) unlinkSync(path);
       deleted.push(file.name);
       for (let parent = dirname(path); parent !== root; parent = dirname(parent)) directories.push(parent);
@@ -346,22 +432,51 @@ function upgradeProject(root: string, check: boolean): void {
   for (const file of installerOwnedFiles(root, version)) {
     const path = join(root, file.name);
     const info = fileInfo(path);
+    const desired = file.link ? undefined : file.content;
+    if (file.link) {
+      if (info?.isSymbolicLink() && linkMatches(path, file.link)) {
+        reused.push(file.name);
+        continue;
+      }
+      if (!info) {
+        if (!check) {
+          makeDirectory(dirname(path), []);
+          try {
+            symlinkSync(file.link, path, "junction");
+          } catch {
+            writeFileSync(path, file.content, { flag: "wx", mode: 0o644 });
+          }
+        }
+        missing.push(file.name);
+        continue;
+      }
+      // 软连接指向错误目标或实体文件：Windows 保留文件按内容覆盖，其他平台改为正确软连接。
+      if (!check) {
+        if (process.platform === "win32" && info.isFile()) writeFileSync(path, file.content, { mode: info.mode });
+        else {
+          unlinkSync(path);
+          symlinkSync(file.link, path, "junction");
+        }
+      }
+      updated.push(file.name);
+      continue;
+    }
     if (!info?.isFile()) {
       // 新版本新增的规范文件直接补齐。旧版本安装后新文件不存在属预期。
       if (!check) {
         makeDirectory(dirname(path), []);
-        writeFileSync(path, file.content, { flag: "wx", mode: file.executable ? 0o755 : 0o644 });
+        writeFileSync(path, desired!, { flag: "wx", mode: file.executable ? 0o755 : 0o644 });
       }
       missing.push(file.name);
       continue;
     }
-    if (readFileSync(path).equals(file.content)) {
+    if (readFileSync(path).equals(desired!)) {
       reused.push(file.name);
       continue;
     }
     if (!check) {
       makeDirectory(dirname(path), []);
-      writeFileSync(path, file.content, { mode: info.mode });
+      writeFileSync(path, desired!, { mode: info.mode });
     }
     updated.push(file.name);
   }
@@ -393,6 +508,7 @@ function upgradeProject(root: string, check: boolean): void {
       `此前手工加进入口的规则段删除即可，不会丢失。`,
     );
   }
+  staleGlobalHint(hints);
   if (!fileInfo(join(root, projectFolder))) {
     hints.push("未检测到 .fxcode 安装目录。请先安装再升级。");
     process.exitCode = 1;
@@ -473,6 +589,7 @@ function main(): void {
   if (!project.frameworks.length) hints.push("未识别项目框架。");
   if (!project.databases.length) hints.push("未识别数据库。");
   if (fileInfo(join(root, ".harness"))) hints.push("检测到旧版 .harness。安装保留原目录。请根据项目需要手工合并 Hook。");
+  staleGlobalHint(hints);
 
   const selection = hookFiles(root, choice, parsed.values["git-hook"] === true, project, git, hints);
   const version = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8")).version;

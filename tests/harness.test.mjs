@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -161,7 +161,10 @@ test("AC-010. Claude Code registers a project hook that points to .fxcode", (con
     const commandArgs = handler.args.map((arg) => arg.replace("${CLAUDE_PROJECT_DIR}", root));
     assert.equal(report.hooks.agent.triggerVerified, false);
     assert.match(execute(root, handler.command, commandArgs).stdout, /\.fxcode\/START\.md/);
-    assert.equal(existsSync(join(root, ".codex")), false);
+    // 技能软连接按固定清单装齐，与宿主选择无关（.codex/skills 仍会出现）。
+    const link = lstatSync(join(root, ".codex/skills/fxcode-team"));
+    if (process.platform === "win32") assert.equal(link.isFile(), true);
+    else assert.equal(link.isSymbolicLink(), true);
 });
 
 test("F-002 AC-001 / AC-004. Common hosts register project-local hooks without replacing user files", (context) => {
@@ -646,7 +649,7 @@ test("F-004 T-010. Uninstall removes only unchanged installer files and keeps us
         assert.ok(report.files.deleted.includes(name), name);
         assert.equal(existsSync(join(root, name)), false, name);
     }
-    assert.equal(existsSync(join(root, ".codex")), false);
+    assert.equal(existsSync(join(root, ".codex/hooks.json")), false);
     assert.equal(existsSync(join(root, ".fxcode/roles")), false);
     assert.equal(existsSync(join(root, ".fxcode")), true);
 

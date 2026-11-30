@@ -23,7 +23,7 @@ Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
 
 1. 用户要求升级时，直接执行。用户只要求预览时，加 `--check`。
 2. 检查报告的 `selfcheck` 和 `hints`。升级后 `selfcheck` 必须为 `passed`。
-3. 同步技能副本。安装器不写宿主技能目录，升级后把安装包里的技能文件覆盖到本机技能目录：`skills/fxcode-spec/`、`skills/fxcode-team/`、`skills/fxcode-dispatch/` 下每个已安装的 `SKILL.md`，复制到对应宿主技能目录（Claude Code 是 `~/.claude/skills/<name>/`）。本机没装过的技能不复制。把更新和跳过的技能列进回报。
+3. 同步技能副本。组队与派工技能（fxcode-team、fxcode-dispatch）由安装器写成项目级文件；正文放 `.fxcode/skills/`，九个工具目录用软连接指向正文。安装和升级一次装齐，不判断当前工具，不手工处理。本技能（fxcode-spec）是全局技能，安装器不写宿主技能目录：本机已安装 `fxcode-spec` 时，用安装包 `skills/fxcode-spec/SKILL.md` 覆盖对应宿主技能目录的副本（Claude Code 是 `~/.claude/skills/fxcode-spec/`）。升级报告的 hints 提示全局仍有旧版 fxcode-team 或 fxcode-dispatch 时，删除对应全局技能目录。把更新和跳过的技能列进回报。
 4. 回报更新和补齐的文件。安装器保留任务配置、功能规格、证据文件和宿主配置。
 5. 当前项目有阶段任务时，核对阶段证据。校验输入变化时，报告证据失效的位置。
 6. 新版本增加 Hook 事件时，检查宿主配置。报告缺少的注册。重开会话后，核对实际触发记录。
