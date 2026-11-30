@@ -1,0 +1,3934 @@
+diff --git a/center-web/index.html b/center-web/index.html
+index f3c1ea7..b37e2de 100644
+--- a/center-web/index.html
++++ b/center-web/index.html
+@@ -1,5 +1,5 @@
+ <!doctype html>
+-<html lang="zh-CN">
++<html lang="zh-CN" data-theme="dark">
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+diff --git a/center-web/package-lock.json b/center-web/package-lock.json
+index 17be798..dc4b7dd 100644
+--- a/center-web/package-lock.json
++++ b/center-web/package-lock.json
+@@ -8,6 +8,7 @@
+       "name": "center-web",
+       "version": "0.1.0",
+       "dependencies": {
++        "lucide-react": "^1.84.0",
+         "react": "^18.3.1",
+         "react-dom": "^18.3.1"
+       },
+@@ -16,11 +17,63 @@
+         "@types/react": "^18.3.12",
+         "@types/react-dom": "^18.3.1",
+         "@vitejs/plugin-react": "^4.3.4",
++        "jsdom": "^29.1.1",
+         "tailwindcss": "^4.1.5",
+         "typescript": "~5.6.3",
+         "vite": "^5.4.11"
+       }
+     },
++    "node_modules/@asamuzakjp/css-color": {
++      "version": "5.1.11",
++      "resolved": "https://registry.npmmirror.com/@asamuzakjp/css-color/-/css-color-5.1.11.tgz",
++      "integrity": "sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/generational-cache": "^1.0.1",
++        "@csstools/css-calc": "^3.2.0",
++        "@csstools/css-color-parser": "^4.1.0",
++        "@csstools/css-parser-algorithms": "^4.0.0",
++        "@csstools/css-tokenizer": "^4.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/dom-selector": {
++      "version": "7.1.1",
++      "resolved": "https://registry.npmmirror.com/@asamuzakjp/dom-selector/-/dom-selector-7.1.1.tgz",
++      "integrity": "sha512-67RZDnYRc8H/8MLDgQCDE//zoqVFwajkepHZgmXrbwybzXOEwOWGPYGmALYl9J2DOLfFPPs6kKCqmbzV895hTQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/generational-cache": "^1.0.1",
++        "@asamuzakjp/nwsapi": "^2.3.9",
++        "bidi-js": "^1.0.3",
++        "css-tree": "^3.2.1",
++        "is-potential-custom-element-name": "^1.0.1"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/generational-cache": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmmirror.com/@asamuzakjp/generational-cache/-/generational-cache-1.0.1.tgz",
++      "integrity": "sha512-wajfB8KqzMCN2KGNFdLkReeHncd0AslUSrvHVvvYWuU8ghncRJoA50kT3zP9MVL0+9g4/67H+cdvBskj9THPzg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/@asamuzakjp/nwsapi": {
++      "version": "2.3.9",
++      "resolved": "https://registry.npmmirror.com/@asamuzakjp/nwsapi/-/nwsapi-2.3.9.tgz",
++      "integrity": "sha512-n8GuYSrI9bF7FFZ/SjhwevlHc8xaVlb/7HmHelnc/PZXBD2ZR49NnN9sMMuDdEGPeeRQ5d0hqlSlEpgCX3Wl0Q==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/@babel/code-frame": {
+       "version": "7.29.7",
+       "resolved": "https://registry.npmmirror.com/@babel/code-frame/-/code-frame-7.29.7.tgz",
+@@ -303,6 +356,159 @@
+         "node": ">=6.9.0"
+       }
+     },
++    "node_modules/@bramus/specificity": {
++      "version": "2.4.5",
++      "resolved": "https://registry.npmmirror.com/@bramus/specificity/-/specificity-2.4.5.tgz",
++      "integrity": "sha512-TWjoxMCb5z1j19ZAVlGIkRkoq22F9F1+s+sTcJcw3GN+sEj/ZhWD+PPyol0feaRGZyajOA22FTCv95Ow26i6iA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "css-tree": "^3.2.1"
++      },
++      "bin": {
++        "specificity": "bin/cli.js"
++      }
++    },
++    "node_modules/@csstools/color-helpers": {
++      "version": "6.1.3",
++      "resolved": "https://registry.npmmirror.com/@csstools/color-helpers/-/color-helpers-6.1.3.tgz",
++      "integrity": "sha512-c6CpX5G1pvuOKTXiRFJ54Lzc8zQrZ3qUjp44QC5DJNt1OmA1vmfUxOMCcKdDqsvffVDG0/MHnY63J+Mn0nmdUg==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT-0",
++      "engines": {
++        "node": ">=20.19.0"
++      }
++    },
++    "node_modules/@csstools/css-calc": {
++      "version": "3.4.4",
++      "resolved": "https://registry.npmmirror.com/@csstools/css-calc/-/css-calc-3.4.4.tgz",
++      "integrity": "sha512-Jwo1Z8DUsZ8xVOLBdLMfhjJFvWD6pqaUTlBNQZ+qIB2i9g7yG8kd/UBJj2c9J9Twr+u87cjy9BjkmfvMbyOk3Q==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-parser-algorithms": "^4.0.3",
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-color-parser": {
++      "version": "4.2.8",
++      "resolved": "https://registry.npmmirror.com/@csstools/css-color-parser/-/css-color-parser-4.2.8.tgz",
++      "integrity": "sha512-JLsKBee9dmnA3L+H+vYK4lQ6n5CoY3yEnh33zdlMutRfrTxtqt+hFeoZ1maHRt5vLw67huDLpOkDb3rl9A51MQ==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "dependencies": {
++        "@csstools/color-helpers": "^6.1.3",
++        "@csstools/css-calc": "^3.4.4"
++      },
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-parser-algorithms": "^4.0.3",
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-parser-algorithms": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmmirror.com/@csstools/css-parser-algorithms/-/css-parser-algorithms-4.0.3.tgz",
++      "integrity": "sha512-EpCfUDaJtwohPHC7egoXxPGT/R1/WyyAhw87MKB/7BPPZvZU+IcEqo4er5FpLnby2Gvwt9Lpxy+WNEDyFjoXtA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "peerDependencies": {
++        "@csstools/css-tokenizer": "^4.0.3"
++      }
++    },
++    "node_modules/@csstools/css-syntax-patches-for-csstree": {
++      "version": "1.1.17",
++      "resolved": "https://registry.npmmirror.com/@csstools/css-syntax-patches-for-csstree/-/css-syntax-patches-for-csstree-1.1.17.tgz",
++      "integrity": "sha512-IPx9W33+t0Yt5TVb+Y7oICrThOIry0TY6GuXfSHOatxA0uiHqbzi98Gai905lpBAX1m/LH7iI96e9jcI7Dkvxw==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT-0",
++      "peerDependencies": {
++        "css-tree": "^3.2.1"
++      },
++      "peerDependenciesMeta": {
++        "css-tree": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/@csstools/css-tokenizer": {
++      "version": "4.0.3",
++      "resolved": "https://registry.npmmirror.com/@csstools/css-tokenizer/-/css-tokenizer-4.0.3.tgz",
++      "integrity": "sha512-gdkFe/Z4KU1q8Y5S3GYScXGcOnO56dgWwIs5+97Ij1VIKISItOIUlCXUq4VLbdnRclF+SSQ49sLsn3KeV111AA==",
++      "dev": true,
++      "funding": [
++        {
++          "type": "github",
++          "url": "https://github.com/sponsors/csstools"
++        },
++        {
++          "type": "opencollective",
++          "url": "https://opencollective.com/csstools"
++        }
++      ],
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.19.0"
++      }
++    },
+     "node_modules/@esbuild/aix-ppc64": {
+       "version": "0.21.5",
+       "resolved": "https://registry.npmmirror.com/@esbuild/aix-ppc64/-/aix-ppc64-0.21.5.tgz",
+@@ -694,6 +900,24 @@
+         "node": ">=12"
+       }
+     },
++    "node_modules/@exodus/bytes": {
++      "version": "1.16.0",
++      "resolved": "https://registry.npmmirror.com/@exodus/bytes/-/bytes-1.16.0.tgz",
++      "integrity": "sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      },
++      "peerDependencies": {
++        "@noble/hashes": "^1.8.0 || ^2.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@noble/hashes": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/@jridgewell/gen-mapping": {
+       "version": "0.3.13",
+       "resolved": "https://registry.npmmirror.com/@jridgewell/gen-mapping/-/gen-mapping-0.3.13.tgz",
+@@ -1509,14 +1733,14 @@
+       "version": "15.7.15",
+       "resolved": "https://registry.npmmirror.com/@types/prop-types/-/prop-types-15.7.15.tgz",
+       "integrity": "sha512-F6bEyamV9jKGAFBEmlQnesRPGOQqS2+Uwi0Em15xenOxHaf2hv6L8YCVn3rPdPJOiJfPiCnLIRyvwVaqMY3MIw==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
+     "node_modules/@types/react": {
+       "version": "18.3.31",
+       "resolved": "https://registry.npmmirror.com/@types/react/-/react-18.3.31.tgz",
+       "integrity": "sha512-vfEqpXTvwT91yhmwdfouStN2hSKwTvyRs8qpLfADyrq/kxDw0hZM7Wk9Ug1FELj8hIby+S/+kQCSRFF32nv2Qw==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT",
+       "dependencies": {
+         "@types/prop-types": "*",
+@@ -1567,6 +1791,16 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/bidi-js": {
++      "version": "1.1.0",
++      "resolved": "https://registry.npmmirror.com/bidi-js/-/bidi-js-1.1.0.tgz",
++      "integrity": "sha512-fX1Onk0tdVPC7obPWB5EbJ1z7NVhLq4m2xZLq2YXBkxzMXIGRpNMU88n0EPgWseKl12J7zXs7qrDxPK4sRs2fg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "require-from-string": "^2.0.2"
++      }
++    },
+     "node_modules/browserslist": {
+       "version": "4.29.6",
+       "resolved": "https://registry.npmmirror.com/browserslist/-/browserslist-4.29.6.tgz",
+@@ -1629,13 +1863,41 @@
+       "dev": true,
+       "license": "MIT"
+     },
++    "node_modules/css-tree": {
++      "version": "3.2.1",
++      "resolved": "https://registry.npmmirror.com/css-tree/-/css-tree-3.2.1.tgz",
++      "integrity": "sha512-X7sjQzceUhu1u7Y/ylrRZFU2FS6LRiFVp6rKLPg23y3x3c3DOKAwuXGDp+PAGjh6CSnCjYeAul8pcT8bAl+lSA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "mdn-data": "2.27.1",
++        "source-map-js": "^1.2.1"
++      },
++      "engines": {
++        "node": "^10 || ^12.20.0 || ^14.13.0 || >=15.0.0"
++      }
++    },
+     "node_modules/csstype": {
+       "version": "3.2.4",
+       "resolved": "https://registry.npmmirror.com/csstype/-/csstype-3.2.4.tgz",
+       "integrity": "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==",
+-      "dev": true,
++      "devOptional": true,
+       "license": "MIT"
+     },
++    "node_modules/data-urls": {
++      "version": "7.0.0",
++      "resolved": "https://registry.npmmirror.com/data-urls/-/data-urls-7.0.0.tgz",
++      "integrity": "sha512-23XHcCF+coGYevirZceTVD7NdJOqVn+49IHyxgszm+JIiHLoB2TkmPtsYkNWT1pvRSGkc35L6NHs0yHkN2SumA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "whatwg-mimetype": "^5.0.0",
++        "whatwg-url": "^16.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
+     "node_modules/debug": {
+       "version": "4.4.3",
+       "resolved": "https://registry.npmmirror.com/debug/-/debug-4.4.3.tgz",
+@@ -1654,6 +1916,13 @@
+         }
+       }
+     },
++    "node_modules/decimal.js": {
++      "version": "10.6.0",
++      "resolved": "https://registry.npmmirror.com/decimal.js/-/decimal.js-10.6.0.tgz",
++      "integrity": "sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/detect-libc": {
+       "version": "2.1.2",
+       "resolved": "https://registry.npmmirror.com/detect-libc/-/detect-libc-2.1.2.tgz",
+@@ -1685,6 +1954,19 @@
+         "node": ">=10.13.0"
+       }
+     },
++    "node_modules/entities": {
++      "version": "9.0.0",
++      "resolved": "https://registry.npmmirror.com/entities/-/entities-9.0.0.tgz",
++      "integrity": "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=20.19.0"
++      },
++      "funding": {
++        "url": "https://github.com/fb55/entities?sponsor=1"
++      }
++    },
+     "node_modules/esbuild": {
+       "version": "0.21.5",
+       "resolved": "https://registry.npmmirror.com/esbuild/-/esbuild-0.21.5.tgz",
+@@ -1766,6 +2048,26 @@
+       "dev": true,
+       "license": "BlueOak-1.0.0"
+     },
++    "node_modules/html-encoding-sniffer": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmmirror.com/html-encoding-sniffer/-/html-encoding-sniffer-6.0.0.tgz",
++      "integrity": "sha512-CV9TW3Y3f8/wT0BRFc1/KAVQ3TUHiXmaAb6VW9vtiMFf7SLoMd1PdAc4W3KFOFETBJUb90KatHqlsZMWV+R9Gg==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@exodus/bytes": "^1.6.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/is-potential-custom-element-name": {
++      "version": "1.0.1",
++      "resolved": "https://registry.npmmirror.com/is-potential-custom-element-name/-/is-potential-custom-element-name-1.0.1.tgz",
++      "integrity": "sha512-bCYeRA2rVibKZd+s2625gGnGF/t7DSqDs4dP7CrLA1m7jKWz6pps0LpYLJN8Q64HtmPKJ1hrN3nzPNKFEKOUiQ==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/jiti": {
+       "version": "2.7.0",
+       "resolved": "https://registry.npmmirror.com/jiti/-/jiti-2.7.0.tgz",
+@@ -1782,6 +2084,57 @@
+       "integrity": "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==",
+       "license": "MIT"
+     },
++    "node_modules/jsdom": {
++      "version": "29.1.1",
++      "resolved": "https://registry.npmmirror.com/jsdom/-/jsdom-29.1.1.tgz",
++      "integrity": "sha512-ECi4Fi2f7BdJtUKTflYRTiaMxIB0O6zfR1fX0GXpUrf6flp8QIYn1UT20YQqdSOfk2dfkCwS8LAFoJDEppNK5Q==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@asamuzakjp/css-color": "^5.1.11",
++        "@asamuzakjp/dom-selector": "^7.1.1",
++        "@bramus/specificity": "^2.4.2",
++        "@csstools/css-syntax-patches-for-csstree": "^1.1.3",
++        "@exodus/bytes": "^1.15.0",
++        "css-tree": "^3.2.1",
++        "data-urls": "^7.0.0",
++        "decimal.js": "^10.6.0",
++        "html-encoding-sniffer": "^6.0.0",
++        "is-potential-custom-element-name": "^1.0.1",
++        "lru-cache": "^11.3.5",
++        "parse5": "^8.0.1",
++        "saxes": "^6.0.0",
++        "symbol-tree": "^3.2.4",
++        "tough-cookie": "^6.0.1",
++        "undici": "^7.25.0",
++        "w3c-xmlserializer": "^5.0.0",
++        "webidl-conversions": "^8.0.1",
++        "whatwg-mimetype": "^5.0.0",
++        "whatwg-url": "^16.0.1",
++        "xml-name-validator": "^5.0.0"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
++      },
++      "peerDependencies": {
++        "canvas": "^3.0.0"
++      },
++      "peerDependenciesMeta": {
++        "canvas": {
++          "optional": true
++        }
++      }
++    },
++    "node_modules/jsdom/node_modules/lru-cache": {
++      "version": "11.5.4",
++      "resolved": "https://registry.npmmirror.com/lru-cache/-/lru-cache-11.5.4.tgz",
++      "integrity": "sha512-B8nJCTi8JuSaDBg0tBdnImV6j5O2CXaqKfdj24ZTCFbyivN8KZ2Z+RL3aHjwJAfLutD9cNnObG4SIgW4gMufiw==",
++      "dev": true,
++      "license": "BlueOak-1.0.0",
++      "engines": {
++        "node": "20 || >=22"
++      }
++    },
+     "node_modules/jsesc": {
+       "version": "3.1.0",
+       "resolved": "https://registry.npmmirror.com/jsesc/-/jsesc-3.1.0.tgz",
+@@ -2091,6 +2444,21 @@
+         "yallist": "^3.0.2"
+       }
+     },
++    "node_modules/lucide-react": {
++      "version": "1.84.0",
++      "resolved": "https://registry.npmmirror.com/lucide-react/-/lucide-react-1.84.0.tgz",
++      "integrity": "sha512-kTIK/SVxMHW/d7hpjgleufRON3s6iWOvv7w9C8AeGQDYM4tDyWp58xltDHzlh7+x2uydNevrr7FgiAv0/dynLA==",
++      "license": "ISC",
++      "peerDependencies": {
++        "@types/react": "*",
++        "react": "^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0"
++      },
++      "peerDependenciesMeta": {
++        "@types/react": {
++          "optional": true
++        }
++      }
++    },
+     "node_modules/magic-string": {
+       "version": "1.4.5",
+       "resolved": "https://registry.npmmirror.com/magic-string/-/magic-string-1.4.5.tgz",
+@@ -2101,6 +2469,13 @@
+         "@jridgewell/sourcemap-codec": "^1.6.0"
+       }
+     },
++    "node_modules/mdn-data": {
++      "version": "2.27.1",
++      "resolved": "https://registry.npmmirror.com/mdn-data/-/mdn-data-2.27.1.tgz",
++      "integrity": "sha512-9Yubnt3e8A0OKwxYSXyhLymGW4sCufcLG6VdiDdUGVkPhpqLxlvP5vl1983gQjJl3tqbrM731mjaZaP68AgosQ==",
++      "dev": true,
++      "license": "CC0-1.0"
++    },
+     "node_modules/ms": {
+       "version": "2.1.3",
+       "resolved": "https://registry.npmmirror.com/ms/-/ms-2.1.3.tgz",
+@@ -2137,6 +2512,19 @@
+         "node": ">=18"
+       }
+     },
++    "node_modules/parse5": {
++      "version": "8.1.1",
++      "resolved": "https://registry.npmmirror.com/parse5/-/parse5-8.1.1.tgz",
++      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "entities": "^9.0.0"
++      },
++      "funding": {
++        "url": "https://github.com/inikulin/parse5?sponsor=1"
++      }
++    },
+     "node_modules/picocolors": {
+       "version": "1.1.1",
+       "resolved": "https://registry.npmmirror.com/picocolors/-/picocolors-1.1.1.tgz",
+@@ -2173,6 +2561,16 @@
+         "node": "^10 || ^12 || >=14"
+       }
+     },
++    "node_modules/punycode": {
++      "version": "2.3.1",
++      "resolved": "https://registry.npmmirror.com/punycode/-/punycode-2.3.1.tgz",
++      "integrity": "sha512-vYt7UD1U9Wg6138shLtLOvdAu+8DsC/ilFtEVHcH+wydcSpNE20AfSOduf6MkRFahL5FY7X1oU7nKVZFtfq8Fg==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=6"
++      }
++    },
+     "node_modules/react": {
+       "version": "18.3.1",
+       "resolved": "https://registry.npmmirror.com/react/-/react-18.3.1.tgz",
+@@ -2208,6 +2606,16 @@
+         "node": ">=0.10.0"
+       }
+     },
++    "node_modules/require-from-string": {
++      "version": "2.0.2",
++      "resolved": "https://registry.npmmirror.com/require-from-string/-/require-from-string-2.0.2.tgz",
++      "integrity": "sha512-Xf0nWe6RseziFMu+Ap9biiUbmplq6S9/p+7w7YXP/JBHhrUDDUhwa+vANyubuqfZWTveU//DYVGsDG7RKL/vEw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=0.10.0"
++      }
++    },
+     "node_modules/rollup": {
+       "version": "4.68.8",
+       "resolved": "https://registry.npmmirror.com/rollup/-/rollup-4.68.8.tgz",
+@@ -2254,6 +2662,19 @@
+         "fsevents": "~2.3.2"
+       }
+     },
++    "node_modules/saxes": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmmirror.com/saxes/-/saxes-6.0.0.tgz",
++      "integrity": "sha512-xAg7SOnEhrm5zI3puOOKyy1OMcMlIJZYNJY7xLBwSze0UjhPLnWfj2GF2EpT0jmzaJKIWKHLsaSSajf35bcYnA==",
++      "dev": true,
++      "license": "ISC",
++      "dependencies": {
++        "xmlchars": "^2.2.0"
++      },
++      "engines": {
++        "node": ">=v12.22.7"
++      }
++    },
+     "node_modules/scheduler": {
+       "version": "0.23.2",
+       "resolved": "https://registry.npmmirror.com/scheduler/-/scheduler-0.23.2.tgz",
+@@ -2283,6 +2704,13 @@
+         "node": ">=6.0.0"
+       }
+     },
++    "node_modules/symbol-tree": {
++      "version": "3.2.4",
++      "resolved": "https://registry.npmmirror.com/symbol-tree/-/symbol-tree-3.2.4.tgz",
++      "integrity": "sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/tailwindcss": {
+       "version": "4.3.5",
+       "resolved": "https://registry.npmmirror.com/tailwindcss/-/tailwindcss-4.3.5.tgz",
+@@ -2304,6 +2732,52 @@
+         "url": "https://opencollective.com/webpack"
+       }
+     },
++    "node_modules/tldts": {
++      "version": "7.6.3",
++      "resolved": "https://registry.npmmirror.com/tldts/-/tldts-7.6.3.tgz",
++      "integrity": "sha512-x/ocO0PagQVYQHoAk19SsR9j/ylnRLU82sugMUl9eGdHGHgw46NLzopvcYDUCW/kgVFwJe/syU9dMjbrS2e5cQ==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "tldts-core": "^7.6.3"
++      },
++      "bin": {
++        "tldts": "bin/cli.js"
++      }
++    },
++    "node_modules/tldts-core": {
++      "version": "7.6.3",
++      "resolved": "https://registry.npmmirror.com/tldts-core/-/tldts-core-7.6.3.tgz",
++      "integrity": "sha512-HjQiEhyxofqR2GM1cOp8CSwMYoKpmz/guhmZniTUayo7W/8d6uXebMelNanMFwRz0jKcMIprTzQDLuPdDyTBNA==",
++      "dev": true,
++      "license": "MIT"
++    },
++    "node_modules/tough-cookie": {
++      "version": "6.1.0",
++      "resolved": "https://registry.npmmirror.com/tough-cookie/-/tough-cookie-6.1.0.tgz",
++      "integrity": "sha512-FTxc8u8Kl2tz0Lat1u8ksvcy8bwHRyEMawwTWybo51JqaC6O7SvfuhAKg+Ld6VqyIe2QRJBzY9HA7y2WyFRT2w==",
++      "dev": true,
++      "license": "BSD-3-Clause",
++      "dependencies": {
++        "tldts": "^7.0.5"
++      },
++      "engines": {
++        "node": ">=16"
++      }
++    },
++    "node_modules/tr46": {
++      "version": "6.0.0",
++      "resolved": "https://registry.npmmirror.com/tr46/-/tr46-6.0.0.tgz",
++      "integrity": "sha512-bLVMLPtstlZ4iMQHpFHTR7GAGj2jxi8Dg0s2h2MafAE4uSWF98FC/3MomU51iQAMf8/qDUbKWf5GxuvvVcXEhw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "punycode": "^2.3.1"
++      },
++      "engines": {
++        "node": ">=20"
++      }
++    },
+     "node_modules/typescript": {
+       "version": "5.6.3",
+       "resolved": "https://registry.npmmirror.com/typescript/-/typescript-5.6.3.tgz",
+@@ -2318,6 +2792,16 @@
+         "node": ">=14.17"
+       }
+     },
++    "node_modules/undici": {
++      "version": "7.30.2",
++      "resolved": "https://registry.npmmirror.com/undici/-/undici-7.30.2.tgz",
++      "integrity": "sha512-mLyPQnHwUxaM/rideoK/+KL8DaAJLRl4aBCfmX444aCSLnIaomqPLtNRe2jdCYcsk5wZzXrDIQC8ZeYNRAYyIA==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20.18.1"
++      }
++    },
+     "node_modules/update-browserslist-db": {
+       "version": "1.4.0",
+       "resolved": "https://registry.npmmirror.com/update-browserslist-db/-/update-browserslist-db-1.4.0.tgz",
+@@ -2409,6 +2893,71 @@
+         }
+       }
+     },
++    "node_modules/w3c-xmlserializer": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmmirror.com/w3c-xmlserializer/-/w3c-xmlserializer-5.0.0.tgz",
++      "integrity": "sha512-o8qghlI8NZHU1lLPrpi2+Uq7abh4GGPpYANlalzWxyWteJOCsr/P+oPBA49TOLu5FTZO4d3F9MnWJfiMo4BkmA==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "xml-name-validator": "^5.0.0"
++      },
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/webidl-conversions": {
++      "version": "8.0.1",
++      "resolved": "https://registry.npmmirror.com/webidl-conversions/-/webidl-conversions-8.0.1.tgz",
++      "integrity": "sha512-BMhLD/Sw+GbJC21C/UgyaZX41nPt8bUTg+jWyDeg7e7YN4xOM05YPSIXceACnXVtqyEw/LMClUQMtMZ+PGGpqQ==",
++      "dev": true,
++      "license": "BSD-2-Clause",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/whatwg-mimetype": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmmirror.com/whatwg-mimetype/-/whatwg-mimetype-5.0.0.tgz",
++      "integrity": "sha512-sXcNcHOC51uPGF0P/D4NVtrkjSU2fNsm9iog4ZvZJsL3rjoDAzXZhkm2MWt1y+PUdggKAYVoMAIYcs78wJ51Cw==",
++      "dev": true,
++      "license": "MIT",
++      "engines": {
++        "node": ">=20"
++      }
++    },
++    "node_modules/whatwg-url": {
++      "version": "16.0.1",
++      "resolved": "https://registry.npmmirror.com/whatwg-url/-/whatwg-url-16.0.1.tgz",
++      "integrity": "sha512-1to4zXBxmXHV3IiSSEInrreIlu02vUOvrhxJJH5vcxYTBDAx51cqZiKdyTxlecdKNSjj8EcxGBxNf6Vg+945gw==",
++      "dev": true,
++      "license": "MIT",
++      "dependencies": {
++        "@exodus/bytes": "^1.11.0",
++        "tr46": "^6.0.0",
++        "webidl-conversions": "^8.0.1"
++      },
++      "engines": {
++        "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
++      }
++    },
++    "node_modules/xml-name-validator": {
++      "version": "5.0.0",
++      "resolved": "https://registry.npmmirror.com/xml-name-validator/-/xml-name-validator-5.0.0.tgz",
++      "integrity": "sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==",
++      "dev": true,
++      "license": "Apache-2.0",
++      "engines": {
++        "node": ">=18"
++      }
++    },
++    "node_modules/xmlchars": {
++      "version": "2.2.0",
++      "resolved": "https://registry.npmmirror.com/xmlchars/-/xmlchars-2.2.0.tgz",
++      "integrity": "sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==",
++      "dev": true,
++      "license": "MIT"
++    },
+     "node_modules/yallist": {
+       "version": "3.1.1",
+       "resolved": "https://registry.npmmirror.com/yallist/-/yallist-3.1.1.tgz",
+diff --git a/center-web/package.json b/center-web/package.json
+index e492237..dd359dc 100644
+--- a/center-web/package.json
++++ b/center-web/package.json
+@@ -10,6 +10,7 @@
+     "typecheck": "tsc --noEmit"
+   },
+   "dependencies": {
++    "lucide-react": "^1.84.0",
+     "react": "^18.3.1",
+     "react-dom": "^18.3.1"
+   },
+@@ -18,6 +19,7 @@
+     "@types/react": "^18.3.12",
+     "@types/react-dom": "^18.3.1",
+     "@vitejs/plugin-react": "^4.3.4",
++    "jsdom": "^29.1.1",
+     "tailwindcss": "^4.1.5",
+     "typescript": "~5.6.3",
+     "vite": "^5.4.11"
+diff --git a/center-web/src/App.tsx b/center-web/src/App.tsx
+index a77795f..d18b9a1 100644
+--- a/center-web/src/App.tsx
++++ b/center-web/src/App.tsx
+@@ -1,46 +1,68 @@
++/* 页面层：App（会话探测与页面切换）、AuthView（登录与首次管理员引导）、
++   BoardPage（看板页组装）、AdminView（用户与项目授权维护）。
++   组件职责见 design.md「架构与职责」；呈现文案逐字取自 spec.md「异常边界」与 design.md 第 6 节。 */
++
+ import { useCallback, useEffect, useState } from "react";
++import { ArrowLeft, Boxes, LogIn, Save, UserPlus } from "lucide-react";
+ import { api } from "./api";
+-import type { Board, BoardCard, TaskDetail } from "./api";
+-import { Tree, Guide } from "./panels";
+-import { Canvas, VB, clampZoom } from "./canvas";
+-import type { Camera, Selection } from "./canvas";
+-import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, STATE } from "./scene";
+-
+-/* 三栏任务画布页:spec 规则 1–13。
+-   树 ← /board(不变);详情 ← detail 接口;画布 ← 详情数据。
+-   四态:树/画布/详情各自挂;403 三栏统一且不再发详情请求(spec 规则 12)。 */
++import type { Grants, Project, UserRow } from "./api";
++import { useBoardData } from "./useBoardData";
++import { DetailDrawer, KanbanBoard, Legend, ListView, StateOverlay, StatsStrip, Topbar } from "./panels";
+ 
+-type LoadStatus = "loading" | "ok" | "error" | "empty" | "forbidden" | "notfound";
++/* 图标：lucide-react，16px、strokeWidth 1.75，颜色经 .icon 类取 muted/accent 语义变量 */
++const ICON_PROPS = { className: "icon", size: 16, strokeWidth: 1.75 } as const;
+ 
+-const AUTH_ERRORS: Record<string, string> = {
+-  invalid_credentials: "账号或口令错误",
+-  invalid_request: "请输入 1–64 个字符的账号和 8–256 个字符的口令。",
+-  account_locked: "尝试次数过多，账号已临时锁定。请稍后再试。",
+-  network_error: "无法连接任务中心。请检查服务后重试。",
+-  conflict: "任务中心已初始化。请返回登录。",
+-};
++/* App：探测会话（GET /projects 401 → 登录页）；在登录页、看板页、管理员页之间切换 */
++export default function App() {
++  const [authed, setAuthed] = useState<boolean | null>(null);
++  const [role, setRole] = useState<"admin" | "user">("user");
++  const [page, setPage] = useState<"board" | "admin">("board");
+ 
+-/* /board HTTP 状态 → 树状态(spec 四态覆盖表) */
+-function boardStatus(status: number, data: Board | null): LoadStatus {
+-  if (status === 0 || status >= 500) return "error";
+-  if (status === 401) return "error"; /* 会话失效回到登录由 App 级处理 */
+-  if (status === 403) return "forbidden";
+-  if (status === 404) return "notfound";
+-  if (data && data.modules.every((m) => m.cards.length === 0)) return "empty";
+-  return "ok";
+-}
++  useEffect(() => {
++    void (async () => {
++      const res = await api.projects();
++      if (res.status !== 200) {
++        setAuthed(false);
++        return;
++      }
++      /* 管理员入口只对 admin 会话显示：以 /admin/users 探测角色（403 → 普通用户） */
++      const admin = await api.adminUsers();
++      setRole(admin.status === 200 ? "admin" : "user");
++      setAuthed(true);
++    })();
++  }, []);
+ 
+-function detailStatus(status: number): LoadStatus {
+-  if (status === 0 || status >= 500) return "error";
+-  if (status === 403) return "forbidden";
+-  if (status === 404) return "empty";
+-  return "ok";
++  if (authed === null)
++    return null;
++  if (!authed) {
++    return (
++      <AuthView onDone={(nextRole) => {
++        setRole(nextRole);
++        setPage("board");
++        setAuthed(true);
++      }} />
++    );
++  }
++  if (page === "admin" && role === "admin")
++    return <AdminView onBack={() => setPage("board")} />;
++  return (
++    <BoardPage
++      role={role}
++      onOpenAdmin={() => setPage("admin")}
++      onLogout={async () => {
++        await api.logout();
++        setPage("board");
++        setAuthed(false);
++      }}
++      onUnauthorized={() => setAuthed(false)}
++    />
++  );
+ }
+ 
+-/* 登录 / 首次引导(bootstrap admin) */
+-function AuthView({ onDone }: { onDone: () => void }) {
++/* AuthView：一屏一表单；两模式用文字链接互切；文案按 design.md 第 6 节 */
++function AuthView({ onDone }: { onDone: (role: "admin" | "user") => void }) {
+   const [mode, setMode] = useState<"login" | "bootstrap">("login");
+-  const [username, setUsername] = useState("admin");
++  const [username, setUsername] = useState("");
+   const [password, setPassword] = useState("");
+   const [confirm, setConfirm] = useState("");
+   const [error, setError] = useState("");
+@@ -56,346 +78,267 @@ function AuthView({ onDone }: { onDone: () => void }) {
+           setBusy(false);
+           return;
+         }
+-        const res = await fetch("/api/v1/bootstrap/admin", {
+-          method: "POST",
+-          headers: { "Content-Type": "application/json" },
+-          body: JSON.stringify({ username, password }),
+-        });
+-        if (res.status !== 201 && res.status !== 200) {
+-          const body = (await res.json().catch(() => ({}))) as { error?: string };
+-          setError(AUTH_ERRORS[body.error ?? ""] ?? `创建管理员失败（${res.status}）`);
++        const boot = await api.bootstrapAdmin(username.trim(), password);
++        if (boot.status === 409) {
++          setError("任务中心已初始化");
++          setMode("login");
+           setBusy(false);
+           return;
+         }
++        if (boot.status !== 201) {
++          setError(boot.status === 422 ? "账号或口令格式错误" : "加载失败");
++          setBusy(false);
++          return;
++        }
++      }
++      const login = await api.login(username.trim(), password);
++      if (login.status === 200 && login.data) {
++        onDone(login.data.role);
++        return;
+       }
+-      const login = await api.login(username, password);
+-      if (login.status === 200) onDone();
+-      else setError(AUTH_ERRORS[login.error ?? ""] ?? `登录失败（${login.status}）`);
+-    } catch {
+-      setError(AUTH_ERRORS.network_error);
+-    } finally {
++      setError(login.status === 401 ? "账号或口令错误"
++        : login.status === 422 ? "账号或口令格式错误"
++        : login.status === 429 ? "账号已锁定，请稍后重试"
++        : "加载失败");
++    }
++    finally {
+       setBusy(false);
+     }
+   };
+ 
+   return (
+-    <div className="auth">
+-      <form className="auth__card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+-        <div className="auth__heading">
+-          <span className="brand__mark" aria-hidden="true">23</span>
+-          <h1 className="auth__brand">{mode === "login" ? "任务中心" : "创建管理员"}</h1>
+-        </div>
+-        <div className="auth__field">
+-          <label htmlFor="auth-username">账号</label>
+-          <input id="auth-username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+-        </div>
+-        <div className="auth__field">
+-          <label htmlFor="auth-password">口令</label>
+-          <input id="auth-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} />
+-        </div>
++    <div className="auth" data-testid="login-view">
++      <form className="auth__card" onSubmit={(e) => {
++        e.preventDefault();
++        void submit();
++      }}>
++        <h1 className="auth__title"><Boxes {...ICON_PROPS} />{mode === "login" ? "任务中心" : "任务中心 · 创建管理员"}</h1>
++        <label className="auth__field">
++          <span>账号</span>
++          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
++        </label>
++        <label className="auth__field">
++          <span>口令</span>
++          <input
++            type="password"
++            value={password}
++            onChange={(e) => setPassword(e.target.value)}
++            autoComplete={mode === "login" ? "current-password" : "new-password"}
++          />
++        </label>
+         {mode === "bootstrap" && (
+-          <div className="auth__field">
+-            <label htmlFor="auth-confirm">确认口令</label>
+-            <input id="auth-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+-          </div>
++          <label className="auth__field">
++            <span>确认口令</span>
++            <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
++          </label>
+         )}
+-        {error && <div className="auth__error" role="alert">{error}</div>}
+-        <button className="auth__submit" type="submit" disabled={busy || password.length === 0}>
+-          {mode === "login" ? "登录" : "创建并登录"}
++        {error && <p className="auth__error" role="alert">{error}</p>}
++        <button className="btn btn--primary" type="submit" disabled={busy || password.length === 0}>
++          {mode === "login" ? <LogIn {...ICON_PROPS} /> : <UserPlus {...ICON_PROPS} />}
++          {mode === "login" ? "登录" : "创建管理员"}
+         </button>
+-        <button type="button" className="auth__alternate" disabled={busy} onClick={() => {
+-          setMode(mode === "login" ? "bootstrap" : "login");
+-          setError("");
+-        }}>
+-          {mode === "login" ? "首次使用？创建管理员" : "返回登录"}
++        <button
++          type="button"
++          className="auth__switch"
++          onClick={() => {
++            setMode(mode === "login" ? "bootstrap" : "login");
++            setError("");
++          }}
++        >
++          {mode === "login" ? "创建管理员" : "返回登录"}
+         </button>
+       </form>
+     </div>
+   );
+ }
+ 
+-/* 时间线:关联事情 time 降序(spec 规则 5),点条目 = 点对应事件节点(spec 规则 10) */
+-function Timeline(props: {
+-  detail: TaskDetail;
+-  selected: Selection;
+-  onSelect: (sel: Selection) => void;
++/* BoardPage：顶栏 + 统计条/图例 + 看板或列表 + 四态覆盖 + 详情抽屉 */
++function BoardPage(props: {
++  role: "admin" | "user";
++  onOpenAdmin: () => void;
++  onLogout: () => void;
++  onUnauthorized: () => void;
+ }) {
+-  const { detail, selected, onSelect } = props;
+-  return (
+-    <div className="timeline">
+-      <div className="timeline__head">
+-        关联事情
+-        <span className="timeline__count">{detail.events.length} 条</span>
+-      </div>
+-      <div className="timeline__steps">
+-        <div className="timeline__rail" />
+-        {detail.events.map((ev, i) => (
+-          <button
+-            key={ev.id}
+-            type="button"
+-            aria-pressed={selected?.kind === "event" && selected.id === ev.id}
+-            className={selected?.kind === "event" && selected.id === ev.id ? "timeline__step is-on" : "timeline__step"}
+-            onClick={() => onSelect(selected?.kind === "event" && selected.id === ev.id ? null : { kind: "event", id: ev.id })}
+-          >
+-            <span className="timeline__dot">{i + 1}</span>
+-            <span className="timeline__label">{ev.operator} · {ev.summary}</span>
+-          </button>
+-        ))}
+-      </div>
+-    </div>
+-  );
+-}
+-
+-/* 画布四态覆盖层(SVG):loading/empty/error/forbidden */
+-function StageState({ kind, onRetry }: { kind: "loading" | "empty" | "error" | "forbidden"; onRetry?: () => void }) {
++  const { role, onOpenAdmin, onLogout, onUnauthorized } = props;
++  const data = useBoardData(onUnauthorized);
++  const openDrawer = data.drawer.open;
++  const ready = data.status === "ok" && data.board !== null;
+   return (
+-    <div className="stage__state is-on">
+-      <div style={{ display: "grid", placeItems: "center" }}>
+-        {kind === "loading" && (
+-          <svg width={420} height={260} viewBox="0 0 420 260">
+-            <Defs />
+-            <IsoGrid />
+-            <g transform="translate(210 120)">
+-              <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" lines={["加载中…"]} small />
+-              <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" small />
+-              <path d="M-44,12 L44,12" fill="none" stroke="var(--ink)" strokeWidth={1.9} strokeDasharray="5,4.5" className="dash-move" />
+-            </g>
+-          </svg>
++    <div className="app">
++      <Topbar data={data} role={role} onOpenAdmin={onOpenAdmin} onLogout={onLogout} />
++      <main className="board-page">
++        {ready && data.board ? (
++          <>
++            <StatsStrip board={data.board} />
++            <Legend />
++            {data.view === "kanban"
++              ? <KanbanBoard data={data} onOpen={openDrawer} />
++              : <ListView data={data} onOpen={openDrawer} />}
++          </>
++        ) : (
++          <StateOverlay status={data.status} onRetry={data.refresh} onReloadAll={data.reloadAll} />
+         )}
+-        {kind === "empty" && (
+-          <svg width={420} height={260} viewBox="0 0 420 260">
+-            <Defs />
+-            <IsoGrid />
+-            <g transform="translate(210 110)">
+-              <Typewriter x={0} y={0} />
+-              <PillOver x={0} y={76} text="暂无关联事情" tone="gray" icon="inbox" />
+-              <text y={110} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--muted)">该任务卡还没有上报事件</text>
+-            </g>
+-          </svg>
+-        )}
+-        {kind === "error" && (
+-          <svg width={420} height={260} viewBox="0 0 420 260">
+-            <Defs />
+-            <IsoGrid />
+-            <g transform="translate(210 110)">
+-              <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" icon="package" small />
+-              <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" icon="zap" small />
+-              <path d="M-44,12 L-12,12" fill="none" stroke="#c0392b" strokeWidth={1.9} strokeLinecap="round" markerEnd="url(#arrow)" />
+-              <path d="M0,4 l7,7 M7,4 l-7,7" stroke="#c0392b" strokeWidth={2.4} strokeLinecap="round" fill="none" />
+-              <PillOver x={0} y={64} text="加载失败" tone="red" icon="alert" />
+-              <text y={96} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">详情接口失败 · 可重试</text>
+-            </g>
+-          </svg>
+-        )}
+-        {kind === "forbidden" && (
+-          <svg width={420} height={260} viewBox="0 0 420 260">
+-            <Defs />
+-            <IsoGrid />
+-            <g transform="translate(210 110)">
+-              <IsoBox x={0} y={0} hw={52} dy={26} h={42} color="gray" icon="lock" />
+-              <PillOver x={0} y={66} text="无访问权限" tone="red" icon="lock" />
+-              <text y={100} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">未授权该项目 · 403</text>
+-            </g>
+-          </svg>
+-        )}
+-        {kind === "error" && onRetry && (
+-          <button className="tool" onClick={onRetry}>点击重试</button>
+-        )}
+-      </div>
++      </main>
++      <DetailDrawer drawer={data.drawer} />
+     </div>
+   );
+ }
+ 
+-export default function App() {
+-  /* 会话:无 /boot 接口,用 /projects 探测;401 → 登录页 */
+-  const [authed, setAuthed] = useState<boolean | null>(null);
+-  const [projectId, setProjectId] = useState<string | null>(null);
+-
+-  const [board, setBoard] = useState<Board | null>(null);
+-  const [boardStat, setBoardStat] = useState<LoadStatus>("loading");
+-
+-  const [taskId, setTaskId] = useState<string | null>(null);
+-  const [detail, setDetail] = useState<TaskDetail | null>(null);
+-  const [detailStat, setDetailStat] = useState<LoadStatus>("loading");
+-
+-  const [selected, setSelected] = useState<Selection>(null);
+-  const [cam, setCam] = useState<Camera>({ x: 0, y: 0, s: 1 });
+-
+-  const loadProjects = useCallback(async () => {
+-    const res = await api.projects();
+-    if (res.status === 401) {
+-      setAuthed(false);
+-      return;
+-    }
+-    setAuthed(true);
+-    /* 网络/5xx 失败:保留现有 projectId,不清空(否则重试变 no-op);
+-       尚无项目时把树置 error,让重试按钮出现 */
+-    if (res.status !== 200) {
+-      setBoardStat((s) => (s === "loading" ? "error" : s));
+-      return;
+-    }
+-    const list = res.data ?? [];
+-    setProjectId(list[0]?.id ?? null);
+-  }, [setBoardStat]);
++/* AdminView：只在 admin 会话渲染；用户与项目授权两区，实心主操作只有「新增」（design.md 4.8） */
++function AdminView({ onBack }: { onBack: () => void }) {
++  const [users, setUsers] = useState<UserRow[] | null>(null);
++  const [projects, setProjects] = useState<Project[]>([]);
++  const [projectId, setProjectId] = useState("");
++  const [grants, setGrants] = useState<Grants | null>(null);
++  const [checked, setChecked] = useState<Set<number>>(new Set());
++  const [username, setUsername] = useState("");
++  const [password, setPassword] = useState("");
++  const [role, setRole] = useState("user");
++  const [message, setMessage] = useState("");
+ 
+-  useEffect(() => {
+-    loadProjects();
+-  }, [loadProjects]);
++  const loadUsers = useCallback(async () => {
++    const res = await api.adminUsers();
++    if (res.status === 200)
++      setUsers(res.data ?? []);
++  }, []);
+ 
+-  /* 树:/board */
+-  const loadBoard = useCallback(async (pid: string) => {
+-    setBoardStat("loading");
+-    setBoard(null);
+-    setTaskId(null);
+-    setDetail(null);
+-    setSelected(null);
+-    setCam({ x: 0, y: 0, s: 1 });
+-    const res = await api.board(pid);
+-    const data = res.data ?? null;
+-    setBoard(data);
+-    setBoardStat(boardStatus(res.status, data));
+-    if (res.status === 200 && data) {
+-      const first = data.modules.flatMap((m) => m.cards)[0];
+-      if (first) setTaskId(first.id);
++  const loadGrants = useCallback(async (pid: string) => {
++    const res = await api.grants(pid);
++    if (res.status === 200 && res.data) {
++      setGrants(res.data);
++      setChecked(new Set(res.data.user_ids));
+     }
+   }, []);
+ 
+   useEffect(() => {
+-    if (projectId) loadBoard(projectId);
+-  }, [projectId, loadBoard]);
+-
+-  /* 详情:403 时不再发请求(spec 规则 12 由树状态门控) */
+-  const loadDetail = useCallback(async (tid: string) => {
+-    if (!projectId) return;
+-    setDetailStat("loading");
+-    setDetail(null);
+-    setSelected(null);
+-    setCam({ x: 0, y: 0, s: 1 }); /* spec 规则 11:切卡视角复位 */
+-    const res = await api.detail(projectId, tid);
+-    setDetail(res.data ?? null);
+-    setDetailStat(detailStatus(res.status));
+-  }, [projectId]);
++    void loadUsers();
++    void (async () => {
++      const res = await api.projects();
++      if (res.status === 200) {
++        const list = res.data ?? [];
++        setProjects(list);
++        if (list[0])
++          setProjectId(list[0].id);
++      }
++    })();
++  }, [loadUsers]);
+ 
+   useEffect(() => {
+-    if (taskId) loadDetail(taskId);
+-  }, [taskId, loadDetail]);
++    if (projectId)
++      void loadGrants(projectId);
++  }, [projectId, loadGrants]);
+ 
+-  const pickCard = (card: BoardCard) => {
+-    /* 连续点击只保留最后一次(spec 操作约束) */
+-    setTaskId(card.id);
++  const submitUser = async () => {
++    setMessage("");
++    const res = await api.createUser(username.trim(), password, role);
++    if (res.status === 201) {
++      /* 新用户进入勾选清单时不在授权内，无需重拉授权（勾选状态不受影响） */
++      setUsername("");
++      setPassword("");
++      await loadUsers();
++      return;
++    }
++    setMessage(res.status === 409 ? "账号已存在"
++      : res.status === 422 ? "账号或口令格式错误"
++      : res.status === 403 ? "无访问权限"
++      : "加载失败");
+   };
+ 
+-  const refreshAll = useCallback(() => {
+-    loadProjects();
+-    if (projectId) loadBoard(projectId);
+-  }, [loadProjects, projectId, loadBoard]);
+-
+-  /* 树重试:/projects 未成功时先探测项目,再拉 board */
+-  const retryTree = useCallback(() => {
+-    if (projectId) {
+-      loadBoard(projectId);
+-    } else {
+-      loadProjects();
++  const saveGrants = async () => {
++    if (!projectId)
++      return;
++    setMessage("");
++    /* 首次授权场景传空字符串，服务端只在已有值时比较（2026-11-21 U-007 定案） */
++    const res = await api.putGrants(projectId, [...checked], grants?.updated_at ?? "");
++    if (res.status === 200) {
++      await loadGrants(projectId);
++      return;
+     }
+-  }, [projectId, loadBoard, loadProjects]);
+-
+-  if (authed === null) return null;
+-  if (!authed) return <AuthView onDone={() => { setAuthed(true); loadProjects(); }} />;
++    if (res.status === 409) {
++      setMessage("数据已变更，请刷新");
++      await loadGrants(projectId);
++      return;
++    }
++    setMessage(res.status === 404 ? "项目不存在"
++      : res.status === 422 ? "授权数据格式错误"
++      : res.status === 403 ? "无访问权限"
++      : "加载失败");
++  };
+ 
+-  const live = detailStat === "ok" && detail !== null && boardStat === "ok";
+-  const canvasState = boardStat === "loading" ? "loading"
+-    : boardStat === "forbidden" ? "forbidden"
+-    : boardStat === "empty" ? "empty"
+-    : boardStat === "notfound" ? "empty"
+-    : boardStat === "error" ? "error"
+-    : detailStat === "loading" ? "loading"
+-    : detailStat === "forbidden" ? "forbidden"
+-    : detailStat === "error" ? "error"
+-    : detail && detail.events.length === 0 ? "empty"
+-    : "live";
++  const toggle = (id: number) => {
++    setChecked((prev) => {
++      const next = new Set(prev);
++      if (next.has(id))
++        next.delete(id);
++      else
++        next.add(id);
++      return next;
++    });
++  };
+ 
+   return (
+-    <div className="window">
++    <div className="admin" data-testid="admin-view" data-panel="admin">
+       <header className="topbar">
+-        <span className="brand"><span className="brand__mark" aria-hidden="true">23</span>任务中心</span>
+-        <span className="topnav">看板</span>
+-        <div className="topbar__user">
+-          <button className="theme-btn" onClick={() => {
+-            const html = document.documentElement;
+-            html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+-          }}>明/暗</button>
+-          <button className="theme-btn" onClick={async () => { await api.logout(); setAuthed(false); }}>退出</button>
+-        </div>
++        <span className="topbar__brand">任务中心 · 管理员</span>
++        <span className="topbar__spacer" />
++        <button type="button" className="btn btn--ghost" onClick={onBack}><ArrowLeft {...ICON_PROPS} />返回看板</button>
+       </header>
+-      <div className="body">
+-        <Tree
+-          board={board}
+-          status={boardStat === "notfound" ? "empty" : (boardStat as "loading" | "ok" | "error" | "empty" | "forbidden")}
+-          activeTaskId={taskId}
+-          onPick={pickCard}
+-          onRetry={retryTree}
+-        />
+-        <section className="sheet">
+-          <div className="lesson-head">
+-            {projectId && <div className="lesson-head__crumb">{projectId}</div>}
+-            <div className="lesson-head__row">
+-              <h1>{detail?.name ?? (taskId ? taskId.split(":").pop() : "任务画布")}</h1>
+-              {detail && <span className={`chapter chapter--${STATE[detail.state].tone}`}>{STATE[detail.state].text}</span>}
+-            </div>
+-          </div>
+-          <div className="stage">
+-            {canvasState === "live" && detail && (
+-              <div className="stage__toolbar">
+-                <div className="stage__hud">
+-                  <div className="chip"><span className="chip__label">进度</span><span className="chip__value">{detail.progress === null ? "—" : `${detail.progress}%`}</span></div>
+-                  <div className="chip"><span className="chip__label">验收条件</span><span className="chip__value">{detail.acs.length}</span></div>
+-                  <div className="chip"><span className="chip__label">参与 Agent</span><span className="chip__value">{detail.agents.length}</span></div>
+-                  <div className="chip"><span className="chip__label">关联事情</span><span className="chip__value">{detail.events.length}</span></div>
+-                </div>
+-                <div className="stage__tools" role="group" aria-label="画布缩放">
+-                  <button className="tool" aria-label="放大" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 1.25) }))}>＋</button>
+-                  <button className="tool" aria-label="缩小" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 0.8) }))}>－</button>
+-                  <button className="tool" onClick={() => setCam({ x: 0, y: 0, s: 1 })}>适配</button>
+-                  <span className="stage__zoom" data-zoom={cam.s}>{Math.round(cam.s * 100)}%</span>
+-                </div>
+-              </div>
+-            )}
+-            <div className="stage__drawing">
+-              {detail && (
+-                <Canvas
+-                  key={taskId ?? "none"}
+-                  detail={detail}
+-                  cam={cam}
+-                  onCam={setCam}
+-                  selected={selected}
+-                  onSelect={setSelected}
+-                />
+-              )}
+-              {canvasState === "live" && detail && (
+-                <div className="stage__legend">
+-                  <span><i className="dot" style={{ background: "#f3b47f" }} />任务卡</span>
+-                  <span><i className="dot" style={{ background: "#b3d79f" }} />验收条件</span>
+-                  <span><i className="dot" style={{ background: "#a9c5e8" }} />参与 Agent</span>
+-                  <span><i className="dot" style={{ background: "#cbbae6" }} />关联事情</span>
+-                </div>
+-              )}
+-              {canvasState !== "live" && <StageState kind={canvasState} onRetry={canvasState === "error" ? () => { if (taskId) loadDetail(taskId); else if (projectId) loadBoard(projectId); } : undefined} />}
+-            </div>
++      {message && <p className="admin__message" role="alert">{message}</p>}
++      <main className="admin__body">
++        <section className="admin__panel">
++          <h2>用户</h2>
++          <table className="admin__table">
++            <thead>
++              <tr><th>账号</th><th>角色</th></tr>
++            </thead>
++            <tbody>
++              {(users ?? []).map((u) => (
++                <tr key={u.id}>
++                  <td>{u.username}</td>
++                  <td>{u.role === "admin" ? "管理员" : "普通用户"}</td>
++                </tr>
++              ))}
++            </tbody>
++          </table>
++          <form className="admin__form" onSubmit={(e) => {
++            e.preventDefault();
++            void submitUser();
++          }}>
++            <label><span>账号</span>
++              <input id="admin-username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" />
++            </label>
++            <label><span>口令</span>
++              <input id="admin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
++            </label>
++            <label><span>角色</span>
++              <select id="admin-role" value={role} onChange={(e) => setRole(e.target.value)}>
++                <option value="user">普通用户</option>
++                <option value="admin">管理员</option>
++              </select>
++            </label>
++            <button className="btn btn--primary" type="submit"><UserPlus {...ICON_PROPS} />新增</button>
++          </form>
++        </section>
++        <section className="admin__panel">
++          <h2>项目授权</h2>
++          <label className="admin__field"><span>项目</span>
++            <select id="grant-project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
++              {projects.map((p) => (
++                <option key={p.id} value={p.id}>{p.name}</option>
++              ))}
++            </select>
++          </label>
++          <div className="admin__checks">
++            {(users ?? []).map((u) => (
++              <label key={u.id} className="admin__check">
++                <input type="checkbox" checked={checked.has(u.id)} onChange={() => toggle(u.id)} />
++                <span>{u.username}</span>
++              </label>
++            ))}
+           </div>
+-          {live && detail && <Timeline detail={detail} selected={selected} onSelect={setSelected} />}
++          <button type="button" className="btn btn--ghost" onClick={() => void saveGrants()}><Save {...ICON_PROPS} />保存</button>
+         </section>
+-        <Guide
+-          detail={detail}
+-          status={boardStat === "forbidden" ? "forbidden" : boardStat === "loading" ? "loading" : boardStat === "error" ? "error" : (detailStat as "ok" | "error" | "empty" | "forbidden")}
+-          selected={selected}
+-          onSelect={setSelected}
+-          onRetry={() => taskId ? loadDetail(taskId) : projectId && loadBoard(projectId)}
+-          onRefresh={refreshAll}
+-        />
+-      </div>
++      </main>
+     </div>
+   );
+ }
+-
+-/* 防止 tree-shaking 误删仅类型引用(无实际用途时删除) */
+-void VB;
+diff --git a/center-web/src/api.ts b/center-web/src/api.ts
+index 6ae599c..176889b 100644
+--- a/center-web/src/api.ts
++++ b/center-web/src/api.ts
+@@ -1,4 +1,5 @@
+-/* API 契约:F-004 api.md(projects/board/auth)+ F-006 api.md(detail) */
++/* API 契约：F-004 api.md（auth、projects、board、admin）+ F-006 api.md（detail）。
++   封装 fetch：JSON 解析与错误归一；会话 Cookie 由浏览器自带，页面零演示数据。 */
+ 
+ export type CardState = "passed" | "active" | "rework" | "not_started";
+ 
+@@ -39,6 +40,10 @@ export type TaskDetail = {
+   events: DetailEvent[];
+ };
+ 
++export type UserRow = { id: number; username: string; role: "admin" | "user" };
++
++export type Grants = { project_id: string; user_ids: number[]; updated_at: string };
++
+ export type ApiResult<T> = { status: number; data?: T; error?: string };
+ 
+ async function request<T>(url: string, init?: RequestInit): Promise<ApiResult<T>> {
+@@ -52,16 +57,38 @@ async function request<T>(url: string, init?: RequestInit): Promise<ApiResult<T>
+   return { status: res.status, data: body.data, error: body.error };
+ }
+ 
++function jsonPost(body: unknown): RequestInit {
++  return {
++    method: "POST",
++    headers: { "Content-Type": "application/json" },
++    body: JSON.stringify(body),
++  };
++}
++
+ export const api = {
++  bootstrapAdmin: (username: string, password: string) =>
++    request<{ id: number; username: string; role: string }>(
++      "/api/v1/bootstrap/admin",
++      jsonPost({ username, password }),
++    ),
+   login: (username: string, password: string) =>
+-    request<{ username: string; role: string }>("/api/v1/auth/login", {
+-      method: "POST",
+-      headers: { "Content-Type": "application/json" },
+-      body: JSON.stringify({ username, password }),
+-    }),
+-  logout: () => request<never>("/api/v1/auth/logout", { method: "POST" }),
++    request<{ username: string; role: "admin" | "user" }>(
++      "/api/v1/auth/login",
++      jsonPost({ username, password }),
++    ),
++  logout: () => request<{ logged_out: boolean }>("/api/v1/auth/logout", { method: "POST" }),
+   projects: () => request<Project[]>("/api/v1/projects"),
+   board: (projectId: string) => request<Board>(`/api/v1/projects/${projectId}/board`),
+   detail: (projectId: string, taskId: string) =>
+     request<TaskDetail>(`/api/v1/projects/${projectId}/tasks/${taskId}/detail`),
++  adminUsers: () => request<UserRow[]>("/api/v1/admin/users"),
++  createUser: (username: string, password: string, role: string) =>
++    request<UserRow>("/api/v1/admin/users", jsonPost({ username, password, role })),
++  grants: (projectId: string) => request<Grants>(`/api/v1/admin/projects/${projectId}/grants`),
++  putGrants: (projectId: string, userIds: number[], expectedUpdatedAt: string) =>
++    request<{ project_id: string; granted: number }>(`/api/v1/admin/projects/${projectId}/grants`, {
++      method: "PUT",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ user_ids: userIds, expected_updated_at: expectedUpdatedAt }),
++    }),
+ };
+diff --git a/center-web/src/canvas.tsx b/center-web/src/canvas.tsx
+deleted file mode 100644
+index 67dc45b..0000000
+--- a/center-web/src/canvas.tsx
++++ /dev/null
+@@ -1,203 +0,0 @@
+-import { useEffect, useMemo, useRef } from "react";
+-import type { TaskDetail } from "./api";
+-import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, eventLinkPath, linkPath, STATE } from "./scene";
+-import type { IsoColor } from "./scene";
+-
+-/* 任务画布:spec 规则 7–11。布局与相机抄 design.md 第 3 节与 ui-prototype.html。
+-   相机状态由父级持有(spec 规则 8:切卡/刷新复位),本组件只渲染。 */
+-
+-export type Selection = { kind: "agent" | "event" | "ac"; id: string } | null;
+-export type Camera = { x: number; y: number; s: number };
+-
+-export const VB = { x: -700, y: -430, w: 1400, h: 930 };
+-export const ZOOM_MIN = 0.5;
+-export const ZOOM_MAX = 2;
+-
+-export function clampZoom(s: number): number {
+-  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, s));
+-}
+-
+-/* 布局:卡居中橙、AC 上排绿、Agent 左列蓝、事件下排紫(time 降序从左到右,spec 规则 5) */
+-export type Layout = {
+-  task: { x: number; y: number };
+-  acs: { id: string; x: number; y: number }[];
+-  agents: { id: string; x: number; y: number }[];
+-  events: { id: string; x: number; y: number; label: string; verdict: string | null; acId: string | null }[];
+-};
+-
+-export function layout(detail: TaskDetail): Layout {
+-  const task = { x: 0, y: 40 };
+-  const acs = detail.acs.map((ac, i) => ({ id: ac.ac_id, x: 190 + i * 150, y: -105 - i * 75 }));
+-  const agents = detail.agents.map((op, i) => ({ id: op, x: -300, y: -40 + i * 120 }));
+-  const events = detail.events.map((ev, i) => ({
+-    id: ev.id,
+-    x: 190 + i * 150,
+-    y: 165 + i * 75,
+-    label: ev.summary,
+-    verdict: ev.verdict,
+-    acId: ev.ac_id,
+-  }));
+-  return { task, acs, agents, events };
+-}
+-
+-const AC_COLOR: IsoColor = "green";
+-const AGENT_COLOR: IsoColor = "blue";
+-const EVENT_COLOR: IsoColor = "purple";
+-const AC_BOX = { hw: 56, dy: 28, h: 46 };
+-const AGENT_BOX = { hw: 50, dy: 25, h: 40 };
+-const EVENT_BOX = { hw: 50, dy: 25, h: 38 };
+-
+-type Connection = NonNullable<Selection> & { path: string; acId?: string };
+-
+-/** Keep each arrow outside the node face and preserve the three specified relations. */
+-function connections(layout: Layout): Connection[] {
+-  const { task, acs, agents, events } = layout;
+-  const acById = new Map(acs.map((ac) => [ac.id, ac]));
+-  return [
+-    ...acs.map((ac): Connection => ({
+-      kind: "ac",
+-      id: ac.id,
+-      path: linkPath(
+-        { x: task.x + 70, y: task.y + 19 },
+-        { x: ac.x - AC_BOX.hw - 6, y: ac.y + AC_BOX.h / 2 },
+-      ),
+-    })),
+-    ...agents.map((agent): Connection => ({
+-      kind: "agent",
+-      id: agent.id,
+-      path: linkPath(
+-        { x: task.x - 70, y: task.y + 24 },
+-        { x: agent.x + AGENT_BOX.hw + 6, y: agent.y + AGENT_BOX.h / 2 },
+-      ),
+-    })),
+-    ...events.map((event): Connection => {
+-      const ac = event.acId ? acById.get(event.acId) : undefined;
+-      const target = ac
+-        ? { x: ac.x, y: ac.y + AC_BOX.dy + AC_BOX.h + 8 }
+-        : { x: task.x + 42, y: task.y + 66 };
+-      return {
+-        kind: "event",
+-        id: event.id,
+-        acId: ac?.id,
+-        path: eventLinkPath({ x: event.x - 34, y: event.y - 12 }, target),
+-      };
+-    }),
+-  ];
+-}
+-
+-const VERDICT_PILL: Record<string, { text: string; tone: string }> = {
+-  pass: { text: "pass", tone: "green" },
+-  fail: { text: "fail", tone: "red" },
+-};
+-
+-export function Canvas(props: {
+-  detail: TaskDetail;
+-  cam: Camera;
+-  onCam: (cam: Camera) => void;
+-  selected: Selection;
+-  onSelect: (sel: Selection) => void;
+-}) {
+-  const { detail, cam, onCam, selected, onSelect } = props;
+-  const dragRef = useRef<{ x: number; y: number } | null>(null);
+-  const camRef = useRef(cam);
+-  camRef.current = cam;
+-
+-  const viewBox = `${-cam.x + VB.x} ${-cam.y + VB.y} ${VB.w / cam.s} ${VB.h / cam.s}`;
+-
+-  const onPointerDown = (e: React.PointerEvent) => {
+-    dragRef.current = { x: e.clientX, y: e.clientY };
+-    (e.currentTarget as Element).classList.add("is-dragging");
+-  };
+-
+-  useEffect(() => {
+-    const move = (e: PointerEvent) => {
+-      if (!dragRef.current) return;
+-      const d = dragRef.current;
+-      const dx = e.clientX - d.x;
+-      const dy = e.clientY - d.y;
+-      dragRef.current = { x: e.clientX, y: e.clientY };
+-      onCam({ ...camRef.current, x: camRef.current.x - dx * camRef.current.s, y: camRef.current.y - dy * camRef.current.s });
+-    };
+-    const up = () => {
+-      dragRef.current = null;
+-      document.querySelector(".stage__canvas")?.classList.remove("is-dragging");
+-    };
+-    window.addEventListener("pointermove", move);
+-    window.addEventListener("pointerup", up);
+-    return () => {
+-      window.removeEventListener("pointermove", move);
+-      window.removeEventListener("pointerup", up);
+-    };
+-  }, [onCam]);
+-
+-  const lay = useMemo(() => layout(detail), [detail]);
+-
+-  const isSel = (kind: string, id: string) => selected?.kind === kind && selected.id === id;
+-
+-  const links = useMemo(() => connections(lay), [lay]);
+-  const paintedLinks = links
+-    .map((link) => ({
+-      ...link,
+-      highlighted: isSel(link.kind, link.id) || (selected?.kind === "ac" && selected.id === link.acId),
+-    }))
+-    // 共享同一段连线时，最后画高亮线。
+-    .sort((a, b) => Number(a.highlighted) - Number(b.highlighted));
+-
+-  const stateInfo = STATE[detail.state];
+-
+-  return (
+-    <div className="stage__canvas" onPointerDown={onPointerDown}>
+-      <svg width="100%" height="100%" viewBox={viewBox}>
+-        <Defs />
+-        <IsoGrid />
+-        <g className="canvas-links" aria-hidden="true">
+-          {paintedLinks.map((link) => (
+-            <path
+-              key={`${link.kind}:${link.id}`}
+-              className="canvas-link"
+-              data-highlighted={link.highlighted}
+-              d={link.path}
+-              fill="none"
+-              strokeLinecap="round"
+-              strokeLinejoin="round"
+-              markerEnd="url(#arrow)"
+-              vectorEffect="non-scaling-stroke"
+-            />
+-          ))}
+-        </g>
+-        <g>
+-          {lay.agents.map((ag) => (
+-            <g key={ag.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "agent", id: ag.id })}>
+-              <IsoBox x={ag.x} y={ag.y} {...AGENT_BOX} color={AGENT_COLOR} icon="users" lines={[ag.id]} small hl={isSel("agent", ag.id)} />
+-            </g>
+-          ))}
+-          {lay.acs.map((ac) => (
+-            <g key={ac.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "ac", id: ac.id })}>
+-              <IsoBox x={ac.x} y={ac.y} {...AC_BOX} color={AC_COLOR} icon="check" lines={[ac.id]} hl={isSel("ac", ac.id)} />
+-            </g>
+-          ))}
+-          {lay.events.map((ev) => {
+-            const pill = ev.verdict ? VERDICT_PILL[ev.verdict] : { text: "—", tone: "gray" };
+-            return (
+-              <g key={ev.id} style={{ cursor: "pointer" }} onClick={() => onSelect({ kind: "event", id: ev.id })}>
+-                <IsoBox x={ev.x} y={ev.y} {...EVENT_BOX} color={EVENT_COLOR} icon="zap" lines={[ev.label]} small hl={isSel("event", ev.id)} />
+-                <PillOver x={ev.x} y={ev.y - 24} text={pill.text} tone={pill.tone} />
+-              </g>
+-            );
+-          })}
+-          <g>
+-            <Typewriter x={lay.task.x} y={lay.task.y} />
+-            <text x={lay.task.x} y={lay.task.y + 47} textAnchor="middle" fontSize={13.5} fontWeight={800} fill="#211e1b">
+-              {detail.name}
+-            </text>
+-            <text x={lay.task.x} y={lay.task.y + 61} textAnchor="middle" fontSize={11} fontWeight={700} fill="#6d5334">
+-              {detail.agents.length > 0 ? `${detail.agents[0]} · ` : ""}
+-              {detail.progress === null ? "—" : `${detail.progress}%`}
+-            </text>
+-            <PillOver x={lay.task.x} y={lay.task.y - 58} text={stateInfo.text} tone={stateInfo.tone} icon={detail.state === "active" ? "hourglass" : null} />
+-          </g>
+-        </g>
+-      </svg>
+-    </div>
+-  );
+-}
+diff --git a/center-web/src/panels.tsx b/center-web/src/panels.tsx
+index adefb97..1e2b557 100644
+--- a/center-web/src/panels.tsx
++++ b/center-web/src/panels.tsx
+@@ -1,228 +1,399 @@
+-import { useEffect, useRef } from "react";
+-import type { Board, BoardCard, TaskDetail } from "./api";
+-import { STATE } from "./scene";
+-import type { Selection } from "./canvas";
++/* 看板页部件层：Topbar、StatsStrip、Legend、KanbanBoard、ListView、TaskCard、
++   DetailDrawer、StateOverlay。部件只纵向依赖，互不引用（design.md「架构与职责」）。
++   命名落点：看板视图、列表视图、详情抽屉、任务卡、参与 Agent、关联事情、统计条、四态。 */
+ 
+-/* 左树 + 右详情面板:spec 规则 1、6、10–13 与四态覆盖表 */
++import { useEffect } from "react";
++import {
++  Boxes,
++  Circle,
++  CircleCheck,
++  CircleDot,
++  Clock,
++  Folder,
++  Gauge,
++  History,
++  Layers,
++  List,
++  ListChecks,
++  LogOut,
++  RefreshCw,
++  RotateCcw,
++  Shield,
++  SquareKanban,
++  SunMoon,
++  Users,
++  X,
++} from "lucide-react";
++import type { Board, BoardCard, CardState, TaskDetail } from "./api";
++import type { BoardData, BoardStatus } from "./useBoardData";
+ 
+-type TreeStatus = "ok" | "loading" | "error" | "empty" | "forbidden";
++/* 图标：lucide-react，16px、strokeWidth 1.75，颜色经 .icon 类取 muted/accent 语义变量
++   （design.md 8；不新造色值）。规格契约的状态符号（✓ ● ! ○，StateMark）不使用本体系。 */
++const ICON_PROPS = { className: "icon", size: 16, strokeWidth: 1.75 } as const;
+ 
+-/* 状态图标:✓ ● ! ○(spec 规则 13),描边色沿用原型 mark 配色 */
+-function Mark({ state }: { state: BoardCard["state"] }) {
+-  const green = "#2f8a43";
+-  const amber = "#e3ae3c";
+-  const red = "#c0392b";
+-  if (state === "passed")
+-    return (
+-      <svg className="mark" viewBox="0 0 24 24" fill="none" stroke={green} strokeWidth={2.4} strokeLinecap="round">
+-        <path d="m5 13 4 4L19 7" />
+-      </svg>
+-    );
+-  if (state === "active")
+-    return (
+-      <svg className="mark" viewBox="0 0 24 24" fill="none" stroke={amber} strokeWidth={2.4}>
+-        <circle cx={12} cy={12} r={9} />
+-        <circle cx={12} cy={12} r={3.5} fill={amber} stroke="none" />
+-      </svg>
+-    );
+-  if (state === "rework")
+-    return (
+-      <svg className="mark" viewBox="0 0 24 24" fill="none" stroke={red} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+-        <path d="M12 3 2 21h20L12 3z" />
+-        <path d="M12 10v5M12 18h.01" />
+-      </svg>
+-    );
++const STATE_META: Record<CardState, { icon: string; text: string; tone: string }> = {
++  passed: { icon: "✓", text: "通过", tone: "passed" },
++  active: { icon: "●", text: "进行中", tone: "active" },
++  rework: { icon: "!", text: "返工", tone: "rework" },
++  not_started: { icon: "○", text: "未开始", tone: "not_started" },
++};
++
++/* 列序固定：未开始、进行中、返工、通过（规则 15） */
++const COLUMN_ORDER: CardState[] = ["not_started", "active", "rework", "passed"];
++
++/* RFC 3339 UTC → 本地时、分、秒；空值显示「—」 */
++export function hhmmss(iso: string | null | undefined): string {
++  if (!iso)
++    return "—";
++  const at = new Date(iso);
++  if (Number.isNaN(at.getTime()))
++    return "—";
++  const pad = (n: number) => String(n).padStart(2, "0");
++  return `${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
++}
++
++/* 状态同时用图标、文字和颜色表达（界面约束），颜色不单独传递状态。
++   限定类名 .card__state（design.md 第 2 节缺陷处置：不再使用 .state 裸类）。 */
++export function StateMark({ state }: { state: CardState }) {
++  const meta = STATE_META[state];
+   return (
+-    <svg className="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
+-      <circle cx={12} cy={12} r={9} />
+-    </svg>
++    <span className={`card__state card__state--${meta.tone}`}>
++      <span className="card__state-icon" aria-hidden="true">{meta.icon}</span>
++      <span className="card__state-text">{meta.text}</span>
++    </span>
+   );
+ }
+ 
+-export function Tree(props: {
+-  board: Board | null;
+-  status: TreeStatus;
+-  activeTaskId: string | null;
+-  onPick: (card: BoardCard) => void;
+-  onRetry: () => void;
++function toggleTheme() {
++  const root = document.documentElement;
++  root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
++}
++
++export function Topbar(props: {
++  data: BoardData;
++  role: "admin" | "user";
++  onOpenAdmin: () => void;
++  onLogout: () => void;
+ }) {
+-  const { board, status, activeTaskId, onPick, onRetry } = props;
++  const { data, role, onOpenAdmin, onLogout } = props;
+   return (
+-    <aside className="sidebar">
+-      <div className="tree-root">
+-        <svg width={20} height={16} viewBox="0 0 20 16" fill="none" stroke="currentColor" strokeWidth={1.4}>
+-          <path d="M1.2 3.2A2 2 0 0 1 3.2 1.2h4.1l2 2.2h7.5a2 2 0 0 1 2 2v8.4a2 2 0 0 1-2 2H3.2a2 2 0 0 1-2-2Z" />
+-          <path d="M1.2 6.2h17.6" />
+-        </svg>
+-        <span>{board ? board.project_id : "项目"}</span>
+-        {board && (
+-          <span className="tree-root__count">
+-            {board.modules.reduce((n, m) => n + m.cards.length, 0)} 卡
+-          </span>
+-        )}
+-      </div>
+-      <nav className="course">
+-        {status === "loading" && <div className="lesson-head__desc">加载中…</div>}
+-        {status === "error" && (
+-          <div>
+-            <div className="lesson-head__desc">加载失败</div>
+-            <button className="tool" onClick={onRetry}>点击重试</button>
+-          </div>
+-        )}
+-        {status === "forbidden" && <div className="lesson-head__desc">无访问权限</div>}
+-        {status === "empty" && <div className="lesson-head__desc">暂无任务卡</div>}
+-        {status === "ok" &&
+-          board?.modules.map((mod) => (
+-            <section key={mod.code} className="mod is-open">
+-              <button className="mod__head">
+-                <svg className="mod__chev" width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+-                  <path d="m9 18 6-6-6-6" />
+-                </svg>
+-                <span>{mod.name}</span>
+-                <span className="mod__count">
+-                  {mod.cards.filter((c) => c.state === "passed").length}/{mod.cards.length}
+-                </span>
+-              </button>
+-              <ul className="mod__lessons">
+-                {mod.cards.map((card) => (
+-                  <li
+-                    key={card.id}
+-                    className={card.id === activeTaskId ? "lesson is-active" : "lesson"}
+-                    onClick={() => onPick(card)}
+-                  >
+-                    <span className="lesson__markbox">
+-                      <Mark state={card.state} />
+-                    </span>
+-                    <span className="lesson__title">{card.name}</span>
+-                  </li>
+-                ))}
+-              </ul>
+-            </section>
++    <header className="topbar">
++      <span className="topbar__brand"><Boxes {...ICON_PROPS} />任务中心</span>
++      <label className="topbar__field">
++        <span>项目</span>
++        <select
++          className="topbar__select"
++          value={data.projectId ?? ""}
++          onChange={(e) => data.setProjectId(e.target.value)}
++        >
++          {data.projects.map((p) => (
++            <option key={p.id} value={p.id}>{p.name}</option>
+           ))}
+-      </nav>
+-      {board && (
+-        <div className="progress-card">
+-          <h4>项目进度</h4>
+-          <div className="bar">
+-            <i
+-              style={{
+-                width: (() => {
+-                  const all = board.modules.flatMap((m) => m.cards);
+-                  const total = all.reduce((n, c) => n + c.total, 0);
+-                  const passed = all.reduce((n, c) => n + c.passed, 0);
+-                  return total > 0 ? `${Math.round((passed * 100) / total)}%` : "0%";
+-                })(),
+-              }}
+-            />
+-          </div>
+-        </div>
++        </select>
++      </label>
++      <div className="topbar__views" role="group" aria-label="视图切换">
++        <button
++          type="button"
++          className="topbar__viewbtn"
++          aria-pressed={data.view === "kanban"}
++          onClick={() => data.setView("kanban")}
++        ><SquareKanban {...ICON_PROPS} />看板</button>
++        <button
++          type="button"
++          className="topbar__viewbtn"
++          aria-pressed={data.view === "list"}
++          onClick={() => data.setView("list")}
++        ><List {...ICON_PROPS} />列表</button>
++      </div>
++      <span className="topbar__updated">更新 {hhmmss(data.updatedAt)}</span>
++      {data.updateFailed && <span className="topbar__stale">更新失败</span>}
++      <button type="button" className="btn btn--ghost" onClick={data.refresh}><RefreshCw {...ICON_PROPS} />刷新</button>
++      <span className="topbar__spacer" />
++      <button type="button" className="btn btn--ghost" onClick={toggleTheme}><SunMoon {...ICON_PROPS} />明/暗</button>
++      {role === "admin" && (
++        <button type="button" className="btn btn--ghost" onClick={onOpenAdmin}><Shield {...ICON_PROPS} />管理员</button>
+       )}
+-    </aside>
++      <button type="button" className="btn btn--ghost" onClick={onLogout}><LogOut {...ICON_PROPS} />退出</button>
++    </header>
+   );
+ }
+ 
+-const VERDICT_CLS: Record<string, string> = { pass: "v v-pass", fail: "v v-fail" };
++/* 统计条全部由 Board 推导（design.md 4.5）：Σpassed ÷ Σtotal，无任务卡时为 null 显示「—」 */
++const STATS_ICONS: Record<"total" | CardState | "overall", typeof Layers> = {
++  total: Layers,
++  not_started: Circle,
++  active: CircleDot,
++  rework: RotateCcw,
++  passed: CircleCheck,
++  overall: Gauge,
++};
+ 
+-export function Guide(props: {
+-  detail: TaskDetail | null;
+-  status: TreeStatus;
+-  selected: Selection;
+-  onSelect: (sel: Selection) => void;
+-  onRetry: () => void;
+-  onRefresh: () => void;
+-}) {
+-  const { detail, status, selected, onSelect, onRetry, onRefresh } = props;
+-  /* spec 规则 10:选中联动滚动到对应条目 */
+-  const agentSec = useRef<HTMLDivElement>(null);
+-  const acSec = useRef<HTMLDivElement>(null);
+-  const evtSec = useRef<HTMLDivElement>(null);
+-  const evtRefs = useRef<Map<string, HTMLDivElement>>(new Map());
++export function StatsStrip({ board }: { board: Board }) {
++  const cards = board.modules.flatMap((m) => m.cards);
++  const count = (state: CardState) => cards.filter((c) => c.state === state).length;
++  const passedSum = cards.reduce((sum, c) => sum + c.passed, 0);
++  const totalSum = cards.reduce((sum, c) => sum + c.total, 0);
++  const overall = totalSum === 0 ? null : Math.round((passedSum / totalSum) * 100);
++  const item = (key: "total" | CardState | "overall", label: string, value: string | number) => {
++    const Glyph = STATS_ICONS[key];
++    return (
++      <span className="stats__item">
++        <Glyph {...ICON_PROPS} />
++        <span className="stats__label">{label}</span>
++        <span className="stats__value">{value}</span>
++      </span>
++    );
++  };
++  return (
++    <div className="stats" data-testid="stats-strip">
++      {item("total", "任务卡", cards.length)}
++      {item("not_started", "未开始", count("not_started"))}
++      {item("active", "进行中", count("active"))}
++      {item("rework", "返工", count("rework"))}
++      {item("passed", "通过", count("passed"))}
++      {item("overall", "总进度", overall === null ? "—" : `${overall}%`)}
++    </div>
++  );
++}
+ 
+-  useEffect(() => {
+-    if (!selected) return;
+-    const target =
+-      selected.kind === "agent" ? agentSec.current
+-      : selected.kind === "ac" ? acSec.current
+-      : evtRefs.current.get(selected.id);
+-    target?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+-  }, [selected]);
++export function Legend() {
++  return (
++    <div className="legend" aria-label="状态图例">
++      {COLUMN_ORDER.map((state) => (
++        <StateMark key={state} state={state} />
++      ))}
++    </div>
++  );
++}
+ 
++/* 任务卡：任务卡名、模块名、状态、进度、参与 Agent、最近事件时间（规则 15、design.md 4.2） */
++export function TaskCard(props: {
++  card: BoardCard;
++  moduleName: string;
++  agents: string[] | null;
++  onOpen: (taskId: string) => void;
++}) {
++  const { card, moduleName, agents, onOpen } = props;
++  const agentText = agents === null || agents.length === 0
++    ? "—"
++    : agents.slice(0, 2).join("、") + (agents.length > 2 ? ` +${agents.length - 2}` : "");
+   return (
+-    <aside className="rail">
+-      <section className="card guide">
+-        {status === "loading" && <div className="lesson-head__desc">加载中…</div>}
+-        {status === "error" && (
+-          <div>
+-            <div className="lesson-head__desc">加载失败</div>
+-            <button className="tool" onClick={onRetry}>点击重试</button>
+-          </div>
+-        )}
+-        {status === "forbidden" && <div className="lesson-head__desc">无访问权限</div>}
+-        {status === "empty" && <div className="lesson-head__desc">暂无任务卡</div>}
+-        {status === "ok" && detail && (
+-          <>
+-            <div className="guide__meta">
+-              <span className="eyebrow">任务卡详情</span>
+-              <span className={`chapter chapter--${STATE[detail.state].tone}`}>{STATE[detail.state].text}</span>
+-            </div>
+-            <h2 className="guide__title">{detail.name}</h2>
+-            <dl className="kv">
+-              <dt>状态</dt>
+-              <dd>{STATE[detail.state].text.replace(/^[✓●!○] /, "")}</dd>
+-              <dt>执行进度</dt>
+-              <dd>{detail.progress === null ? "—" : `${detail.progress}%`}</dd>
+-            </dl>
+-            <div className="detail-sec" ref={acSec}>
+-              <h5>验收条件</h5>
+-              {detail.acs.length === 0 && <span className="tag">无验收条件</span>}
+-              {detail.acs.map((ac) => (
+-                <span
+-                  key={ac.ac_id}
+-                  className={selected?.kind === "ac" && selected.id === ac.ac_id ? "tag is-hl" : "tag"}
+-                  onClick={() => onSelect(selected?.kind === "ac" && selected.id === ac.ac_id ? null : { kind: "ac", id: ac.ac_id })}
+-                >
+-                  {STATE[ac.state].text} {ac.ac_id}
+-                </span>
+-              ))}
+-            </div>
+-            <div className="detail-sec" ref={agentSec}>
+-              <h5>参与 Agent</h5>
+-              {detail.agents.length === 0 && <span className="tag">无参与 Agent</span>}
+-              {detail.agents.map((op) => (
+-                <span
+-                  key={op}
+-                  className={selected?.kind === "agent" && selected.id === op ? "tag is-hl" : "tag"}
+-                  onClick={() => onSelect(selected?.kind === "agent" && selected.id === op ? null : { kind: "agent", id: op })}
+-                >
+-                  {op}
+-                </span>
++    <article
++      className="task-card"
++      data-testid="task-card"
++      tabIndex={0}
++      onClick={() => onOpen(card.id)}
++      onKeyDown={(e) => {
++        if (e.key === "Enter" || e.key === " ")
++          onOpen(card.id);
++      }}
++    >
++      <h3 className="task-card__name">{card.name}</h3>
++      <span className="task-card__module"><Folder {...ICON_PROPS} />{moduleName}</span>
++      <div className="task-card__row">
++        <StateMark state={card.state} />
++        <span className="task-card__progress">{card.progress === null ? "—" : `${card.progress}%`}</span>
++      </div>
++      {/* 进度条单一蓝色填充；无结论显示「—」且无填充 */}
++      <span className="task-card__bar" aria-hidden="true">
++        <span className="task-card__barfill" style={{ width: `${card.progress ?? 0}%` }} />
++      </span>
++      <div className="task-card__foot">
++        <span className="task-card__agents"><Users {...ICON_PROPS} />{agentText}</span>
++        <span className="task-card__time"><Clock {...ICON_PROPS} />{hhmmss(card.last_event_time)}</span>
++      </div>
++    </article>
++  );
++}
++
++export function KanbanBoard(props: { data: BoardData; onOpen: (taskId: string) => void }) {
++  const { data, onOpen } = props;
++  const board = data.board;
++  if (!board)
++    return null;
++  const entries = board.modules.flatMap((m) => m.cards.map((card) => ({ card, module: m })));
++  return (
++    <div className="board" data-testid="board-view">
++      {COLUMN_ORDER.map((state) => {
++        const column = entries.filter((entry) => entry.card.state === state);
++        return (
++          <section key={state} className="board__col" data-column={state}>
++            <header className="board__colhead">
++              {(() => {
++                const Glyph = STATS_ICONS[state];
++                return <Glyph {...ICON_PROPS} />;
++              })()}
++              <StateMark state={state} />
++              <span className="board__colcount">{column.length}</span>
++            </header>
++            <div className="board__cards">
++              {column.map((entry) => (
++                <TaskCard
++                  key={entry.card.id}
++                  card={entry.card}
++                  moduleName={entry.module.name}
++                  agents={data.agentsFor(entry.card.id)}
++                  onOpen={onOpen}
++                />
+               ))}
+             </div>
+-            <div className="detail-sec" ref={evtSec}>
+-              <h5>关联事情</h5>
+-              {detail.events.length === 0 && <div className="lesson-head__desc">无关联事情</div>}
+-              {detail.events.map((ev) => (
+-                <div
+-                  key={ev.id}
+-                  ref={(el) => {
+-                    if (el) evtRefs.current.set(ev.id, el);
+-                    else evtRefs.current.delete(ev.id);
+-                  }}
+-                  className={selected?.kind === "event" && selected.id === ev.id ? "evt is-hl" : "evt"}
+-                  onClick={() => onSelect(selected?.kind === "event" && selected.id === ev.id ? null : { kind: "event", id: ev.id })}
+-                >
+-                  <time>{ev.time.slice(11, 19)}</time>
+-                  <span>{ev.operator} · {ev.summary}</span>
+-                  <span className={VERDICT_CLS[ev.verdict ?? ""] ?? "v"}>{ev.verdict ?? "—"}</span>
+-                </div>
+-              ))}
++          </section>
++        );
++      })}
++    </div>
++  );
++}
++
++/* 列表视图与看板同一份 Board 数据，六列固定（规则 14、design.md 4.3） */
++export function ListView(props: { data: BoardData; onOpen: (taskId: string) => void }) {
++  const { data, onOpen } = props;
++  const board = data.board;
++  if (!board)
++    return null;
++  const rows = board.modules.flatMap((m) => m.cards.map((card) => ({ card, module: m })));
++  return (
++    <div className="list" data-testid="list-view">
++      <table className="list__table">
++        <thead>
++          <tr>
++            <th>编号</th><th>名称</th><th>模块</th><th>状态</th><th>进度</th><th>最近事件</th>
++          </tr>
++        </thead>
++        <tbody>
++          {rows.map((entry) => (
++            <tr
++              key={entry.card.id}
++              className="list__row"
++              tabIndex={0}
++              onClick={() => onOpen(entry.card.id)}
++              onKeyDown={(e) => {
++                if (e.key === "Enter")
++                  onOpen(entry.card.id);
++              }}
++            >
++              <td>{entry.card.id}</td>
++              <td>{entry.card.name}</td>
++              <td>{entry.module.name}</td>
++              <td><StateMark state={entry.card.state} /></td>
++              <td>{entry.card.progress === null ? "—" : `${entry.card.progress}%`}</td>
++              <td>{hhmmss(entry.card.last_event_time)}</td>
++            </tr>
++          ))}
++        </tbody>
++      </table>
++    </div>
++  );
++}
++
++/* 详情抽屉：右侧滑出，宽 480px，同一时刻至多一个；容器常驻并带 data-drawer="open|closed"
++   钩子随开关切换（design.md 第 9 节），closed 时不渲染内容且不可见。
++   事件按服务端返回的时间降序（不再排序），Esc 或「关闭」收起。 */
++export function DetailDrawer({ drawer }: { drawer: BoardData["drawer"] }) {
++  const detail: TaskDetail | null = drawer.detail;
++  const open = drawer.taskId !== null;
++  const close = drawer.close;
++  useEffect(() => {
++    if (!open)
++      return;
++    const onKey = (e: KeyboardEvent) => {
++      if (e.key === "Escape")
++        close();
++    };
++    document.addEventListener("keydown", onKey);
++    return () => document.removeEventListener("keydown", onKey);
++  }, [open, close]);
++  return (
++    <aside
++      className="drawer"
++      data-testid="detail-drawer"
++      data-drawer={open ? "open" : "closed"}
++      role="dialog"
++      aria-label="任务卡详情"
++    >
++      {open && (
++        <>
++          <header className="drawer__head">
++            <h2 className="drawer__title">{detail?.name ?? drawer.taskId}</h2>
++            {detail && <StateMark state={detail.state} />}
++            {detail && (
++              <span className="drawer__progress">{detail.progress === null ? "—" : `${detail.progress}%`}</span>
++            )}
++            <button type="button" className="btn btn--ghost" onClick={drawer.close}><X {...ICON_PROPS} />关闭</button>
++          </header>
++          {drawer.status === "error" && (
++            <div className="drawer__alert" role="alert">
++              <span>加载失败</span>
++              <button type="button" className="btn btn--ghost" onClick={drawer.retry}>点击重试</button>
+             </div>
+-            <div className="guide__nav">
+-              <button className="btn-ghost" onClick={onRefresh}>↻ 刷新</button>
++          )}
++          {drawer.status === "forbidden" && (
++            <div className="drawer__alert" role="alert">
++              <span>无访问权限</span>
+             </div>
+-          </>
+-        )}
+-      </section>
++          )}
++          {detail && (
++            <>
++              <section className="drawer__section">
++                <h3><ListChecks {...ICON_PROPS} />验收条件</h3>
++                {detail.acs.map((ac) => (
++                  <div key={ac.ac_id} className="drawer__ac">
++                    <span className="drawer__ac-id">{ac.ac_id}</span>
++                    <StateMark state={ac.state} />
++                    <span className="drawer__ac-time">{hhmmss(ac.last_time)}</span>
++                  </div>
++                ))}
++              </section>
++              <section className="drawer__section">
++                <h3><Users {...ICON_PROPS} />参与 Agent</h3>
++                <p className="drawer__agents">{detail.agents.length === 0 ? "—" : detail.agents.join("、")}</p>
++              </section>
++              <section className="drawer__section">
++                <h3><History {...ICON_PROPS} />关联事情</h3>
++                {detail.events.map((ev) => (
++                  <div key={ev.id} className="drawer__event">
++                    <span className="drawer__event-time">{hhmmss(ev.time)}</span>
++                    <span className="drawer__event-operator">{ev.operator}</span>
++                    <span className="drawer__event-verdict">
++                      {ev.verdict === "pass" ? "✓ 通过" : ev.verdict === "fail" ? "! 返工" : "—"}
++                    </span>
++                    <span className="drawer__event-summary">{ev.summary}</span>
++                  </div>
++                ))}
++              </section>
++            </>
++          )}
++        </>
++      )}
+     </aside>
+   );
+ }
++
++/* 四态容器覆盖看板区域，与 board-view、list-view、stats-strip 互斥（design.md 4.6、9）。
++   容器带 data-state="loading|empty|error|forbidden" 钩子；看板 404 复用 error 容器改文案。 */
++export function StateOverlay(props: {
++  status: BoardStatus;
++  onRetry: () => void;
++  onReloadAll: () => void;
++}) {
++  const { status, onRetry, onReloadAll } = props;
++  if (status === "ok")
++    return null;
++  const hookState = status === "notfound" ? "error" : status;
++  const testid = `state-${hookState}`;
++  const message = status === "loading" ? "加载中…"
++    : status === "empty" ? "暂无任务卡"
++    : status === "forbidden" ? "无访问权限"
++    : status === "notfound" ? "项目不存在"
++    : "加载失败";
++  const needsRetry = status === "error" || status === "notfound";
++  return (
++    <div data-testid={testid} data-state={hookState}>
++      <p>{message}</p>
++      {needsRetry && (
++        <button type="button" className="btn btn--primary" onClick={status === "notfound" ? onReloadAll : onRetry}>
++          点击重试
++        </button>
++      )}
++    </div>
++  );
++}
+diff --git a/center-web/src/scene.tsx b/center-web/src/scene.tsx
+deleted file mode 100644
+index be0612d..0000000
+--- a/center-web/src/scene.tsx
++++ /dev/null
+@@ -1,283 +0,0 @@
+-import type { CSSProperties, ReactNode } from "react";
+-
+-/* 等距场景几何与配色:1:1 移植自 ui-prototype.html(参考页面产物提取) */
+-
+-export type IsoColor = "orange" | "green" | "blue" | "purple" | "gray";
+-
+-const GRAD: Record<IsoColor, { top: [string, string]; side: [string, string] }> = {
+-  orange: { top: ["#fee6cc", "#fcd4ad"], side: ["#f9c697", "#f3b47f"] },
+-  green: { top: ["#e2f2d7", "#d1e9c2"], side: ["#c3e1b2", "#b3d79f"] },
+-  blue: { top: ["#dfebf9", "#cde0f5"], side: ["#bcd3ef", "#a9c5e8"] },
+-  purple: { top: ["#f2eaf9", "#e6dbf4"], side: ["#d9cbef", "#cbbae6"] },
+-  gray: { top: ["#f1e8db", "#e3d7c8"], side: ["#d9cdbb", "#c5bcb0"] },
+-};
+-
+-const ICONS: Record<string, string[]> = {
+-  package: ["M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z", "M12 22V12", "m7.5 4.27 9 5.15"],
+-  check: ["M20 6 9 17l-5-5"],
+-  zap: ["M13 2 3 14h9l-1 8 10-12h-9l1-8z"],
+-  hourglass: ["M5 22h14", "M5 2h14", "M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22", "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"],
+-  users: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M16 3.128a4 4 0 0 1 0 7.744", "M22 21v-2a4 4 0 0 0-3-3.87", "M9 7a4 4 0 1 0 0 .01"],
+-  lock: ["M7 11V7a5 5 0 0 1 10 0v4", "M5 11h14v10H5z"],
+-  alert: ["m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3", "M12 9v4", "M12 17h.01"],
+-  inbox: ["M22 12h-6l-2 3h-4l-2-3H2", "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"],
+-};
+-
+-/* 渐变 / 箭头 / 等距网格 / 渐隐 mask:每个 svg 实例各自带一份 defs */
+-export function Defs() {
+-  return (
+-    <defs>
+-      {Object.entries(GRAD).map(([k, v]) => (
+-        <Fragment key={k}>
+-          <linearGradient id={`g-${k}-top`} x1="0" y1="0" x2="0.35" y2="1">
+-            <stop offset="0" stopColor={v.top[0]} />
+-            <stop offset="1" stopColor={v.top[1]} />
+-          </linearGradient>
+-          <linearGradient id={`g-${k}-side`} x1="0" y1="0" x2="0" y2="1">
+-            <stop offset="0" stopColor={v.side[0]} />
+-            <stop offset="1" stopColor={v.side[1]} />
+-          </linearGradient>
+-        </Fragment>
+-      ))}
+-      <marker id="arrow" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" orient="auto-start-reverse" markerUnits="strokeWidth">
+-        <path d="M1,1.2 L9,5 L1,8.8 Z" fill="context-stroke" stroke="context-stroke" strokeWidth="1" strokeLinejoin="round" />
+-      </marker>
+-      <pattern id="iso-grid" patternUnits="userSpaceOnUse" x="0" y="-7" width="28" height="14">
+-        <path d="M0 7 L14 0 L28 7 L14 14 Z" fill="none" stroke="#a8916f" strokeOpacity={0.3} strokeWidth={0.8} />
+-      </pattern>
+-      <radialGradient id="grid-fade" cx="50%" cy="45%" r="75%">
+-        <stop offset="0" stopColor="#fff" />
+-        <stop offset="1" stopColor="#fff" stopOpacity={0} />
+-      </radialGradient>
+-      <mask id="grid-mask">
+-        <rect x={-5000} y={-5000} width={10000} height={10000} fill="url(#grid-fade)" />
+-      </mask>
+-    </defs>
+-  );
+-}
+-
+-import { Fragment } from "react";
+-
+-/* 圆角多边形:顶点 + Q 曲线圆角,与参考一致 */
+-export function rPoly(pts: [number, number][], r: number): string {
+-  const n = pts.length;
+-  let d = "";
+-  for (let i = 0; i < n; i++) {
+-    const p = pts[i];
+-    const prev = pts[(i - 1 + n) % n];
+-    const next = pts[(i + 1) % n];
+-    const v1 = [p[0] - prev[0], p[1] - prev[1]];
+-    const v2 = [next[0] - p[0], next[1] - p[1]];
+-    const l1 = Math.hypot(v1[0], v1[1]);
+-    const l2 = Math.hypot(v2[0], v2[1]);
+-    const r1 = Math.min(r, l1 / 2);
+-    const r2 = Math.min(r, l2 / 2);
+-    const a = [p[0] - (v1[0] / l1) * r1, p[1] - (v1[1] / l1) * r1];
+-    const b = [p[0] + (v2[0] / l2) * r2, p[1] + (v2[1] / l2) * r2];
+-    d += (i === 0 ? `M${a[0]},${a[1]}` : `L${a[0]},${a[1]}`) + ` Q${p[0]},${p[1]} ${b[0]},${b[1]}`;
+-  }
+-  return d + " Z";
+-}
+-
+-function Icon({ icon, x, y, s = 1, stroke = "#1d1b19", w = 1.9 }: { icon: string; x: number; y: number; s?: number; stroke?: string; w?: number }) {
+-  return (
+-    <g transform={`translate(${x} ${y}) scale(${s})`} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap="round" strokeLinejoin="round">
+-      {ICONS[icon].map((d, i) => (
+-        <path key={i} d={d} />
+-      ))}
+-    </g>
+-  );
+-}
+-
+-/* 等距块体九层:阴影/侧面/内影/顶面/光泽/轮廓/图标/文字,选中加高亮圈 */
+-export function IsoBox(props: {
+-  x: number; y: number; hw: number; dy: number; h: number; color: IsoColor;
+-  icon?: string; lines?: string[]; small?: boolean; hl?: boolean;
+-}) {
+-  const { x, y, hw, dy, h, color, icon, lines, small = false, hl = false } = props;
+-  const A: [number, number] = [0, -dy];
+-  const B: [number, number] = [hw, 0];
+-  const C: [number, number] = [hw, h];
+-  const D: [number, number] = [0, dy + h];
+-  const E: [number, number] = [-hw, h];
+-  const F: [number, number] = [-hw, 0];
+-  const S: [number, number] = [0, dy];
+-  const r = small ? 7 : 9;
+-  const sil = rPoly([A, B, C, D, E, F], r);
+-  const top = rPoly([A, B, S, F], r);
+-  const scale = small ? 0.78 : 1;
+-  return (
+-    <g>
+-      <path d={sil} fill="#6b5236" transform={`translate(${x} ${y + 9})`} opacity={0.26} />
+-      <path d={sil} fill={`url(#g-${color}-side)`} transform={`translate(${x} ${y})`} />
+-      <path d={rPoly([S, B, C, D], r)} fill="#3a2a14" opacity={0.05} transform={`translate(${x} ${y})`} />
+-      <path d={top} fill={`url(#g-${color}-top)`} transform={`translate(${x} ${y})`} />
+-      <path d={rPoly([A, B, S, F].map((p) => [p[0] * 0.92, p[1] * 0.92] as [number, number]), r)} fill="#fff" opacity={0.22} transform={`translate(${x} ${y})`} />
+-      {hl && <path d={sil} fill="none" stroke="#e8a33d" strokeWidth={3.2} transform={`translate(${x} ${y})`} strokeLinejoin="round" />}
+-      <path d={sil} fill="none" stroke="#211e1b" strokeWidth={1.9} transform={`translate(${x} ${y})`} strokeLinejoin="round" />
+-      {icon && <Icon icon={icon} x={x - 12 * scale} y={y - 14 * scale} s={scale} />}
+-      {lines?.map((t, i) => (
+-        <text key={i} x={x} y={y + (lines.length > 1 ? 40 + i * 15.5 : 40.5)} textAnchor="middle" fontSize={small ? 11 : 13.5} fontWeight={800} fill="#211e1b">
+-          {t}
+-        </text>
+-      ))}
+-    </g>
+-  );
+-}
+-
+-/* 文本宽度:CJK 全宽,其余 0.58 倍 */
+-function textW(text: string, fs: number): number {
+-  let w = 0;
+-  for (const c of text) w += (c.codePointAt(0) ?? 0) > 0x2e80 ? fs : fs * 0.58;
+-  return w;
+-}
+-
+-const PILL: Record<string, { bg: string; fg: string }> = {
+-  amber: { bg: "#fbe5bd", fg: "#6d4a0c" },
+-  green: { bg: "#dcefd2", fg: "#24521c" },
+-  red: { bg: "#f8d5cf", fg: "#7d241d" },
+-  gray: { bg: "#fbf7f1", fg: "#6f6961" },
+-};
+-
+-/* 状态药丸:双层 rect + 图标 + 文本 */
+-export function PillOver({ x, y, text, tone = "amber", icon = null }: { x: number; y: number; text: string; tone?: string; icon?: string | null }) {
+-  const st = PILL[tone] ?? PILL.amber;
+-  const w = textW(text, 10.5) + (icon ? 30 : 24);
+-  const h = 21;
+-  const yy = y - h - 8;
+-  return (
+-    <g transform={`translate(${x - w / 2} ${yy - h / 2})`}>
+-      <rect x={0} y={2.5} width={w} height={h} rx={10.5} fill="#1c1a17" />
+-      <rect x={0} y={0} width={w} height={h} rx={10.5} fill={st.bg} stroke="#211e1b" strokeWidth={1.3} />
+-      {icon && <Icon icon={icon} x={8} y={4} s={0.5} stroke={st.fg} w={4.4} />}
+-      <text x={w / 2 + (icon ? 8 : 0)} y={h / 2 + 3.8} textAnchor="middle" fontSize={10.5} fontWeight={700} fill={st.fg}>
+-        {text}
+-      </text>
+-    </g>
+-  );
+-}
+-
+-/* 打字机任务卡:等距机身 + 打字纸 + 逐行打字 + 字车 + 字锤 */
+-export function Typewriter({ x, y }: { x: number; y: number }) {
+-  const hw = 70;
+-  const dy = 35;
+-  const h = 44;
+-  const r = 9;
+-  const A: [number, number] = [0, -dy];
+-  const B: [number, number] = [hw, 0];
+-  const C: [number, number] = [hw, h];
+-  const D: [number, number] = [0, dy + h];
+-  const E: [number, number] = [-hw, h];
+-  const F: [number, number] = [-hw, 0];
+-  const S: [number, number] = [0, dy];
+-  const sil = rPoly([A, B, C, D, E, F], r);
+-  const twVar = (n: number) => ({ "--tw": String(n) } as CSSProperties);
+-  return (
+-    <g>
+-      <path d={sil} fill="#6b5236" transform={`translate(${x} ${y + 9})`} opacity={0.26} />
+-      <path d={sil} fill="url(#g-orange-side)" transform={`translate(${x} ${y})`} />
+-      <path d={rPoly([S, B, C, D], r)} fill="#3a2a14" opacity={0.05} transform={`translate(${x} ${y})`} />
+-      <path d={rPoly([A, B, S, F], r)} fill="url(#g-orange-top)" transform={`translate(${x} ${y})`} />
+-      <path d={rPoly([A, B, S, F].map((p) => [p[0] * 0.92, p[1] * 0.92] as [number, number]), r)} fill="#fff" opacity={0.22} transform={`translate(${x} ${y})`} />
+-      <path d={sil} fill="none" stroke="#211e1b" strokeWidth={1.9} transform={`translate(${x} ${y})`} strokeLinejoin="round" />
+-      {/* 打字纸:立于滚轴,两行虚打文字 */}
+-      <g transform={`translate(${x} ${y - 16})`}>
+-        <path d="M-34,2 L-34,-28 L34,-28 L34,2 Z" fill="#fbf7f1" stroke="#211e1b" strokeWidth={1.6} strokeLinejoin="round" />
+-        <path d="M-34,-28 L34,-28 L26,-20 L-26,-20 Z" fill="#eee4d6" stroke="#211e1b" strokeWidth={1.3} strokeLinejoin="round" />
+-        <path d="M-24,-12 L14,-12" fill="none" stroke="#211e1b" strokeWidth={2.6} strokeLinecap="round" strokeDasharray="38" className="tw-line" style={twVar(38)} />
+-        <path d="M-24,-5 L-2,-5" fill="none" stroke="#211e1b" strokeWidth={2.6} strokeLinecap="round" strokeDasharray="22" className="tw-line" style={{ ...twVar(22), animationDelay: "1.2s" }} />
+-        {/* 字车滑块 */}
+-        <path d="M-30,-28 L30,-28" stroke="#c6bbac" strokeWidth={1} strokeDasharray="3,3" />
+-        <g className="tw-knob">
+-          <rect x={-5} y={-33} width={10} height={6} rx={2} fill="#211e1b" />
+-        </g>
+-      </g>
+-      {/* 滚轴:深色圆杠横贯机身顶部,两端旋钮 */}
+-      <g transform={`translate(${x} ${y - 6})`}>
+-        <rect x={-46} y={-5} width={92} height={11} rx={5.5} fill="#3a352e" stroke="#211e1b" strokeWidth={1.6} />
+-        <rect x={-46} y={-5} width={92} height={4.5} rx={2.25} fill="#57514a" />
+-        <circle cx={-51} cy={0.5} r={4.5} fill="#c6bbac" stroke="#211e1b" strokeWidth={1.4} />
+-        <circle cx={51} cy={0.5} r={4.5} fill="#c6bbac" stroke="#211e1b" strokeWidth={1.4} />
+-      </g>
+-      {/* 字锤 */}
+-      <g className="tw-bar" transform={`translate(${x} ${y + 2})`}>
+-        <path d="M0,0 L0,-16" stroke="#211e1b" strokeWidth={2.2} strokeLinecap="round" />
+-        <circle cx={0} cy={-16} r={2.6} fill="#e8a33d" stroke="#211e1b" strokeWidth={1.2} />
+-      </g>
+-    </g>
+-  );
+-}
+-
+-export type Point = { x: number; y: number };
+-
+-/** 水平切线让任务卡的连线在两端之间转弯。 */
+-export function linkPath(from: Point, to: Point): string {
+-  const bend = (to.x - from.x) * 0.45;
+-  return `M${from.x},${from.y} C${from.x + bend},${from.y} ${to.x - bend},${to.y} ${to.x},${to.y}`;
+-}
+-
+-/** 事件线先向上离开节点，再汇入目标下沿。 */
+-export function eventLinkPath(from: Point, to: Point): string {
+-  const joinY = to.y + 30;
+-  const bendX = to.x + (from.x - to.x) * 0.36;
+-  return `M${from.x},${from.y} C${from.x},${(from.y + joinY) / 2} ${bendX},${joinY} ${to.x},${joinY} L${to.x},${to.y}`;
+-}
+-
+-/* 等距网格底纹(带渐隐 mask) */
+-export function IsoGrid() {
+-  return <rect x={-5000} y={-5000} width={10000} height={10000} fill="url(#iso-grid)" mask="url(#grid-mask)" />;
+-}
+-
+-/* 状态文案与药丸色调(spec 规则 13) */
+-export const STATE = {
+-  passed: { text: "✓ 已通过", tone: "green" },
+-  active: { text: "● 进行中", tone: "amber" },
+-  rework: { text: "! 返工", tone: "red" },
+-  not_started: { text: "○ 未开始", tone: "gray" },
+-} as const;
+-
+-/* 舞台四态覆盖层 SVG(kind: loading/empty/error/forbidden) */
+-export function StateScene({ kind }: { kind: "loading" | "empty" | "error" | "forbidden" }) {
+-  return (
+-    <svg width={420} height={260} viewBox="0 0 420 260">
+-      <Defs />
+-      <IsoGrid />
+-      {kind === "loading" && (
+-        <g transform="translate(210 120)">
+-          <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" lines={["加载中…"]} small />
+-          <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" small />
+-          <path d="M-44,12 L44,12" fill="none" stroke="var(--ink)" strokeWidth={1.9} strokeDasharray="5,4.5" className="dash-move" />
+-        </g>
+-      )}
+-      {kind === "empty" && (
+-        <g transform="translate(210 110)">
+-          <IsoBox x={0} y={0} hw={52} dy={26} h={42} color="gray" icon="inbox" />
+-          <PillOver x={0} y={66} text="暂无任务卡" tone="gray" icon="inbox" />
+-          <text y={100} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">
+-            该项目还没有任务卡
+-          </text>
+-        </g>
+-      )}
+-      {kind === "error" && (
+-        <g transform="translate(210 110)">
+-          <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" icon="package" small />
+-          <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" icon="zap" small />
+-          <path d="M-44,12 L-12,12" fill="none" stroke="#c0392b" strokeWidth={1.9} strokeLinecap="round" markerEnd="url(#arrow)" />
+-          <path d="M0,4 l7,7 M7,4 l-7,7" stroke="#c0392b" strokeWidth={2.4} strokeLinecap="round" fill="none" />
+-          <PillOver x={0} y={64} text="加载失败" tone="red" icon="alert" />
+-        </g>
+-      )}
+-      {kind === "forbidden" && (
+-        <g transform="translate(210 110)">
+-          <IsoBox x={0} y={0} hw={52} dy={26} h={42} color="gray" icon="lock" />
+-          <PillOver x={0} y={66} text="无访问权限" tone="red" icon="lock" />
+-          <text y={100} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">
+-            未授权该项目 · 403
+-          </text>
+-        </g>
+-      )}
+-    </svg>
+-  );
+-}
+-
+-export type SceneNode = ReactNode;
+diff --git a/center-web/src/styles.css b/center-web/src/styles.css
+index 0f61a0f..0e088c5 100644
+--- a/center-web/src/styles.css
++++ b/center-web/src/styles.css
+@@ -1,831 +1,706 @@
+-/* 暖纸主题与任务画布的界面令牌。 */
+-@import "tailwindcss";
++/* 设计令牌与布局（design.md 8）：基准为 Linear（linear.app）设计语言，深色默认，
++   html[data-theme="light"] 切换备选浅色令牌组。低明度中性底、半透明白分层表面、
++   1px 细边框、品牌紫蓝点缀、柔和状态色、Inter/system 紧凑排版、6–8px 小圆角、
++   悬停提亮、150ms 过渡；禁用插画、等距图形、大渐变与装饰动画。
++   全表不使用裸类：状态标记为 .card__state 限定类，四态容器由 [data-state] 钩子
++   与 state-* testid 选中（design.md 第 2 节缺陷处置）。 */
+ 
+ :root {
+-  color-scheme: light;
+-  --paper: #f1e8dc;
+-  --paper-2: #f8f2e9;
+-  --card: #fffbf4;
+-  --card-2: #f3ece0;
+-  --line: #ddd1c1;
+-  --line-soft: #e7ddce;
+-  --line-strong: #c7baaa;
+-  --ink: #1d1b18;
+-  --ink-2: #34302b;
+-  --muted: #645b50;
+-  --muted-2: #71675b;
+-  --accent: #324937;
+-  --accent-on: #fffdf5;
+-  --accent-soft: #e7efdf;
+-  --accent-text: #314533;
+-  --stage: #faf5ec;
+-  --wire: #89775f;
+-  --error-surface: #fbe8e2;
+-  --drop: #1d1b18;
+-  --drop-2: #34302b;
+-  --card-shadow: inset 0 1px 0 #ffffffa6, 0 1px 0 #503c230f, 0 10px 22px -16px #503c2359;
+-  --radius: 14px;
+-  --font: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, sans-serif;
+-  --heading: "Noto Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+-  /* 状态色沿用 F-004 语义 */
+-  --good-ink: #307447;
+-  --rework-ink: #c0392b;
+-}
+-
+-[data-theme="dark"] {
+   color-scheme: dark;
+-  --paper: #211e1a;
+-  --paper-2: #25211c;
+-  --card: #26231e;
+-  --card-2: #24201c;
+-  --line: #342f28;
+-  --line-soft: #29251f;
+-  --line-strong: #4f473d;
+-  --ink: #efe6d6;
+-  --ink-2: #d8cfc0;
+-  --muted: #a3998b;
+-  --muted-2: #b5aa9a;
+-  --accent: #c8ddbd;
+-  --accent-on: #213724;
+-  --accent-soft: #354537;
+-  --accent-text: #d2e4c8;
+-  --stage: #1c1915;
+-  --wire: #a99b85;
+-  --error-surface: #392721;
+-  --good-ink: #a9d5ab;
+-  --rework-ink: #ffb6ac;
+-  --drop: #050403;
+-  --drop-2: #1c1a17;
+-  --card-shadow: inset 0 1px 0 #ffffff0a, 0 1px 0 #00000066, 0 10px 22px -16px #000000b3;
+-}
+-
+-* { box-sizing: border-box; }
++  --bg: #08090a;
++  --surface-1: rgba(255, 255, 255, 0.02);
++  --surface-2: rgba(255, 255, 255, 0.04);
++  --surface-3: rgba(255, 255, 255, 0.06);
++  --border: rgba(255, 255, 255, 0.08);
++  --border-soft: rgba(255, 255, 255, 0.06);
++  --text: #e8e9ea;
++  --muted: #8a8f98;
++  --accent: #5e6ad2;
++  --accent-hover: #6d77dd;
++  --accent-soft: rgba(94, 106, 210, 0.16);
++  --accent-ink: #ffffff;
++  --state-passed-fg: #4cb782;
++  --state-passed-bg: rgba(76, 183, 130, 0.12);
++  --state-active-fg: #f2994a;
++  --state-active-bg: rgba(242, 153, 74, 0.12);
++  --state-rework-fg: #eb5757;
++  --state-rework-bg: rgba(235, 87, 87, 0.12);
++  --state-not-started-fg: #8a8f98;
++  --state-not-started-bg: rgba(138, 143, 152, 0.12);
++  --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.32);
++}
++
++:root[data-theme="light"] {
++  color-scheme: light;
++  --bg: #f7f8f8;
++  --surface-1: rgba(0, 0, 0, 0.02);
++  --surface-2: rgba(0, 0, 0, 0.03);
++  --surface-3: rgba(0, 0, 0, 0.05);
++  --border: rgba(0, 0, 0, 0.08);
++  --border-soft: rgba(0, 0, 0, 0.06);
++  --text: #1c1c1f;
++  --muted: #6b6f76;
++  --accent: #5e6ad2;
++  --accent-hover: #4f5ac2;
++  --accent-soft: rgba(94, 106, 210, 0.12);
++  --accent-ink: #ffffff;
++  --state-passed-fg: #2f9e66;
++  --state-passed-bg: rgba(47, 158, 102, 0.12);
++  --state-active-fg: #c96f14;
++  --state-active-bg: rgba(201, 111, 20, 0.12);
++  --state-rework-fg: #d14343;
++  --state-rework-bg: rgba(209, 67, 67, 0.12);
++  --state-not-started-fg: #6b6f76;
++  --state-not-started-bg: rgba(107, 111, 118, 0.12);
++  --overlay-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
++}
++
++* {
++  box-sizing: border-box;
++}
+ 
+ body {
+   margin: 0;
+-  height: 100dvh;
+-  font-family: var(--font);
+-  background: var(--paper);
+-  color: var(--ink);
+-  font-size: 13px;
+-  line-height: 1.5;
++  background: var(--bg);
++  color: var(--text);
++  font: 13px/1.5 Inter, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
++  font-variant-numeric: tabular-nums;
+ }
+ 
+-button, input { font: inherit; }
+-h1, h2, h3 { text-wrap: balance; }
+-p { text-wrap: pretty; }
+-
+-:is(button, input):focus-visible {
+-  outline: 2px solid var(--accent);
+-  outline-offset: 2px;
++h1, h2, h3, p {
++  margin: 0;
++  letter-spacing: -0.01em;
+ }
+ 
+-/* ---- 外壳:顶栏 + 三栏 ---- */
+-#root { height: 100%; }
+-.window { display: flex; flex-direction: column; height: 100%; }
++button, input, select {
++  font: inherit;
++  color: inherit;
++  background: var(--surface-2);
++  border: 1px solid var(--border);
++  border-radius: 6px;
++  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
++}
+ 
+-.topbar {
+-  z-index: 20;
+-  border-bottom: 1px solid var(--line);
+-  background: var(--card);
+-  align-items: center;
+-  padding: 0 clamp(12px, 1.8vw, 28px);
+-  display: flex;
+-  height: 60px;
+-  flex: none;
++button {
++  cursor: pointer;
++  padding: 4px 12px;
+ }
+ 
+-.brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 750; font-size: 15px; white-space: nowrap; }
++input, select {
++  padding: 5px 10px;
++}
+ 
+-.brand__mark {
+-  display: inline-grid;
+-  place-items: center;
+-  width: 32px;
+-  height: 32px;
+-  flex: none;
+-  border-radius: 9px;
+-  background: var(--accent);
+-  color: var(--accent-on);
+-  font: 700 13px var(--mono);
++button:hover, input:hover, select:hover {
++  background: var(--surface-3);
+ }
+ 
+-.topnav {
+-  margin-inline-start: 18px;
+-  padding-inline-start: 18px;
+-  border-inline-start: 1px solid var(--line);
+-  color: var(--accent-text);
+-  font-weight: 700;
++button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 1px;
+ }
+ 
+-.topbar__user {
+-  margin-left: auto;
+-  display: flex;
+-  gap: 8px;
+-  align-items: center;
+-  font-size: 12px;
++/* ===== 图标：lucide-react，16px；颜色只取 muted/accent 语义变量，不新造色值 ===== */
++
++.icon {
++  width: 16px;
++  height: 16px;
++  flex-shrink: 0;
+   color: var(--muted);
+-  font-weight: 600;
+ }
+ 
+-.theme-btn {
+-  border: 1px solid var(--line);
+-  background: var(--card);
+-  border-radius: 8px;
+-  height: 36px;
+-  padding: 0 12px;
+-  font-size: 12px;
+-  font-weight: 600;
+-  color: var(--ink);
+-  cursor: pointer;
++.btn--primary .icon {
++  color: var(--accent-ink);
+ }
+ 
+-.body {
+-  display: grid;
+-  grid-template-columns: clamp(190px, 18vw, 270px) minmax(0, 1fr) clamp(250px, 24vw, 336px);
+-  gap: clamp(10px, 1.15vw, 18px);
+-  padding: 16px clamp(12px, 1.5vw, 24px);
+-  min-height: 0;
+-  flex: 1;
+-  position: relative;
++.topbar__viewbtn[aria-pressed="true"] .icon {
++  color: var(--accent);
+ }
+ 
+-/* ---- 左栏:项目 → 模块 → 任务卡 ---- */
+-.sidebar {
+-  flex-direction: column;
+-  min-height: 0;
+-  padding: 16px 12px 12px;
+-  display: flex;
+-  overflow: hidden;
+-  min-width: 0;
+-  background: var(--card);
+-  border: 1px solid var(--line);
+-  border-radius: var(--radius);
+-  box-shadow: var(--card-shadow);
++.topbar__brand .icon {
++  color: var(--accent);
+ }
+ 
+-.tree-root { display: flex; align-items: center; gap: 8px; padding-inline: 4px; font-weight: 750; font-size: 14px; }
+-.tree-root > svg { color: var(--accent-text); flex-shrink: 0; }
+-.tree-root > span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++/* ===== 按钮：每屏一个实心主按钮（accent 底白字，6px 圆角），次操作描边或文字 ===== */
+ 
+-.tree-root__count { margin-left: auto; flex: none; font: 600 11px var(--mono); color: var(--muted-2); }
++.btn {
++  display: inline-flex;
++  align-items: center;
++  gap: 6px;
++  border: 1px solid var(--border);
++  background: var(--surface-2);
++  white-space: nowrap;
++}
+ 
+-.course { margin-top: 13px; padding: 3px; overflow: auto; min-height: 0; flex: 1; }
++.btn--primary {
++  background: var(--accent);
++  border-color: var(--accent);
++  color: var(--accent-ink);
++}
+ 
+-.mod { margin-bottom: 6px; }
++.btn--primary:hover {
++  background: var(--accent-hover);
++  border-color: var(--accent-hover);
++}
+ 
+-.mod__head {
+-  width: 100%;
+-  min-height: 34px;
+-  background: none;
+-  border: 0;
+-  color: var(--ink);
+-  align-items: center;
+-  gap: 8px;
+-  padding: 3px 6px 3px 0;
+-  font-size: 14px;
+-  font-weight: 600;
+-  display: flex;
+-  cursor: pointer;
+-  text-align: start;
+-  border-radius: 9px;
++.btn--ghost {
++  background: transparent;
+ }
+ 
+-.mod__head:hover { background: var(--card-2); }
++.btn:disabled {
++  opacity: 0.5;
++  cursor: default;
++}
+ 
+-.mod__chev { color: var(--muted); flex: none; transition: transform 0.25s; }
+-.mod.is-open .mod__chev { transform: rotate(90deg); }
++/* ===== 顶栏（一级表面） ===== */
+ 
+-.mod__count { color: var(--muted-2); margin-left: auto; padding-left: 8px; font: 600 11px var(--mono); }
++.topbar {
++  display: flex;
++  align-items: center;
++  gap: 12px;
++  padding: 8px 16px;
++  border-bottom: 1px solid var(--border);
++  background: var(--surface-1);
++}
+ 
+-.mod__lessons { list-style: none; margin: 2px 0 8px; padding: 0; }
+-.mod:not(.is-open) .mod__lessons { display: none; }
++.topbar__brand {
++  font-size: 16px;
++  font-weight: 600;
++}
+ 
+-.lesson {
+-  align-items: center;
+-  min-height: 36px;
+-  padding-inline: 15px 7px;
+-  gap: 5px;
+-  font-size: 13px;
+-  font-weight: 500;
++.topbar__field {
+   display: flex;
+-  position: relative;
+-  border-radius: 8px;
+-  cursor: pointer;
+-  color: var(--ink-2);
++  align-items: center;
++  gap: 6px;
++  color: var(--muted);
++  font-size: 12px;
+ }
+ 
+-.lesson:hover { background: var(--card-2); }
+-
+-.lesson.is-active {
+-  background: var(--accent-soft);
+-  box-shadow: inset 3px 0 var(--accent);
+-  color: var(--accent-text);
+-  font-weight: 700;
++.topbar__select {
++  min-width: 140px;
+ }
+ 
+-.lesson__markbox { width: 18px; flex: none; display: grid; place-items: center; }
++.topbar__views {
++  display: flex;
++  gap: 4px;
++}
+ 
+-.lesson__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
++.topbar__viewbtn {
++  border-color: transparent;
++  background: transparent;
++  color: var(--muted);
++}
+ 
+-.mark { width: 15px; height: 15px; }
++.topbar__viewbtn:hover {
++  background: var(--surface-2);
++}
+ 
+-.progress-card {
+-  margin-top: 10px;
+-  border: 1px solid var(--line);
+-  border-radius: var(--radius);
+-  background: var(--paper-2);
+-  padding: 12px 14px;
+-  flex: none;
++.topbar__viewbtn[aria-pressed="true"] {
++  border: 1px solid var(--border);
++  background: var(--accent-soft);
++  color: var(--text);
+ }
+ 
+-.progress-card h4 {
+-  margin: 0 0 8px;
+-  font-size: 11px;
++.topbar__updated {
+   color: var(--muted);
+-  text-transform: uppercase;
+-  letter-spacing: 0.02em;
++  font-size: 12px;
++}
++
++.topbar__stale {
++  color: var(--state-rework-fg);
++  font-size: 12px;
++}
++
++.topbar__spacer {
++  flex: 1;
+ }
+ 
+-.bar { height: 8px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+-.bar > i { display: block; height: 100%; background: var(--accent); }
++/* ===== 看板页主体 ===== */
+ 
+-/* ---- 中栏:页头 + 舞台 + 时间线 ---- */
+-.sheet {
++.board-page {
+   display: flex;
+   flex-direction: column;
+-  min-width: 0;
+-  min-height: 0;
++  gap: 20px;
++  padding: 16px 24px 24px;
+ }
+ 
+-.lesson-head { padding: 3px 2px 0; flex: none; }
++/* ===== 统计条（一级表面） ===== */
+ 
+-.lesson-head__crumb {
++.stats {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 24px;
++  padding: 12px 16px;
++  background: var(--surface-1);
++  border: 1px solid var(--border);
++  border-radius: 8px;
++}
++
++.stats__item {
+   display: flex;
+   align-items: center;
+-  gap: 8px;
+-  font: 600 12px var(--mono);
++  gap: 6px;
++}
++
++.stats__label {
+   color: var(--muted);
++  font-size: 12px;
++}
++
++.stats__value {
++  font-size: 13px;
+   font-weight: 600;
+ }
+ 
+-.lesson-head__row {
+-  justify-content: space-between;
+-  align-items: center;
+-  flex-wrap: wrap;
+-  gap: 8px 16px;
+-  margin-top: 4px;
++.legend {
+   display: flex;
++  gap: 16px;
+ }
+ 
+-.lesson-head h1 { margin: 0; font: 750 clamp(21px, 2.3vw, 32px) / 1.2 var(--heading); overflow-wrap: anywhere; }
++/* ===== 状态标记：胶囊（999px 圆角）、图标 + 文字 + 颜色，颜色不单独传递状态 ===== */
+ 
+-.chapter {
+-  min-height: 25px;
+-  border-radius: 7px;
+-  align-items: center;
+-  padding: 0 10px;
+-  font-size: 11px;
+-  font-weight: 700;
++.card__state {
+   display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  white-space: nowrap;
++  padding: 1px 8px;
++  border-radius: 999px;
++  background: var(--surface-2);
+ }
+ 
+-.chapter--amber { background: #fbe5bd; color: #6d4a0c; }
+-.chapter--green { background: #dcefd2; color: #24521c; }
+-.chapter--red { background: #f8d5cf; color: #7d241d; }
+-.chapter--blue { background: #d6e5f6; color: #1f63a0; }
+-.chapter--gray { background: var(--card-2); color: var(--muted); }
++.card__state-text {
++  font-size: 12px;
++}
+ 
+-.lesson-head__desc { margin-top: 7px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
++.card__state--passed {
++  color: var(--state-passed-fg);
++  background: var(--state-passed-bg);
++}
+ 
+-.stage {
+-  display: flex;
+-  flex-direction: column;
+-  flex: 1;
+-  min-height: 0;
+-  margin-top: 12px;
+-  position: relative;
+-  overflow: hidden;
+-  background: var(--stage);
+-  border-radius: var(--radius);
+-  border: 1px solid var(--line);
+-  box-shadow: var(--card-shadow);
++.card__state--active {
++  color: var(--state-active-fg);
++  background: var(--state-active-bg);
+ }
+ 
+-.stage__toolbar {
+-  display: flex;
+-  align-items: center;
+-  justify-content: space-between;
+-  flex-wrap: wrap;
+-  gap: 8px 12px;
+-  padding: 8px 12px;
+-  background: var(--card);
+-  border-bottom: 1px solid var(--line-soft);
++.card__state--rework {
++  color: var(--state-rework-fg);
++  background: var(--state-rework-bg);
+ }
+ 
+-.stage__hud {
++.card__state--not_started {
++  color: var(--state-not-started-fg);
++  background: var(--state-not-started-bg);
++}
++
++/* ===== 看板视图：状态四列，列容器带 data-column 钩子 ===== */
++
++.board {
+   display: grid;
+-  grid-template-columns: repeat(4, minmax(0, 1fr));
+-  flex: 1 1 270px;
++  grid-template-columns: repeat(4, minmax(220px, 1fr));
++  gap: 16px;
++  align-items: start;
+ }
+ 
+-.chip {
++.board__col {
++  background: var(--surface-1);
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  padding: 12px;
+   display: flex;
+   flex-direction: column;
+-  gap: 2px;
+-  min-width: 0;
+-  padding-inline: clamp(5px, 1vw, 14px);
++  gap: 12px;
+ }
+ 
+-.chip + .chip { border-inline-start: 1px solid var(--line-soft); }
+-.chip__label { font-size: 11px; color: var(--muted); white-space: nowrap; }
+-.chip__value { font: 700 17px var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+-
+-.stage__tools { margin-inline-start: auto; display: flex; align-items: center; gap: 5px; }
+-.stage__zoom { min-width: 46px; text-align: end; color: var(--muted); font: 600 11px var(--mono); }
+-
+-.tool {
+-  display: inline-flex;
++.board__colhead {
++  display: flex;
+   align-items: center;
+-  justify-content: center;
+-  min-width: 34px;
+-  height: 34px;
+-  padding: 0 8px;
+-  border: 1px solid var(--line);
+-  border-radius: 7px;
+-  background: var(--card);
+-  color: var(--ink);
++  gap: 8px;
++  border-bottom: 1px solid var(--border-soft);
++  padding-bottom: 8px;
++}
++
++.board__colcount {
++  color: var(--muted);
+   font-size: 12px;
+-  font-weight: 600;
+-  cursor: pointer;
++  margin-left: auto;
+ }
+ 
+-.stage__drawing { position: relative; flex: 1; min-height: 280px; }
+-.stage__canvas { position: absolute; inset: 2px 8px 36px; user-select: none; touch-action: none; }
+-.stage__canvas.is-dragging { cursor: grabbing; }
++.board__cards {
++  display: flex;
++  flex-direction: column;
++  gap: 12px;
++}
+ 
+-.canvas-link { stroke: var(--wire); stroke-width: 1.5; }
+-.canvas-link[data-highlighted="true"] { stroke: var(--accent); stroke-width: 2.4; }
++/* ===== 任务卡（二级表面，悬停提亮至三级） ===== */
+ 
+-.stage__legend {
+-  position: absolute;
+-  bottom: 8px;
+-  inset-inline: 8px;
++.task-card {
+   display: flex;
+-  justify-content: center;
+-  flex-wrap: wrap;
+-  gap: 2px 12px;
+-  font-size: 11px;
+-  color: var(--muted);
+-  pointer-events: none;
++  flex-direction: column;
++  gap: 6px;
++  padding: 12px;
++  background: var(--surface-2);
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  cursor: pointer;
++  transition: background-color 150ms ease, border-color 150ms ease;
+ }
+ 
+-.stage__legend span { display: inline-flex; align-items: center; gap: 6px; }
+-
+-.dot {
+-  width: 9px;
+-  height: 9px;
+-  border-radius: 50%;
+-  border: 1.2px solid var(--ink);
+-  display: inline-block;
++.task-card:hover {
++  background: var(--surface-3);
+ }
+ 
+-.statcard {
+-  position: absolute;
+-  top: 12px;
+-  right: 112px;
+-  z-index: 2;
+-  background: #fbf7f1;
+-  border: 1.4px solid var(--ink);
+-  border-radius: 10px;
+-  box-shadow: 0 2.5px 0 var(--drop);
+-  padding: 10px 14px;
+-  min-width: 200px;
+-  pointer-events: none;
++.task-card__name {
++  font-size: 13px;
++  font-weight: 500;
+ }
+ 
+-.statcard__title {
+-  font-size: 10px;
+-  font-weight: 800;
+-  color: var(--muted);
+-  padding-bottom: 7px;
+-  border-bottom: 1px solid #e6ddd0;
+-  margin-bottom: 7px;
+-  display: flex;
+-  gap: 6px;
++.task-card__module {
++  display: inline-flex;
+   align-items: center;
+-  letter-spacing: 0.05em;
++  gap: 4px;
++  color: var(--muted);
++  font-size: 12px;
+ }
+ 
+-.statcard__row {
++.task-card__row {
+   display: flex;
++  align-items: center;
+   justify-content: space-between;
+-  gap: 14px;
+-  font-size: 11.5px;
+-  color: #34302b;
+-  font-weight: 500;
+-  line-height: 1.75;
+ }
+ 
+-.statcard__row b { font-weight: 800; font-variant-numeric: tabular-nums; }
+-.statcard__row.is-ok { color: #24521c; font-weight: 800; }
+-
+-[data-theme="dark"] .statcard { background: #2a2620; border-color: var(--ink); }
+-[data-theme="dark"] .statcard__row { color: var(--ink-2); }
++.task-card__progress {
++  font-size: 12px;
++  color: var(--text);
++}
+ 
+-/* 舞台四态覆盖层:全部 SVG */
+-.stage__state {
+-  position: absolute;
+-  inset: 0;
+-  display: none;
+-  place-items: center;
+-  z-index: 3;
+-  background: var(--stage);
++.task-card__bar {
++  display: block;
++  height: 6px;
++  border-radius: 3px;
++  background: var(--surface-3);
++  overflow: hidden;
+ }
+ 
+-.stage__state.is-on { display: grid; }
+-.stage__state > div { width: min(420px, 100%); }
+-.stage__state svg { width: 100%; height: auto; }
++/* 进度条单一蓝色：全站唯一蓝调即 --accent（design.md 8） */
++.task-card__barfill {
++  display: block;
++  height: 100%;
++  background: var(--accent);
++}
+ 
+-.stage__state button {
+-  border: 1.3px solid var(--ink-2);
+-  background: var(--card);
+-  border-radius: 8px;
+-  height: 30px;
+-  padding: 0 14px;
++.task-card__foot {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 8px;
++  color: var(--muted);
+   font-size: 12px;
+-  font-weight: 600;
+-  color: var(--ink);
+-  cursor: pointer;
+-  box-shadow: 0 1.5px 0 var(--drop-2);
+-  margin-top: 10px;
+ }
+ 
+-/* ---- 时间线 ---- */
+-.timeline {
+-  margin-top: 12px;
+-  border: 1px solid var(--line);
+-  border-radius: var(--radius);
+-  background: var(--card);
+-  box-shadow: var(--card-shadow);
+-  padding: 10px 14px;
+-  flex: none;
++.task-card__agents,
++.task-card__time {
++  display: inline-flex;
++  align-items: center;
++  gap: 4px;
++  min-width: 0;
+ }
+ 
+-.timeline__head { display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 700; }
+-
+-.timeline__count { margin-left: auto; color: var(--muted); font: 600 11px var(--mono); }
+-
+-.timeline__steps { display: flex; position: relative; margin-top: 6px; padding: 4px 3px; overflow-x: auto; }
++/* ===== 列表视图：六列 ===== */
+ 
+-.timeline__rail {
+-  position: absolute;
+-  top: 17px;
+-  height: 1px;
+-  background: var(--line-strong);
+-  inset-inline: 0;
++.list {
++  background: var(--surface-1);
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  overflow: auto;
+ }
+ 
+-.timeline__step {
+-  flex: 1 0 106px;
+-  display: flex;
+-  flex-direction: column;
+-  align-items: center;
+-  gap: 5px;
+-  cursor: pointer;
+-  z-index: 1;
+-  background: none;
+-  border: 0;
+-  padding: 0;
+-  font-family: var(--font);
++.list__table {
++  width: 100%;
++  border-collapse: collapse;
+ }
+ 
+-.timeline__dot {
+-  width: 26px;
+-  height: 26px;
+-  border: 1.3px solid var(--line-strong);
+-  background: var(--card);
+-  border-radius: 50%;
+-  display: grid;
+-  place-items: center;
+-  font-size: 11.5px;
+-  font-weight: 700;
+-  font-variant-numeric: tabular-nums;
++.list__table th {
++  text-align: left;
++  color: var(--muted);
++  font-size: 12px;
++  font-weight: 400;
++  padding: 8px 16px;
++  border-bottom: 1px solid var(--border);
+ }
+ 
+-.timeline__step:hover .timeline__dot,
+-.timeline__step.is-on .timeline__dot {
+-  background: var(--accent-soft);
+-  border-color: var(--accent);
+-  color: var(--accent-text);
++.list__table td {
++  padding: 8px 16px;
++  border-bottom: 1px solid var(--border-soft);
+ }
+ 
+-.timeline__label {
+-  font-size: 10.5px;
+-  color: var(--muted);
+-  max-width: 110px;
+-  text-align: center;
+-  overflow: hidden;
+-  text-overflow: ellipsis;
+-  white-space: nowrap;
++.list__row {
++  cursor: pointer;
++  transition: background-color 150ms ease;
+ }
+ 
+-/* ---- 右栏:任务卡详情 ---- */
+-.rail {
+-  flex-direction: column;
+-  gap: 14px;
+-  min-height: 0;
+-  min-width: 0;
+-  display: flex;
+-  overflow: hidden;
++.list__row:hover {
++  background: var(--surface-2);
+ }
+ 
+-.card {
+-  background: var(--card);
+-  border: 1px solid var(--line);
+-  border-radius: var(--radius);
+-  box-shadow: var(--card-shadow);
+-}
++/* ===== 详情抽屉：右侧滑出，宽 480px；data-drawer="open|closed" 随开关切换，closed 不可见 ===== */
+ 
+-.guide {
+-  flex: 1;
+-  min-height: 0;
+-  padding: 16px;
++.drawer {
++  position: fixed;
++  top: 0;
++  right: 0;
++  bottom: 0;
++  width: 480px;
++  max-width: 100vw;
++  background: var(--surface-2);
++  border-left: 1px solid var(--border);
++  box-shadow: var(--overlay-shadow);
++  padding: 16px 24px 24px;
++  overflow: auto;
+   display: flex;
+   flex-direction: column;
+-  overflow: auto;
++  gap: 16px;
++  z-index: 10;
+ }
+ 
+-.guide__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+-
+-.eyebrow {
+-  letter-spacing: 0.02em;
+-  text-transform: uppercase;
+-  color: var(--muted);
+-  font-size: 11px;
+-  font-weight: 700;
++.drawer[data-drawer="closed"] {
++  display: none;
+ }
+ 
+-.guide__title {
+-  margin: 12px 0;
+-  font: 750 23px / 1.25 var(--heading);
+-  overflow-wrap: anywhere;
++.drawer__head {
++  display: flex;
++  align-items: center;
++  gap: 12px;
+ }
+ 
+-.kv {
+-  display: grid;
+-  grid-template-columns: 1fr auto;
+-  gap: 6px 12px;
+-  font-size: 13px;
+-  margin: 0;
+-  padding: 10px 12px;
+-  border-radius: 9px;
+-  background: var(--paper-2);
++.drawer__title {
++  font-size: 16px;
++  font-weight: 600;
++  flex: 1;
+ }
+ 
+-.kv dt { color: var(--muted); }
+-
+-.kv dd { margin: 0; font: 700 13px var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+-
+-.detail-sec { margin-top: 15px; border-top: 1px solid var(--line-soft); padding-top: 12px; }
+-
+-.detail-sec h5 {
+-  margin: 0 0 8px;
+-  font-size: 11px;
++.drawer__progress {
+   color: var(--muted);
+-  text-transform: uppercase;
+-  letter-spacing: 0.02em;
++  font-size: 12px;
+ }
+ 
+-.tag {
+-  display: inline-flex;
++.drawer__alert {
++  display: flex;
+   align-items: center;
+-  gap: 6px;
+-  border: 1px solid var(--line);
+-  background: var(--card-2);
+-  border-radius: 999px;
+-  padding: 3px 10px;
+-  margin: 0 6px 6px 0;
+-  font-size: 11.5px;
+-  cursor: pointer;
++  justify-content: space-between;
++  gap: 12px;
++  padding: 8px 12px;
++  border: 1px solid var(--state-rework-fg);
++  border-radius: 8px;
++  color: var(--state-rework-fg);
+ }
+ 
+-.tag.is-hl {
+-  background: var(--accent-soft);
+-  border-color: var(--accent);
+-  color: var(--accent-text);
++.drawer__section {
++  border-top: 1px solid var(--border-soft);
++  padding-top: 12px;
+ }
+ 
+-.evt {
++.drawer__section h3 {
+   display: flex;
+-  gap: 8px;
+-  align-items: baseline;
+-  padding: 6px 8px;
+-  border-radius: 8px;
+-  font-size: 11.5px;
+-  cursor: pointer;
++  align-items: center;
++  gap: 6px;
++  font-size: 14px;
++  font-weight: 600;
++  color: var(--muted);
++  margin-bottom: 8px;
+ }
+ 
+-.evt:hover { background: var(--card-2); }
++.drawer__ac {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 12px;
++  padding: 4px 0;
++}
+ 
+-.evt.is-hl { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
+-.evt > span { min-width: 0; overflow-wrap: anywhere; }
++.drawer__ac-id {
++  font-weight: 500;
++}
+ 
+-.evt time {
++.drawer__ac-time {
+   color: var(--muted);
+-  font-variant-numeric: tabular-nums;
+-  flex-shrink: 0;
+-  font-size: 10.5px;
++  font-size: 12px;
+ }
+ 
+-.evt .v { margin-left: auto; font-weight: 700; flex-shrink: 0; }
+-
+-.v-pass { color: var(--good-ink); }
+-.v-fail { color: var(--rework-ink); }
+-
+-.callout {
+-  border: 1px solid var(--line-strong);
+-  border-radius: 10px;
+-  gap: 11px;
+-  margin-top: 12px;
+-  padding: 11px 12px 12px;
+-  display: flex;
++.drawer__agents {
++  color: var(--text);
+ }
+ 
+-.callout--warn { background: #fbe5bd; border-color: #d5b07a; }
++.drawer__event {
++  display: grid;
++  grid-template-columns: auto auto auto 1fr;
++  gap: 12px;
++  padding: 4px 0;
++  font-size: 12px;
++}
+ 
+-.callout__title { font-weight: 800; font-size: 12px; margin-bottom: 3px; }
++.drawer__event-time,
++.drawer__event-verdict {
++  color: var(--muted);
++}
+ 
+-.callout p { margin: 0; font-size: 12px; color: #6d4a0c; line-height: 1.5; }
++/* ===== 四态容器：覆盖看板区域，由 [data-state] 钩子与 state-* testid 选中 ===== */
+ 
+-.guide__nav {
++[data-state] {
++  min-height: 320px;
+   display: flex;
+-  justify-content: space-between;
+-  margin-top: 14px;
+-  padding-top: 10px;
+-  border-top: 1px solid var(--line-soft);
+-  flex: none;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 16px;
++  background: var(--surface-1);
++  border: 1px dashed var(--border);
++  border-radius: 8px;
+ }
+ 
+-.btn-ghost {
+-  border: 1.3px solid var(--ink-2);
+-  background: var(--card);
+-  height: 34px;
+-  box-shadow: 0 1.5px 0 var(--drop-2);
+-  border-radius: 8px;
+-  align-items: center;
+-  gap: 8px;
+-  padding: 0 14px;
+-  font-size: 12.5px;
+-  font-weight: 600;
+-  color: var(--ink);
+-  cursor: pointer;
+-  display: inline-flex;
++[data-state] > p {
++  color: var(--muted);
+ }
+ 
+-/* ---- 登录/引导 ---- */
++/* ===== 登录与首次引导 ===== */
++
+ .auth {
++  min-height: 100vh;
+   display: grid;
+   place-items: center;
+-  min-height: 100dvh;
+-  padding: 24px 16px;
+-  background: var(--paper);
++  padding: 24px;
+ }
+ 
+ .auth__card {
+-  width: min(100%, 400px);
+-  padding: clamp(22px, 5vw, 34px);
+-  border: 1px solid var(--line);
+-  border-radius: 18px;
+-  background: var(--card);
+-  box-shadow: var(--card-shadow);
++  width: 320px;
++  display: flex;
++  flex-direction: column;
++  gap: 12px;
++  padding: 24px;
++  background: var(--surface-2);
++  border: 1px solid var(--border);
++  border-radius: 8px;
+ }
+ 
+-.auth__heading {
++.auth__title {
+   display: flex;
+   align-items: center;
+-  gap: 12px;
+-  margin-bottom: 24px;
+-  padding-bottom: 17px;
+-  border-bottom: 1px solid var(--line-soft);
++  gap: 8px;
++  font-size: 16px;
++  font-weight: 600;
++  margin-bottom: 8px;
+ }
+ 
+-.auth__heading .brand__mark { width: 40px; height: 40px; font-size: 15px; }
+-.auth__brand { margin: 0; font: 750 27px / 1.2 var(--heading); }
+-
+-.auth__field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 15px; }
+-.auth__field label { font-size: 13px; color: var(--ink-2); font-weight: 700; }
++.auth__field {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++}
+ 
+-.auth__field input {
+-  border: 1px solid var(--line-strong);
+-  background: var(--paper-2);
+-  border-radius: 8px;
+-  height: 42px;
+-  padding: 0 12px;
+-  font-size: 14px;
+-  color: var(--ink);
++.auth__field > span {
++  font-size: 12px;
++  color: var(--muted);
+ }
+ 
+ .auth__error {
+-  padding: 9px 11px;
+-  margin-bottom: 12px;
+-  border-radius: 7px;
+-  background: var(--error-surface);
+-  color: var(--rework-ink);
++  color: var(--state-rework-fg);
++  font-size: 12px;
+ }
+ 
+-.auth__submit {
+-  width: 100%;
+-  height: 42px;
+-  border-radius: 8px;
+-  background: var(--accent);
+-  color: var(--accent-on);
+-  font-size: 14px;
+-  font-weight: 700;
+-  cursor: pointer;
++.auth__switch {
++  border: none;
++  background: none;
++  color: var(--accent);
++  padding: 4px 0;
++  align-self: flex-start;
+ }
+ 
+-.auth__submit:disabled { background: var(--accent-soft); color: var(--accent-text); cursor: default; }
+-.auth__submit:not(:disabled):hover { filter: brightness(1.13); }
+-
+-.auth__alternate {
+-  display: block;
+-  min-height: 34px;
+-  margin: 10px auto 0;
+-  padding-inline: 8px;
+-  border-radius: 7px;
+-  color: var(--accent-text);
+-  cursor: pointer;
++.auth__switch:hover {
++  background: transparent;
++  color: var(--accent-hover);
+ }
+ 
+-:is(.theme-btn, .tool, .btn-ghost, .auth__alternate):hover { background: var(--accent-soft); }
++/* ===== 管理员页 ===== */
+ 
+-@media (max-width: 1100px), (max-height: 640px) {
+-  body { height: auto; min-height: 100dvh; }
+-  .window { min-height: 100dvh; }
+-  .body { grid-template-columns: 190px minmax(0, 1fr); }
+-  .stage { min-height: 380px; }
+-  .rail { grid-column: 2; }
++.admin__message {
++  margin: 12px 24px 0;
++  color: var(--state-rework-fg);
++  font-size: 12px;
+ }
+ 
+-@media (max-width: 680px) {
+-  .topbar { height: 54px; }
+-  .topnav { display: none; }
+-  .body { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-top: 10px; }
+-  .sidebar { max-height: 224px; padding: 12px; }
+-  .stage { min-height: 360px; }
+-  .stage__toolbar { padding-inline: 8px; }
+-  .rail { grid-column: auto; }
++.admin__body {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 24px;
++  padding: 16px 24px 24px;
++  align-items: flex-start;
+ }
+ 
+-/* ---- SVG 动效 ---- */
+-.pkt-ring { animation: pulse 1.3s ease-out infinite; }
+-
+-@keyframes pulse {
+-  0% { r: 6; opacity: 0.55; }
+-  100% { r: 30; opacity: 0; }
++.admin__panel {
++  flex: 1 1 380px;
++  display: flex;
++  flex-direction: column;
++  gap: 16px;
++  padding: 16px;
++  background: var(--surface-2);
++  border: 1px solid var(--border);
++  border-radius: 8px;
+ }
+ 
+-.dash-move { animation: dashmv 1.1s linear infinite; }
+-
+-@keyframes dashmv {
+-  to { stroke-dashoffset: -19; }
++.admin__panel h2 {
++  font-size: 16px;
++  font-weight: 600;
+ }
+ 
+-/* 打字机:纸逐行打出、字车左右滑动、字锤敲击 */
+-.tw-line { animation: tline 3.6s linear infinite; }
++.admin__table {
++  width: 100%;
++  border-collapse: collapse;
++}
+ 
+-@keyframes tline {
+-  0% { stroke-dashoffset: var(--tw); opacity: 1; }
+-  20% { stroke-dashoffset: 0; opacity: 1; }
+-  80% { stroke-dashoffset: 0; opacity: 1; }
+-  90% { stroke-dashoffset: var(--tw); opacity: 0; }
+-  100% { stroke-dashoffset: var(--tw); opacity: 0; }
++.admin__table th {
++  text-align: left;
++  color: var(--muted);
++  font-size: 12px;
++  font-weight: 400;
++  padding: 6px 8px;
++  border-bottom: 1px solid var(--border);
+ }
+ 
+-.tw-knob { animation: twknob 2.4s ease-in-out infinite; }
++.admin__table td {
++  padding: 6px 8px;
++  border-bottom: 1px solid var(--border-soft);
++}
+ 
+-@keyframes twknob {
+-  0%, 100% { transform: translateX(-26px); }
+-  50% { transform: translateX(26px); }
++.admin__form {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
+ }
+ 
+-.tw-bar { animation: twbar 1.2s ease-out infinite; opacity: 0; }
++.admin__form label,
++.admin__field {
++  display: flex;
++  flex-direction: column;
++  gap: 4px;
++}
+ 
+-@keyframes twbar {
+-  0% { opacity: 0; transform: translateY(0); }
+-  25% { opacity: 1; transform: translateY(-8px); }
+-  45% { opacity: 1; transform: translateY(-8px); }
+-  75%, 100% { opacity: 0; transform: translateY(0); }
++.admin__form label > span,
++.admin__field > span {
++  font-size: 12px;
++  color: var(--muted);
+ }
+ 
+-.spin { animation: center-spin 0.8s linear infinite; }
++.admin__form .btn--primary {
++  align-self: flex-start;
++}
+ 
+-@keyframes center-spin {
+-  to { transform: rotate(360deg); }
++.admin__checks {
++  display: flex;
++  flex-direction: column;
++  gap: 8px;
+ }
+ 
+-@media (prefers-reduced-motion: reduce) {
+-  .pkt-ring, .dash-move, .tw-line, .tw-knob, .tw-bar, .spin { animation: none; }
+-  .mod__chev { transition: none; }
++.admin__check {
++  display: flex;
++  align-items: center;
++  gap: 8px;
+ }

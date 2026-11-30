@@ -1,0 +1,11 @@
+center-web/index.html
+center-web/package-lock.json
+center-web/package.json
+center-web/src/api.ts
+center-web/src/App.tsx
+center-web/src/canvas.tsx
+center-web/src/panels.tsx
+center-web/src/scene.tsx
+center-web/src/styles.css
+center-web/src/useBoardData.ts
+tests/ui.e2e.mjs

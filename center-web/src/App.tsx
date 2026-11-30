@@ -1,46 +1,68 @@
+/* 页面层：App（会话探测与页面切换）、AuthView（登录与首次管理员引导）、
+   BoardPage（看板页组装）、AdminView（用户与项目授权维护）。
+   组件职责见 design.md「架构与职责」；呈现文案逐字取自 spec.md「异常边界」与 design.md 第 6 节。 */
+
 import { useCallback, useEffect, useState } from "react";
+import { ArrowLeft, Boxes, LogIn, Save, UserPlus } from "lucide-react";
 import { api } from "./api";
-import type { Board, BoardCard, TaskDetail } from "./api";
-import { Tree, Guide } from "./panels";
-import { Canvas, VB, clampZoom } from "./canvas";
-import type { Camera, Selection } from "./canvas";
-import { Defs, IsoBox, IsoGrid, PillOver, Typewriter, STATE } from "./scene";
+import type { Grants, Project, UserRow } from "./api";
+import { useBoardData } from "./useBoardData";
+import { DetailDrawer, KanbanBoard, Legend, ListView, StateOverlay, StatsStrip, Topbar } from "./panels";
 
-/* 三栏任务画布页:spec 规则 1–13。
-   树 ← /board(不变);详情 ← detail 接口;画布 ← 详情数据。
-   四态:树/画布/详情各自挂;403 三栏统一且不再发详情请求(spec 规则 12)。 */
+/* 图标：lucide-react，16px、strokeWidth 1.75，颜色经 .icon 类取 muted/accent 语义变量 */
+const ICON_PROPS = { className: "icon", size: 16, strokeWidth: 1.75 } as const;
 
-type LoadStatus = "loading" | "ok" | "error" | "empty" | "forbidden" | "notfound";
+/* App：探测会话（GET /projects 401 → 登录页）；在登录页、看板页、管理员页之间切换 */
+export default function App() {
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [role, setRole] = useState<"admin" | "user">("user");
+  const [page, setPage] = useState<"board" | "admin">("board");
 
-const AUTH_ERRORS: Record<string, string> = {
-  invalid_credentials: "账号或口令错误",
-  invalid_request: "请输入 1–64 个字符的账号和 8–256 个字符的口令。",
-  account_locked: "尝试次数过多，账号已临时锁定。请稍后再试。",
-  network_error: "无法连接任务中心。请检查服务后重试。",
-  conflict: "任务中心已初始化。请返回登录。",
-};
+  useEffect(() => {
+    void (async () => {
+      const res = await api.projects();
+      if (res.status !== 200) {
+        setAuthed(false);
+        return;
+      }
+      /* 管理员入口只对 admin 会话显示：以 /admin/users 探测角色（403 → 普通用户） */
+      const admin = await api.adminUsers();
+      setRole(admin.status === 200 ? "admin" : "user");
+      setAuthed(true);
+    })();
+  }, []);
 
-/* /board HTTP 状态 → 树状态(spec 四态覆盖表) */
-function boardStatus(status: number, data: Board | null): LoadStatus {
-  if (status === 0 || status >= 500) return "error";
-  if (status === 401) return "error"; /* 会话失效回到登录由 App 级处理 */
-  if (status === 403) return "forbidden";
-  if (status === 404) return "notfound";
-  if (data && data.modules.every((m) => m.cards.length === 0)) return "empty";
-  return "ok";
+  if (authed === null)
+    return null;
+  if (!authed) {
+    return (
+      <AuthView onDone={(nextRole) => {
+        setRole(nextRole);
+        setPage("board");
+        setAuthed(true);
+      }} />
+    );
+  }
+  if (page === "admin" && role === "admin")
+    return <AdminView onBack={() => setPage("board")} />;
+  return (
+    <BoardPage
+      role={role}
+      onOpenAdmin={() => setPage("admin")}
+      onLogout={async () => {
+        await api.logout();
+        setPage("board");
+        setAuthed(false);
+      }}
+      onUnauthorized={() => setAuthed(false)}
+    />
+  );
 }
 
-function detailStatus(status: number): LoadStatus {
-  if (status === 0 || status >= 500) return "error";
-  if (status === 403) return "forbidden";
-  if (status === 404) return "empty";
-  return "ok";
-}
-
-/* 登录 / 首次引导(bootstrap admin) */
-function AuthView({ onDone }: { onDone: () => void }) {
+/* AuthView：一屏一表单；两模式用文字链接互切；文案按 design.md 第 6 节 */
+function AuthView({ onDone }: { onDone: (role: "admin" | "user") => void }) {
   const [mode, setMode] = useState<"login" | "bootstrap">("login");
-  const [username, setUsername] = useState("admin");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState("");
@@ -56,346 +78,267 @@ function AuthView({ onDone }: { onDone: () => void }) {
           setBusy(false);
           return;
         }
-        const res = await fetch("/api/v1/bootstrap/admin", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username, password }),
-        });
-        if (res.status !== 201 && res.status !== 200) {
-          const body = (await res.json().catch(() => ({}))) as { error?: string };
-          setError(AUTH_ERRORS[body.error ?? ""] ?? `创建管理员失败（${res.status}）`);
+        const boot = await api.bootstrapAdmin(username.trim(), password);
+        if (boot.status === 409) {
+          setError("任务中心已初始化");
+          setMode("login");
+          setBusy(false);
+          return;
+        }
+        if (boot.status !== 201) {
+          setError(boot.status === 422 ? "账号或口令格式错误" : "加载失败");
           setBusy(false);
           return;
         }
       }
-      const login = await api.login(username, password);
-      if (login.status === 200) onDone();
-      else setError(AUTH_ERRORS[login.error ?? ""] ?? `登录失败（${login.status}）`);
-    } catch {
-      setError(AUTH_ERRORS.network_error);
-    } finally {
+      const login = await api.login(username.trim(), password);
+      if (login.status === 200 && login.data) {
+        onDone(login.data.role);
+        return;
+      }
+      setError(login.status === 401 ? "账号或口令错误"
+        : login.status === 422 ? "账号或口令格式错误"
+        : login.status === 429 ? "账号已锁定，请稍后重试"
+        : "加载失败");
+    }
+    finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="auth">
-      <form className="auth__card" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-        <div className="auth__heading">
-          <span className="brand__mark" aria-hidden="true">23</span>
-          <h1 className="auth__brand">{mode === "login" ? "任务中心" : "创建管理员"}</h1>
-        </div>
-        <div className="auth__field">
-          <label htmlFor="auth-username">账号</label>
-          <input id="auth-username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
-        </div>
-        <div className="auth__field">
-          <label htmlFor="auth-password">口令</label>
-          <input id="auth-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === "login" ? "current-password" : "new-password"} />
-        </div>
+    <div className="auth" data-testid="login-view">
+      <form className="auth__card" onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}>
+        <h1 className="auth__title"><Boxes {...ICON_PROPS} />{mode === "login" ? "任务中心" : "任务中心 · 创建管理员"}</h1>
+        <label className="auth__field">
+          <span>账号</span>
+          <input value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" />
+        </label>
+        <label className="auth__field">
+          <span>口令</span>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={mode === "login" ? "current-password" : "new-password"}
+          />
+        </label>
         {mode === "bootstrap" && (
-          <div className="auth__field">
-            <label htmlFor="auth-confirm">确认口令</label>
-            <input id="auth-confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
-          </div>
+          <label className="auth__field">
+            <span>确认口令</span>
+            <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
+          </label>
         )}
-        {error && <div className="auth__error" role="alert">{error}</div>}
-        <button className="auth__submit" type="submit" disabled={busy || password.length === 0}>
-          {mode === "login" ? "登录" : "创建并登录"}
+        {error && <p className="auth__error" role="alert">{error}</p>}
+        <button className="btn btn--primary" type="submit" disabled={busy || password.length === 0}>
+          {mode === "login" ? <LogIn {...ICON_PROPS} /> : <UserPlus {...ICON_PROPS} />}
+          {mode === "login" ? "登录" : "创建管理员"}
         </button>
-        <button type="button" className="auth__alternate" disabled={busy} onClick={() => {
-          setMode(mode === "login" ? "bootstrap" : "login");
-          setError("");
-        }}>
-          {mode === "login" ? "首次使用？创建管理员" : "返回登录"}
+        <button
+          type="button"
+          className="auth__switch"
+          onClick={() => {
+            setMode(mode === "login" ? "bootstrap" : "login");
+            setError("");
+          }}
+        >
+          {mode === "login" ? "创建管理员" : "返回登录"}
         </button>
       </form>
     </div>
   );
 }
 
-/* 时间线:关联事情 time 降序(spec 规则 5),点条目 = 点对应事件节点(spec 规则 10) */
-function Timeline(props: {
-  detail: TaskDetail;
-  selected: Selection;
-  onSelect: (sel: Selection) => void;
+/* BoardPage：顶栏 + 统计条/图例 + 看板或列表 + 四态覆盖 + 详情抽屉 */
+function BoardPage(props: {
+  role: "admin" | "user";
+  onOpenAdmin: () => void;
+  onLogout: () => void;
+  onUnauthorized: () => void;
 }) {
-  const { detail, selected, onSelect } = props;
+  const { role, onOpenAdmin, onLogout, onUnauthorized } = props;
+  const data = useBoardData(onUnauthorized);
+  const openDrawer = data.drawer.open;
+  const ready = data.status === "ok" && data.board !== null;
   return (
-    <div className="timeline">
-      <div className="timeline__head">
-        关联事情
-        <span className="timeline__count">{detail.events.length} 条</span>
-      </div>
-      <div className="timeline__steps">
-        <div className="timeline__rail" />
-        {detail.events.map((ev, i) => (
-          <button
-            key={ev.id}
-            type="button"
-            aria-pressed={selected?.kind === "event" && selected.id === ev.id}
-            className={selected?.kind === "event" && selected.id === ev.id ? "timeline__step is-on" : "timeline__step"}
-            onClick={() => onSelect(selected?.kind === "event" && selected.id === ev.id ? null : { kind: "event", id: ev.id })}
-          >
-            <span className="timeline__dot">{i + 1}</span>
-            <span className="timeline__label">{ev.operator} · {ev.summary}</span>
-          </button>
-        ))}
-      </div>
+    <div className="app">
+      <Topbar data={data} role={role} onOpenAdmin={onOpenAdmin} onLogout={onLogout} />
+      <main className="board-page">
+        {ready && data.board ? (
+          <>
+            <StatsStrip board={data.board} />
+            <Legend />
+            {data.view === "kanban"
+              ? <KanbanBoard data={data} onOpen={openDrawer} />
+              : <ListView data={data} onOpen={openDrawer} />}
+          </>
+        ) : (
+          <StateOverlay status={data.status} onRetry={data.refresh} onReloadAll={data.reloadAll} />
+        )}
+      </main>
+      <DetailDrawer drawer={data.drawer} />
     </div>
   );
 }
 
-/* 画布四态覆盖层(SVG):loading/empty/error/forbidden */
-function StageState({ kind, onRetry }: { kind: "loading" | "empty" | "error" | "forbidden"; onRetry?: () => void }) {
-  return (
-    <div className="stage__state is-on">
-      <div style={{ display: "grid", placeItems: "center" }}>
-        {kind === "loading" && (
-          <svg width={420} height={260} viewBox="0 0 420 260">
-            <Defs />
-            <IsoGrid />
-            <g transform="translate(210 120)">
-              <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" lines={["加载中…"]} small />
-              <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" small />
-              <path d="M-44,12 L44,12" fill="none" stroke="var(--ink)" strokeWidth={1.9} strokeDasharray="5,4.5" className="dash-move" />
-            </g>
-          </svg>
-        )}
-        {kind === "empty" && (
-          <svg width={420} height={260} viewBox="0 0 420 260">
-            <Defs />
-            <IsoGrid />
-            <g transform="translate(210 110)">
-              <Typewriter x={0} y={0} />
-              <PillOver x={0} y={76} text="暂无关联事情" tone="gray" icon="inbox" />
-              <text y={110} textAnchor="middle" fontSize={12} fontWeight={600} fill="var(--muted)">该任务卡还没有上报事件</text>
-            </g>
-          </svg>
-        )}
-        {kind === "error" && (
-          <svg width={420} height={260} viewBox="0 0 420 260">
-            <Defs />
-            <IsoGrid />
-            <g transform="translate(210 110)">
-              <IsoBox x={-90} y={0} hw={42} dy={21} h={34} color="gray" icon="package" small />
-              <IsoBox x={90} y={0} hw={42} dy={21} h={34} color="gray" icon="zap" small />
-              <path d="M-44,12 L-12,12" fill="none" stroke="#c0392b" strokeWidth={1.9} strokeLinecap="round" markerEnd="url(#arrow)" />
-              <path d="M0,4 l7,7 M7,4 l-7,7" stroke="#c0392b" strokeWidth={2.4} strokeLinecap="round" fill="none" />
-              <PillOver x={0} y={64} text="加载失败" tone="red" icon="alert" />
-              <text y={96} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">详情接口失败 · 可重试</text>
-            </g>
-          </svg>
-        )}
-        {kind === "forbidden" && (
-          <svg width={420} height={260} viewBox="0 0 420 260">
-            <Defs />
-            <IsoGrid />
-            <g transform="translate(210 110)">
-              <IsoBox x={0} y={0} hw={52} dy={26} h={42} color="gray" icon="lock" />
-              <PillOver x={0} y={66} text="无访问权限" tone="red" icon="lock" />
-              <text y={100} textAnchor="middle" fontSize={11.5} fontWeight={600} fill="var(--muted)">未授权该项目 · 403</text>
-            </g>
-          </svg>
-        )}
-        {kind === "error" && onRetry && (
-          <button className="tool" onClick={onRetry}>点击重试</button>
-        )}
-      </div>
-    </div>
-  );
-}
+/* AdminView：只在 admin 会话渲染；用户与项目授权两区，实心主操作只有「新增」（design.md 4.8） */
+function AdminView({ onBack }: { onBack: () => void }) {
+  const [users, setUsers] = useState<UserRow[] | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [projectId, setProjectId] = useState("");
+  const [grants, setGrants] = useState<Grants | null>(null);
+  const [checked, setChecked] = useState<Set<number>>(new Set());
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [role, setRole] = useState("user");
+  const [message, setMessage] = useState("");
 
-export default function App() {
-  /* 会话:无 /boot 接口,用 /projects 探测;401 → 登录页 */
-  const [authed, setAuthed] = useState<boolean | null>(null);
-  const [projectId, setProjectId] = useState<string | null>(null);
+  const loadUsers = useCallback(async () => {
+    const res = await api.adminUsers();
+    if (res.status === 200)
+      setUsers(res.data ?? []);
+  }, []);
 
-  const [board, setBoard] = useState<Board | null>(null);
-  const [boardStat, setBoardStat] = useState<LoadStatus>("loading");
-
-  const [taskId, setTaskId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<TaskDetail | null>(null);
-  const [detailStat, setDetailStat] = useState<LoadStatus>("loading");
-
-  const [selected, setSelected] = useState<Selection>(null);
-  const [cam, setCam] = useState<Camera>({ x: 0, y: 0, s: 1 });
-
-  const loadProjects = useCallback(async () => {
-    const res = await api.projects();
-    if (res.status === 401) {
-      setAuthed(false);
-      return;
-    }
-    setAuthed(true);
-    /* 网络/5xx 失败:保留现有 projectId,不清空(否则重试变 no-op);
-       尚无项目时把树置 error,让重试按钮出现 */
-    if (res.status !== 200) {
-      setBoardStat((s) => (s === "loading" ? "error" : s));
-      return;
-    }
-    const list = res.data ?? [];
-    setProjectId(list[0]?.id ?? null);
-  }, [setBoardStat]);
-
-  useEffect(() => {
-    loadProjects();
-  }, [loadProjects]);
-
-  /* 树:/board */
-  const loadBoard = useCallback(async (pid: string) => {
-    setBoardStat("loading");
-    setBoard(null);
-    setTaskId(null);
-    setDetail(null);
-    setSelected(null);
-    setCam({ x: 0, y: 0, s: 1 });
-    const res = await api.board(pid);
-    const data = res.data ?? null;
-    setBoard(data);
-    setBoardStat(boardStatus(res.status, data));
-    if (res.status === 200 && data) {
-      const first = data.modules.flatMap((m) => m.cards)[0];
-      if (first) setTaskId(first.id);
+  const loadGrants = useCallback(async (pid: string) => {
+    const res = await api.grants(pid);
+    if (res.status === 200 && res.data) {
+      setGrants(res.data);
+      setChecked(new Set(res.data.user_ids));
     }
   }, []);
 
   useEffect(() => {
-    if (projectId) loadBoard(projectId);
-  }, [projectId, loadBoard]);
-
-  /* 详情:403 时不再发请求(spec 规则 12 由树状态门控) */
-  const loadDetail = useCallback(async (tid: string) => {
-    if (!projectId) return;
-    setDetailStat("loading");
-    setDetail(null);
-    setSelected(null);
-    setCam({ x: 0, y: 0, s: 1 }); /* spec 规则 11:切卡视角复位 */
-    const res = await api.detail(projectId, tid);
-    setDetail(res.data ?? null);
-    setDetailStat(detailStatus(res.status));
-  }, [projectId]);
+    void loadUsers();
+    void (async () => {
+      const res = await api.projects();
+      if (res.status === 200) {
+        const list = res.data ?? [];
+        setProjects(list);
+        if (list[0])
+          setProjectId(list[0].id);
+      }
+    })();
+  }, [loadUsers]);
 
   useEffect(() => {
-    if (taskId) loadDetail(taskId);
-  }, [taskId, loadDetail]);
+    if (projectId)
+      void loadGrants(projectId);
+  }, [projectId, loadGrants]);
 
-  const pickCard = (card: BoardCard) => {
-    /* 连续点击只保留最后一次(spec 操作约束) */
-    setTaskId(card.id);
+  const submitUser = async () => {
+    setMessage("");
+    const res = await api.createUser(username.trim(), password, role);
+    if (res.status === 201) {
+      /* 新用户进入勾选清单时不在授权内，无需重拉授权（勾选状态不受影响） */
+      setUsername("");
+      setPassword("");
+      await loadUsers();
+      return;
+    }
+    setMessage(res.status === 409 ? "账号已存在"
+      : res.status === 422 ? "账号或口令格式错误"
+      : res.status === 403 ? "无访问权限"
+      : "加载失败");
   };
 
-  const refreshAll = useCallback(() => {
-    loadProjects();
-    if (projectId) loadBoard(projectId);
-  }, [loadProjects, projectId, loadBoard]);
-
-  /* 树重试:/projects 未成功时先探测项目,再拉 board */
-  const retryTree = useCallback(() => {
-    if (projectId) {
-      loadBoard(projectId);
-    } else {
-      loadProjects();
+  const saveGrants = async () => {
+    if (!projectId)
+      return;
+    setMessage("");
+    /* 首次授权场景传空字符串，服务端只在已有值时比较（2026-11-21 U-007 定案） */
+    const res = await api.putGrants(projectId, [...checked], grants?.updated_at ?? "");
+    if (res.status === 200) {
+      await loadGrants(projectId);
+      return;
     }
-  }, [projectId, loadBoard, loadProjects]);
+    if (res.status === 409) {
+      setMessage("数据已变更，请刷新");
+      await loadGrants(projectId);
+      return;
+    }
+    setMessage(res.status === 404 ? "项目不存在"
+      : res.status === 422 ? "授权数据格式错误"
+      : res.status === 403 ? "无访问权限"
+      : "加载失败");
+  };
 
-  if (authed === null) return null;
-  if (!authed) return <AuthView onDone={() => { setAuthed(true); loadProjects(); }} />;
-
-  const live = detailStat === "ok" && detail !== null && boardStat === "ok";
-  const canvasState = boardStat === "loading" ? "loading"
-    : boardStat === "forbidden" ? "forbidden"
-    : boardStat === "empty" ? "empty"
-    : boardStat === "notfound" ? "empty"
-    : boardStat === "error" ? "error"
-    : detailStat === "loading" ? "loading"
-    : detailStat === "forbidden" ? "forbidden"
-    : detailStat === "error" ? "error"
-    : detail && detail.events.length === 0 ? "empty"
-    : "live";
+  const toggle = (id: number) => {
+    setChecked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id))
+        next.delete(id);
+      else
+        next.add(id);
+      return next;
+    });
+  };
 
   return (
-    <div className="window">
+    <div className="admin" data-testid="admin-view" data-panel="admin">
       <header className="topbar">
-        <span className="brand"><span className="brand__mark" aria-hidden="true">23</span>任务中心</span>
-        <span className="topnav">看板</span>
-        <div className="topbar__user">
-          <button className="theme-btn" onClick={() => {
-            const html = document.documentElement;
-            html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
-          }}>明/暗</button>
-          <button className="theme-btn" onClick={async () => { await api.logout(); setAuthed(false); }}>退出</button>
-        </div>
+        <span className="topbar__brand">任务中心 · 管理员</span>
+        <span className="topbar__spacer" />
+        <button type="button" className="btn btn--ghost" onClick={onBack}><ArrowLeft {...ICON_PROPS} />返回看板</button>
       </header>
-      <div className="body">
-        <Tree
-          board={board}
-          status={boardStat === "notfound" ? "empty" : (boardStat as "loading" | "ok" | "error" | "empty" | "forbidden")}
-          activeTaskId={taskId}
-          onPick={pickCard}
-          onRetry={retryTree}
-        />
-        <section className="sheet">
-          <div className="lesson-head">
-            {projectId && <div className="lesson-head__crumb">{projectId}</div>}
-            <div className="lesson-head__row">
-              <h1>{detail?.name ?? (taskId ? taskId.split(":").pop() : "任务画布")}</h1>
-              {detail && <span className={`chapter chapter--${STATE[detail.state].tone}`}>{STATE[detail.state].text}</span>}
-            </div>
-          </div>
-          <div className="stage">
-            {canvasState === "live" && detail && (
-              <div className="stage__toolbar">
-                <div className="stage__hud">
-                  <div className="chip"><span className="chip__label">进度</span><span className="chip__value">{detail.progress === null ? "—" : `${detail.progress}%`}</span></div>
-                  <div className="chip"><span className="chip__label">验收条件</span><span className="chip__value">{detail.acs.length}</span></div>
-                  <div className="chip"><span className="chip__label">参与 Agent</span><span className="chip__value">{detail.agents.length}</span></div>
-                  <div className="chip"><span className="chip__label">关联事情</span><span className="chip__value">{detail.events.length}</span></div>
-                </div>
-                <div className="stage__tools" role="group" aria-label="画布缩放">
-                  <button className="tool" aria-label="放大" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 1.25) }))}>＋</button>
-                  <button className="tool" aria-label="缩小" onClick={() => setCam((c) => ({ ...c, s: clampZoom(c.s * 0.8) }))}>－</button>
-                  <button className="tool" onClick={() => setCam({ x: 0, y: 0, s: 1 })}>适配</button>
-                  <span className="stage__zoom" data-zoom={cam.s}>{Math.round(cam.s * 100)}%</span>
-                </div>
-              </div>
-            )}
-            <div className="stage__drawing">
-              {detail && (
-                <Canvas
-                  key={taskId ?? "none"}
-                  detail={detail}
-                  cam={cam}
-                  onCam={setCam}
-                  selected={selected}
-                  onSelect={setSelected}
-                />
-              )}
-              {canvasState === "live" && detail && (
-                <div className="stage__legend">
-                  <span><i className="dot" style={{ background: "#f3b47f" }} />任务卡</span>
-                  <span><i className="dot" style={{ background: "#b3d79f" }} />验收条件</span>
-                  <span><i className="dot" style={{ background: "#a9c5e8" }} />参与 Agent</span>
-                  <span><i className="dot" style={{ background: "#cbbae6" }} />关联事情</span>
-                </div>
-              )}
-              {canvasState !== "live" && <StageState kind={canvasState} onRetry={canvasState === "error" ? () => { if (taskId) loadDetail(taskId); else if (projectId) loadBoard(projectId); } : undefined} />}
-            </div>
-          </div>
-          {live && detail && <Timeline detail={detail} selected={selected} onSelect={setSelected} />}
+      {message && <p className="admin__message" role="alert">{message}</p>}
+      <main className="admin__body">
+        <section className="admin__panel">
+          <h2>用户</h2>
+          <table className="admin__table">
+            <thead>
+              <tr><th>账号</th><th>角色</th></tr>
+            </thead>
+            <tbody>
+              {(users ?? []).map((u) => (
+                <tr key={u.id}>
+                  <td>{u.username}</td>
+                  <td>{u.role === "admin" ? "管理员" : "普通用户"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <form className="admin__form" onSubmit={(e) => {
+            e.preventDefault();
+            void submitUser();
+          }}>
+            <label><span>账号</span>
+              <input id="admin-username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" />
+            </label>
+            <label><span>口令</span>
+              <input id="admin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
+            </label>
+            <label><span>角色</span>
+              <select id="admin-role" value={role} onChange={(e) => setRole(e.target.value)}>
+                <option value="user">普通用户</option>
+                <option value="admin">管理员</option>
+              </select>
+            </label>
+            <button className="btn btn--primary" type="submit"><UserPlus {...ICON_PROPS} />新增</button>
+          </form>
         </section>
-        <Guide
-          detail={detail}
-          status={boardStat === "forbidden" ? "forbidden" : boardStat === "loading" ? "loading" : boardStat === "error" ? "error" : (detailStat as "ok" | "error" | "empty" | "forbidden")}
-          selected={selected}
-          onSelect={setSelected}
-          onRetry={() => taskId ? loadDetail(taskId) : projectId && loadBoard(projectId)}
-          onRefresh={refreshAll}
-        />
-      </div>
+        <section className="admin__panel">
+          <h2>项目授权</h2>
+          <label className="admin__field"><span>项目</span>
+            <select id="grant-project" value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </label>
+          <div className="admin__checks">
+            {(users ?? []).map((u) => (
+              <label key={u.id} className="admin__check">
+                <input type="checkbox" checked={checked.has(u.id)} onChange={() => toggle(u.id)} />
+                <span>{u.username}</span>
+              </label>
+            ))}
+          </div>
+          <button type="button" className="btn btn--ghost" onClick={() => void saveGrants()}><Save {...ICON_PROPS} />保存</button>
+        </section>
+      </main>
     </div>
   );
 }
-
-/* 防止 tree-shaking 误删仅类型引用(无实际用途时删除) */
-void VB;

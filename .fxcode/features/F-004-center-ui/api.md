@@ -168,7 +168,7 @@
 |---|---|---|---|---|---|
 | Path | `project_id` | string | 是 | 无 | 已存在的项目 id |
 | Cookie | `center_session` | string | 是 | 无 | 登录时签发的令牌 |
-| Query | `view` | string | 否 | `canvas` | `canvas` / `list` |
+| Query | `view` | string | 否 | `kanban` | `kanban` / `list`；服务端不读取该参数 |
 
 ### 响应结果
 
@@ -197,7 +197,7 @@
 
 `state` 枚举：`passed` / `active` / `rework` / `not_started`。`progress` 为 `number | null`；无结论时为 `null`，页面显示「—」。`board_time` 与 `last_event_time` 为服务端计算值，不落库；`board_time` 与落库列 `projects.updated_at` 不同名。「未测」数量为 `total - passed - rework`，不新增字段。
 
-`view` 只选择前端展示方式：`canvas` 为画布视图，`list` 为列表视图。两种视图返回同一份 JSON，不增删字段，不保存视图状态或画布视角。画布的平移、缩放与重置只在浏览器内生效。不提供流水线视图。
+`view` 只在浏览器内选择展示方式：`kanban` 为看板视图，`list` 为列表视图。服务端不读取该参数，任意取值返回同一份 JSON，不增删字段，不保存视图状态。不提供流水线视图。
 
 ### 状态码
 

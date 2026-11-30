@@ -1,0 +1,154 @@
+{
+  "feature": "F-004-center-ui",
+  "roles": {
+    "implementer": "developer",
+    "approver": "御零使"
+  },
+  "artifacts": {
+    "p1": [
+      ".fxcode/features/F-004-center-ui/need.md"
+    ],
+    "p2": [
+      ".fxcode/features/F-004-center-ui/spec.md"
+    ],
+    "p3": [
+      ".fxcode/features/F-004-center-ui/model.md"
+    ],
+    "p4": [
+      ".fxcode/features/F-004-center-ui/design.md",
+      ".fxcode/features/F-004-center-ui/tasks.md"
+    ],
+    "p5": [
+      ".fxcode/features/F-004-center-ui/review-design.json",
+      ".fxcode/features/F-004-center-ui/review-design.md"
+    ],
+    "p7": [
+      ".fxcode/features/F-004-center-ui/integration.md",
+      ".fxcode/features/F-004-center-ui/acceptance.md"
+    ],
+    "p8": [
+      ".fxcode/delivery/F-004-center-ui/signoff.json",
+      ".fxcode/delivery/F-004-center-ui/manifest.json",
+      ".fxcode/delivery/F-004-center-ui/acceptance/checklist.md",
+      ".fxcode/delivery/F-004-center-ui/acceptance/feedback.md"
+    ]
+  },
+  "acceptance": {
+    "AC-005": {
+      "tests": [
+        "tests/ui.e2e.mjs"
+      ],
+      "source": [
+        "center-web/src/App.tsx",
+        "center-web/src/styles.css",
+        "center-web/src/panels.tsx",
+        "center-web/src/api.ts"
+      ],
+      "command": [
+        "env",
+        "UI_FOCUS=AC-005",
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/ui.e2e.mjs"
+      ],
+      "case": "AC-005"
+    },
+    "AC-006": {
+      "tests": [
+        "tests/ui.e2e.mjs"
+      ],
+      "source": [
+        "center-web/src/App.tsx",
+        "center-web/src/styles.css",
+        "center-web/src/panels.tsx",
+        "center-web/src/api.ts"
+      ],
+      "command": [
+        "env",
+        "UI_FOCUS=AC-006",
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/ui.e2e.mjs"
+      ],
+      "case": "AC-006"
+    },
+    "AC-007": {
+      "tests": [
+        "tests/ui.e2e.mjs"
+      ],
+      "source": [
+        "center-server/src/index.mts",
+        "center-web/src/App.tsx",
+        "center-web/src/styles.css",
+        "center-web/src/panels.tsx",
+        "center-web/src/api.ts"
+      ],
+      "command": [
+        "env",
+        "UI_FOCUS=AC-007",
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/ui.e2e.mjs"
+      ],
+      "case": "ui-AC-007"
+    },
+    "AC-008": {
+      "tests": [
+        "tests/ui.e2e.mjs"
+      ],
+      "source": [
+        "center-server/src/index.mts",
+        "center-web/src/App.tsx",
+        "center-web/src/styles.css",
+        "center-web/src/panels.tsx",
+        "center-web/src/api.ts"
+      ],
+      "command": [
+        "env",
+        "UI_FOCUS=AC-008",
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/ui.e2e.mjs"
+      ],
+      "case": "ui-AC-008"
+    }
+  },
+  "checks": {
+    "p7": {
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/center-server.test.mjs",
+        "tests/ui.e2e.mjs"
+      ],
+      "inputs": [
+        "tests/center-server.test.mjs",
+        "tests/ui.e2e.mjs",
+        "center-server/src/index.mts",
+        "center-web/src/App.tsx",
+        "center-web/src/styles.css",
+        "center-web/src/panels.tsx",
+        "center-web/src/api.ts"
+      ],
+      "cases": {
+        "AC-005": [
+          "AC-005"
+        ],
+        "AC-006": [
+          "AC-006"
+        ],
+        "AC-007": [
+          "AC-007"
+        ],
+        "AC-008": [
+          "AC-008"
+        ]
+      }
+    }
+  }
+}
