@@ -13,15 +13,14 @@ description: fxcode Spec 开发技能包。用户要求安装、接入、启用�
 
 ### 升级已接入的项目
 
-用户说「升级 fxcode」「更新规范副本」「升级到最新规范」时，按第三节步骤 1、2、3 取包和定宿主，然后运行一步升级：
+用户说「升级」「升级 fxcode」「更新规范副本」「升级到最新规范」时，Agent 直接执行升级。对用户只回报结果，不要求用户运行命令、不说明调用细节。按第三节步骤 1、2 取包，再按步骤 3 确定宿主。用户没有指定宿主时，用当前 Agent 自身作为宿主。
 
-```sh
-sh <安装包>/install.sh . --agent <宿主> --upgrade
-```
+Agent 调用安装包完成升级。安装入口：
 
-Windows 运行 `& '<安装包>\install.ps1' . -Agent <宿主> -Upgrade`。
+- POSIX：`install.sh . --agent <宿主> --upgrade`
+- Windows：`install.ps1 . -Agent <宿主> -Upgrade`
 
-1. 用户要求升级时，直接执行。用户只要求预览时，加 `--check`。
+1. 用户要求升级时，Agent 直接执行。用户只要求预览时，加 `--check`。用户说「升级」但没有更多限定，按正式升级处理。
 2. 检查报告的 `selfcheck` 和 `hints`。升级后 `selfcheck` 必须为 `passed`。
 3. 同步技能副本。组队与派工技能（fxcode-team、fxcode-dispatch）由安装器写成项目级文件；正文放 `.fxcode/skills/`，九个工具目录用软连接指向正文。安装和升级一次装齐，不判断当前工具，不手工处理。本技能（fxcode-spec）是全局技能，安装器不写宿主技能目录：本机已安装 `fxcode-spec` 时，用安装包 `skills/fxcode-spec/SKILL.md` 覆盖对应宿主技能目录的副本（Claude Code 是 `~/.claude/skills/fxcode-spec/`）。升级报告的 hints 提示全局仍有旧版 fxcode-team 或 fxcode-dispatch 时，删除对应全局技能目录。把更新和跳过的技能列进回报。
 4. 回报更新和补齐的文件。安装器保留任务配置、功能规格、证据文件和宿主配置。
