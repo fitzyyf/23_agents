@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   accessSync, closeSync, constants, existsSync, mkdirSync, mkdtempSync,
-  openSync, readFileSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync,
+  openSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, delimiter, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -792,23 +792,53 @@ function cardPath(root, input) {
   return name;
 }
 
-// 旧四段标签只有程序绑定。只有新版启动的成员才有可验证的任务状态。
+// 角色简称映射，双向。标签只放两字简称，不用 URI 编码。
+const roleShorts = { "总管": "总管", "领域专家": "领域", "系统架构师": "架构", "后端开发": "后端", "前端开发": "前端", "端到端测试": "测试", "知识管理": "知识" };
+const shortRoles = Object.fromEntries(Object.entries(roleShorts).map(([full, short]) => [short, full]));
+const roleToShort = (role) => roleShorts[role] ?? role;
+const roleFromShort = (short) => shortRoles[short] ?? short;
+
+// 短标记：a<程序码>t<思考码>，紧凑存程序与思考级别。模型不存标签。
+const agentCodes = { claude: "c", codex: "x", grok: "g", pi: "p", agy: "a", opencode: "o" };
+const codeAgents = Object.fromEntries(Object.entries(agentCodes).map(([name, code]) => [code, name]));
+const thinkingCodes = { low: "l", medium: "m", high: "h", xhigh: "x", max: "M", none: "n", minimal: "i", ultra: "u", persistent: "P", off: "o" };
+const codeThinkings = Object.fromEntries(Object.entries(thinkingCodes).map(([name, code]) => [code, name]));
+const shortMark = (agent, thinking) => `a${agentCodes[agent] ?? "?"}t${thinking ? (thinkingCodes[thinking] ?? "?") : "-"}`;
+
+// 标签 = <成员编号>/<任务标题>/<角色简称>/<短标记>。标题与角色未派工时写 待指定。
+// 旧格式：<成员>:<程序>:<模型>:<思考>[:...]，兼容已有窗口，不丢绑定。
 function readLabel(label, prefix) {
   if (!label?.startsWith(prefix)) return undefined;
-  const [member, agent, model, thinking, status, role, card, baseline] =
-    label.slice(prefix.length).split(bindSeparator);
-  if (!agents.includes(agent) || !model || !thinking) return undefined;
-  const binding = { member, agent, model, thinking, role: role && decodeURIComponent(role), status };
-  if (status === "task" && card && baseline) {
-    binding.card = decodeURIComponent(card);
-    binding.baseline = baseline;
+  const body = label.slice(prefix.length);
+  const colonParts = body.split(":");
+  if (colonParts.length >= 4 && agents.includes(colonParts[1])) {
+    const [member, agent, model, thinking, status, card, baseline, shortRole] = colonParts;
+    const binding = { member, agent, model, thinking, status, role: shortRole ? roleFromShort(shortRole) : undefined };
+    if (status === "task" && card && baseline) {
+      binding.card = card;
+      binding.baseline = baseline;
+    }
+    return binding;
   }
-  return binding;
+  const [member, task, shortRole, mark, cardCode] = body.split("/");
+  if (!member || !task || !shortRole || !mark) return undefined;
+  const m = /^a(.?)t(.?)$/.exec(mark);
+  if (!m) return undefined;
+  const agent = codeAgents[m[1]];
+  if (!agent) return undefined;
+  const thinking = m[2] === "-" ? undefined : codeThinkings[m[2]];
+  return {
+    member, agent, model: "?", thinking: thinking ?? "?",
+    status: task === "待指定" ? "idle" : "task",
+    role: shortRole === "待指定" ? undefined : roleFromShort(shortRole),
+    task: task === "待指定" ? undefined : task,
+    cardCode,
+  };
 }
 
 function memberPane(panes, prefix, member) {
   const label = prefix + member;
-  return panes.find((pane) => pane.label === label || pane.label?.startsWith(label + bindSeparator));
+  return panes.find((pane) => pane.label === label || pane.label?.startsWith(label + "/") || pane.label?.startsWith(label + ":"));
 }
 
 function reportVersion(root, card) {
@@ -825,17 +855,43 @@ function reportVersion(root, card) {
   }
 }
 
-function memberStatus(root, binding) {
-  if (binding?.status === "idle") return "空闲";
-  if (!binding?.card) return "待核实";
-  const { report, version } = reportVersion(root, binding.card);
-  if (!report || version === binding.baseline) return "执行中";
-  const last = readFileSync(report, "utf8").trimEnd().split(/\r?\n/).at(-1);
-  return /^(done|blocked):\s*\S/.test(last) ? "空闲" : "执行中";
+// 状态从报告实时读。新标签不带卡路径时，扫所有 *-report.md，按标题匹配。
+function reportByCardCode(root, cardCode) {
+  if (!cardCode || cardCode === "-") return undefined;
+  let names;
+  try {
+    names = readdirSync(join(root, ".fxcode", "cards")).filter((name) => name.endsWith("-report.md"));
+  } catch {
+    return undefined;
+  }
+  for (const name of names) {
+    if (!basename(name, "-report.md").startsWith(cardCode)) continue;
+    try {
+      return readFileSync(join(root, ".fxcode", "cards", name), "utf8").trimEnd().split(/\r?\n/).at(-1);
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
 }
 
-function programBinding(prefix, { member, agent, model, thinking }) {
-  return [prefix + member, agent, model, thinking].join(bindSeparator);
+function memberStatus(root, binding) {
+  if (!binding) return "待核实";
+  // 旧格式标签缺少完整任务状态时待核实。
+  if (!binding.task && !binding.card && binding.status !== "idle") return "待核实";
+  if (!binding.task) return "空闲";
+  if (binding.card) {
+    const { report, version } = reportVersion(root, binding.card);
+    if (!report || version === binding.baseline) return "执行中";
+    return /^(done|blocked):\s*\S/.test(readFileSync(report, "utf8").trimEnd().split(/\r?\n/).at(-1)) ? "空闲" : "执行中";
+  }
+  const last = reportByCardCode(root, binding.cardCode);
+  return last && /^(done|blocked):\s*\S/.test(last) ? "空闲" : "执行中";
+}
+
+function newLabel(member, task, role, agent, thinking, card) {
+  const cardCode = card ? basename(card, ".md").slice(0, 12) : "-";
+  return [member, task, role, shortMark(agent, thinking), cardCode].join("/");
 }
 
 /** Build the program's own process-scoped thinking switch. */
@@ -886,10 +942,8 @@ async function startMember(host, state, root, options) {
           const binding = readLabel(existing.label, state.prefix);
           requireValue(binding, "该成员窗格没有程序绑定。请用新的成员编号");
           requireValue(!agent || agent === binding.agent, "该成员已绑定其他程序。请使用新的成员编号");
-          const requestedModel = options[`${binding.agent}-model`] ?? model;
-          requireValue(!requestedModel || decodeModel(binding.model) === requestedModel,
-            "该成员的模型与本次组队不同。请使用新的成员编号");
-          requireValue(!thinking || thinking === binding.thinking, "该成员的思考级别与本次派工不同。请使用新的成员编号");
+          requireValue(!thinking || binding.thinking === "?" || thinking === binding.thinking,
+            "该成员的思考级别与本次派工不同。请使用新的成员编号");
           process.stdout.write(`已有成员 ${member} ${host.kind} ${binding.agent} ${memberStatus(root, binding)}\n`);
           return;
         }
@@ -931,20 +985,18 @@ async function launchMember(host, state, root, panes, plan, options) {
     requireValue(thinkingLevels[selected].includes(thinking),
       `${selected} 不支持思考级别 ${thinking}。可选：${thinkingLevels[selected].join("、")}`);
   }
-  const binding = programBinding(state.prefix, {
-    member, agent: selected, model: encodeModel(selectedModel), thinking: thinking ?? "默认",
-  });
   const scratch = mkdtempSync(join(tmpdir(), "fxcode-agent-"));
   const status = join(scratch, selected);
   let pane;
   let ready = false;
   try {
-    pane = host.create(host.lead, plan.horizontal, memberShare, binding + ":starting", root,
+    const startLabel = state.prefix + newLabel(member, "待指定", "待指定", selected, thinking, undefined);
+    pane = host.create(host.lead, plan.horizontal, memberShare, startLabel, root,
       [process.execPath, script, "run-agent", status, executable, ...programArgs(selected, selectedModel, thinking)]);
     requireValue(await awaitAgent(status), `成员程序不可用。${selected}:启动失败`);
     await arrange(host, state.prefix, plan);
     requireValue(await awaitReady(host, pane) && host.alive(pane), `${selected} 未就绪或已退出`);
-    host.label(pane, binding + ":idle");
+    host.label(pane, startLabel);
     ready = true;
     startWatcher(host, state);
     process.stdout.write(`成员就绪 ${member} ${host.kind} ${selected} 空闲\n`);
@@ -960,9 +1012,10 @@ async function launchMember(host, state, root, panes, plan, options) {
 
 /** 首卡和后续卡使用同一入口。派工期间用窗口锁保护成员占用。 */
 async function dispatch(host, state, root, options) {
-  const { feature, stage, role, member } = options;
-  requireValue([feature, stage, role].every((value) => value && token.test(value))
-    && member && memberToken.test(member), "必须提供 --feature、--stage、--role 和 --member（成员编号不能含冒号）");
+  const { role, member, title } = options;
+  requireValue(role && token.test(role) && member && memberToken.test(member),
+    "必须提供 --role 和 --member（成员编号不能含冒号）");
+  requireValue(title && [...title].length <= 6, "必须提供 --title，任务标题不超过 6 个字");
   requireValue(!Object.keys(options).some((key) => key === "agent" || key === "thinking" || key.includes("model")),
     "dispatch 沿用成员程序绑定。请用 start 选择程序、模型和思考级别");
   const card = cardPath(root, options.card);
@@ -973,25 +1026,10 @@ async function dispatch(host, state, root, options) {
     const target = memberPane(panes, state.prefix, member);
     requireValue(target && host.alive(target.id), `成员 ${member} 尚未启动或已退出。请先运行 start`);
     const binding = readLabel(target.label, state.prefix);
-    const status = memberStatus(root, binding);
-    requireValue(status !== "待核实", "成员状态待核实。请用 start 启动新的成员编号");
-    requireValue(status === "空闲", `成员 ${member} 执行中，等待 ${binding.card} 的本轮回报`);
+    requireValue(binding && memberStatus(root, binding) !== "待核实", "成员状态待核实。请用 start 启动新的成员编号");
+    requireValue(memberStatus(root, binding) === "空闲", `成员 ${member} 执行中，等待本轮回报`);
     requireValue(!binding.role || binding.role === role, `成员 ${member} 已绑定角色 ${binding.role}。请选择其他空闲成员`);
-    for (const other of panes) {
-      if (other.id === target.id) continue;
-      const previous = readLabel(other.label, state.prefix);
-      if (previous?.card !== card || !host.alive(other.id)) continue;
-      requireValue(memberStatus(root, previous) === "空闲", `任务卡已派给 ${previous.member}，仍在执行中`);
-      // 本卡改派后，上一位成员的空闲状态应独立于下一轮报告。
-      host.label(other.id, programBinding(state.prefix, previous) + ":idle:" + encodeURIComponent(previous.role));
-    }
-    const baseline = reportVersion(root, card).version;
-    // 任务名 = <功能>/<角色简称>。放在标签末尾，机器字段不变，窗格标题直接可读。
-    const roleShort = { "总管": "总管", "领域专家": "领域", "系统架构师": "架构", "后端开发": "后端", "前端开发": "前端", "端到端测试": "测试", "知识管理": "知识" };
-    const taskTitle = `${feature}/${roleShort[role] ?? role}`;
-    const assigned = [programBinding(state.prefix, binding), "task", encodeURIComponent(role), encodeURIComponent(card), baseline,
-      encodeURIComponent(taskTitle)];
-    host.label(target.id, assigned.join(bindSeparator));
+    host.label(target.id, state.prefix + newLabel(member, title, roleToShort(role), binding.agent, binding.thinking === "?" ? undefined : binding.thinking, card));
     // 先占用再发送，终端在交接中断线时保留在途状态，以免重试造成双派。
     try {
       await host.send(target.id, `请读取并执行任务卡 ${card}。本卡角色：${role}`);
@@ -1011,12 +1049,12 @@ async function main() {
     process.stdout.write("用法：node .fxcode/team-terminal.mjs <命令> [--channel rex|tmux] [--window ID] [--lead ID]\n"
       + "  detect | list\n"
       + "  start --member ID [--agent AGENT] [--model MODEL] [--thinking LEVEL] [--wait]\n"
-      + "  dispatch --feature ID --stage STAGE --role ROLE --member ID --card PATH\n");
+      + "  dispatch --role ROLE --member ID --title 标题 --card PATH\n");
     return;
   }
   requireValue(["detect", "list", "start", "dispatch", "watch"].includes(action), "请使用 detect、list、start、dispatch 或 --help");
   const strings = [
-    "feature", "stage", "role", "member", "model", "thinking", "card", "agent",
+    "feature", "stage", "role", "member", "model", "thinking", "card", "agent", "title",
     "channel", "window", "lead", "identity", "server", "socket",
     "codex-model", "grok-model", "pi-model", "agy-model", "opencode-model",
   ];

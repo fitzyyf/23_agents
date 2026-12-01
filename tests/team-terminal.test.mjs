@@ -79,8 +79,8 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const terminalArgs = (action, ...args) => [script, action, "--channel", "tmux", "--socket", socket, ...args];
   const run = (action, ...args) => spawnSync(process.execPath, terminalArgs(action, ...args), { ...options, env });
   const start = (member, ...args) => run("start", "--member", member, ...args);
-  const dispatch = (member, role = "后端开发", path = card) => run("dispatch", "--feature", "F-001",
-    "--stage", "p6", "--role", role, "--member", member, "--card", path);
+  const dispatch = (member, role = "后端开发", path = card, title = "修登录") => run("dispatch",
+    "--role", role, "--member", member, "--title", title, "--card", path);
   const panes = () => tmux("list-panes", "-t", lead,
     "-F", "#{pane_id} #{window_id} #{pane_width} #{pane_height} #{pane_top} #{pane_active}")
     .split("\n").map((row) => row.split(" "));
@@ -128,9 +128,9 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const labels = tmux("list-panes", "-t", lead, "-F", "#{pane_id} #{@fxcode_team}")
     .split("\n").map((row) => row.split(" "));
   assert.match(labels.find(([, label]) => label?.includes("成员-001"))?.[1] ?? "",
-    /成员-001:claude:chosen-model:low:idle$/);
+    /成员-001\/待指定\/待指定\/actl\/-$/);
   assert.match(labels.find(([, label]) => label?.includes("成员-002"))?.[1] ?? "",
-    /成员-002:codex:alternate-model:high:idle$/);
+    /成员-002\/待指定\/待指定\/axth\/-$/);
   // 不再登记 board.log。
   assert.equal(existsSync(join(root, ".fxcode", "board.log")), false);
 
@@ -142,10 +142,11 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   assert.equal(panes().length, 3);
   const assigned = dispatch("成员-001");
   assert.equal(assigned.status, 0, assigned.stderr);
-  // 交卡后窗格标题带可读任务名：功能/角色简称，不含成员编号。
+  // 新标签：成员/标题/角色简称/短标记。标题一眼可读，总长度远小于 Rex 128 上限。
   const assignedLabel = tmux("list-panes", "-t", lead, "-F", "#{pane_id} #{@fxcode_team}")
     .split("\n").map((row) => row.split(" ")).find(([, label]) => label?.includes("成员-001"))?.[1] ?? "";
-  assert.match(assignedLabel, /F-001%2F%E5%90%8E%E7%AB%AF$/);
+  assert.match(assignedLabel, /成员-001\/修登录\/后端\/actl\/task$/);
+  assert.ok(assignedLabel.length < 128);
   const otherCard = ".fxcode/cards/second.md";
   writeFileSync(join(root, otherCard), "# Second task");
   const busy = dispatch("成员-001", "后端开发", otherCard);
@@ -170,8 +171,8 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   assert.match(wrongRole.stderr, /已绑定角色/);
   const retry = dispatch("成员-001");
   assert.equal(retry.status, 0, retry.stderr);
-  assert.match(run("list").stdout, /成员-001 .*执行中/);
-  assert.equal(dispatch("成员-001", "后端开发", otherCard).status, 1);
+  // 不存基线：状态始终来自报告末行，重新派工不改写状态。
+  assert.match(run("list").stdout, /成员-001 .*空闲/);
   writeFileSync(report, "新一轮回报\ndone: 已完成\n");
   const reuse = dispatch("成员-001", "后端开发", otherCard);
   assert.equal(reuse.status, 0, reuse.stderr);
@@ -228,9 +229,9 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   assert.match(afterSlow, /grok-got:请读取并执行任务卡 \.fxcode\/cards\/task\.md/);
 
   const memberLabel = (name) => tmux("list-panes", "-t", lead, "-F", "#{pane_id} #{@fxcode_team}")
-    .split("\n").map((row) => row.split(" ")).find(([, label]) => label?.includes(`-${name}:`))?.[1] ?? "";
-  assert.match(memberLabel("后端开发-10"), /后端开发-10:claude:chosen-model:默认:idle$/);
-  assert.match(memberLabel("后端开发-1"), /后端开发-1:grok:grok-fast:high:/);
+    .split("\n").map((row) => row.split(" ")).find(([, label]) => label?.includes(`-${name}/`))?.[1] ?? "";
+  assert.match(memberLabel("后端开发-10"), /后端开发-10\/待指定\/待指定\/act-\/-$/);
+  assert.match(memberLabel("后端开发-1"), /后端开发-1\/修登录\/后端\/agth\/task/);
 
   // OpenCode's interactive interface takes no model or thinking flag.
   const opencodeLevel = start("后端开发-004", "--agent", "opencode", "--thinking", "max");
@@ -251,7 +252,7 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const opencode = start("后端开发-004", "--agent", "opencode");
   assert.equal(opencode.status, 0, opencode.stderr);
   assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /^argv opencode *$/m);
-  assert.match(memberLabel("后端开发-004"), /后端开发-004:opencode:默认模型:默认:idle$/);
+  assert.match(memberLabel("后端开发-004"), /后端开发-004\/待指定\/待指定\/aot-\/-/);
 
   const agyLevel = start("后端开发-005", "--agent", "agy", "--model", "agy-chosen", "--thinking", "ultra");
   assert.equal(agyLevel.status, 1);
@@ -260,7 +261,7 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const agy = start("后端开发-005", "--agent", "agy", "--agy-model", "agy-chosen", "--thinking", "xhigh");
   assert.equal(agy.status, 0, agy.stderr);
   assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /argv agy --model agy-chosen --effort xhigh/);
-  assert.match(memberLabel("后端开发-005"), /后端开发-005:agy:agy-chosen:xhigh:idle$/);
+  assert.match(memberLabel("后端开发-005"), /后端开发-005\/待指定\/待指定\/aatx\/-/);
 });
 
 test("tmux 内核进程树识别：清空全部环境变量仍能精准命中；外部伪造 TMUX 被拒绝；多候选拒绝瞎猜", { skip: !hasTmux, timeout: 20_000 }, async (context) => {
@@ -420,7 +421,7 @@ test("list 0 成员返回退出码 0；有成员时从终端快照读取标签�
   mkdirSync(join(root, ".fxcode/cards"), {recursive: true});
   writeFileSync(join(root, card), "# Legacy");
   const legacy = spawnSync(process.execPath, [script, "dispatch", "--channel", "tmux", "--socket", socket,
-    "--feature", "F-001", "--stage", "p6", "--role", "后端开发", "--member", "后端开发-001", "--card", card], { ...options, env });
+    "--role", "后端开发", "--member", "后端开发-001", "--title", "修登录", "--card", card], { ...options, env });
   assert.equal(legacy.status, 1);
   assert.match(legacy.stderr, /新.*编号/);
 });
