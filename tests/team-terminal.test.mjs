@@ -166,9 +166,12 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const report = join(root, ".fxcode", "cards", "task-report.md");
   writeFileSync(report, "上轮回报\nblocked: 任务卡缺少输入\n");
   assert.match(run("list").stdout, /成员-001 .*空闲/);
-  const wrongRole = dispatch("成员-001", "前端开发");
-  assert.equal(wrongRole.status, 1);
-  assert.match(wrongRole.stderr, /已绑定角色/);
+  // 成员不绑定角色：同一成员可接其他角色的卡，标签角色段随派工更新。
+  const switchRole = dispatch("成员-001", "前端开发");
+  assert.equal(switchRole.status, 0, switchRole.stderr);
+  const switchedLabel = tmux("list-panes", "-t", lead, "-F", "#{pane_id} #{@fxcode_team}")
+    .split("\n").map((row) => row.split(" ")).find(([, label]) => label?.includes("成员-001"))?.[1] ?? "";
+  assert.match(switchedLabel, /成员-001\/修登录\/前端\//);
   const retry = dispatch("成员-001");
   assert.equal(retry.status, 0, retry.stderr);
   // 不存基线：状态始终来自报告末行，重新派工不改写状态。
@@ -193,7 +196,8 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   const received = readFileSync(join(root, ".fxcode", "received"), "utf8");
   assert.match(received, /argv claude --model chosen-model --effort low/);
   assert.match(received, /argv codex --model alternate-model -c model_reasoning_effort="high"/);
-  assert.equal(received.match(/请读取并执行任务卡/g)?.length, 3);
+  // 4 次交卡：首派、换角色派工、重试、复用。成员不绑定角色后，换角色派工也会交卡。
+  assert.equal(received.match(/请读取并执行任务卡/g)?.length, 4);
 
   // 空间不足时 --wait 排队，恢复后自动继续。
   tmux("resize-window", "-t", lead, "-x", "60", "-y", "18");

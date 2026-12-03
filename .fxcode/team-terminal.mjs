@@ -1033,7 +1033,7 @@ async function dispatch(host, state, root, options) {
     const binding = readLabel(target.label, state.prefix);
     requireValue(binding && memberStatus(root, binding) !== "待核实", "成员状态待核实。请用 start 启动新的成员编号");
     requireValue(memberStatus(root, binding) === "空闲", `成员 ${member} 执行中，等待本轮回报`);
-    requireValue(!binding.role || binding.role === role, `成员 ${member} 已绑定角色 ${binding.role}。请选择其他空闲成员`);
+    // 成员不绑定角色：角色由本卡指定，标签角色段随派工更新。程序绑定仍沿用启动时的选择。
     host.label(target.id, state.prefix + newLabel(member, title, roleToShort(role), binding.agent, binding.thinking === "?" ? undefined : binding.thinking, card));
     // 先占用再发送，终端在交接中断线时保留在途状态，以免重试造成双派。
     try {
