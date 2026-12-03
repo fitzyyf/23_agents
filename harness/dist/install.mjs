@@ -94,10 +94,12 @@ function projectFiles(project, version) {
             name: `${projectFolder}/skills/doc-style/${name}`,
             content: readFileSync(join(packageRoot, "skills/doc-style", name)),
         })),
-        // 组队与派工技能只服务已接入项目。正文放宿主无关的 .fxcode/skills/（与 doc-style 同处），
+        // 组队、派工与界面设计技能只服务已接入项目。正文放宿主无关的 .fxcode/skills/（与 doc-style 同处），
         // Claude Code 的项目技能目录用软连接指向正文；Windows 无软连接权限时退化为副本。
         // 正文、软连接、副本都在安装器文件清单里，升级一并覆盖，卸载一并删除。
-        ...["fxcode-team", "fxcode-dispatch"].flatMap((name) => linkSkill(name)),
+        ...["fxcode-team", "fxcode-dispatch",
+            "frontend-design", "sap-fiori-guidelines", "ui-craft-dense-dashboard", "web-design-guidelines",
+        ].flatMap((name) => linkSkill(name)),
         ...testProfiles(project),
     ];
 }
@@ -117,10 +119,18 @@ const skillHostDirs = [
     ".codex/skills", ".cursor/skills", ".gemini/skills", ".grok/skills", ".github/skills",
 ];
 function linkSkill(name) {
-    const content = readFileSync(join(packageRoot, "skills", name, "SKILL.md"));
+    const sourceDir = join(packageRoot, "skills", name);
     const bodyDir = `${projectFolder}/skills/${name}`;
+    // 正文按目录整体发货：多文件技能（references/、LICENSE）与单文件技能走同一条路径。
+    const bodies = readdirSync(sourceDir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => {
+        const path = relative(sourceDir, join(entry.parentPath, entry.name));
+        return { name: `${bodyDir}/${path}`, content: readFileSync(join(sourceDir, path)) };
+    });
+    const content = readFileSync(join(sourceDir, "SKILL.md"));
     return [
-        { name: `${bodyDir}/SKILL.md`, content },
+        ...bodies,
         ...skillHostDirs.map((hostDir) => {
             const item = `${hostDir}/${name}`;
             const fromDepth = item.split("/").length - 1;

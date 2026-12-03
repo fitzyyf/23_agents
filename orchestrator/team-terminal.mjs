@@ -932,7 +932,12 @@ async function startMember(host, state, root, options) {
   requireValue(!agent || agents.includes(agent), `--agent 只接受 ${agents.join("、")}`);
   let waiting = false;
   while (true) {
-    const unlock = acquire(state.lock);
+    // 布局监视进程每次巡检会短暂持锁。未指定 --wait 时先有限重试，避免把巡检误判为窗口空间不足。
+    let unlock = acquire(state.lock);
+    for (let attempt = 0; !unlock && !options.wait && attempt < 10; attempt++) {
+      await delay(200);
+      unlock = acquire(state.lock);
+    }
     if (unlock) {
       try {
         let panes = host.snapshot(state.prefix);
