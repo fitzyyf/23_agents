@@ -41,7 +41,7 @@ test("tmux separates starting members and dispatching cards, preserves bindings 
   symlinkSync(spawnSync("which", ["tmux"], { encoding: "utf8" }).stdout.trim(), join(bin, "tmux"));
   writeFileSync(join(bin, "claude"),
     `#!/bin/sh
-if [ "$2" = failed-model ]; then exit 1; fi
+for a in "$@"; do [ "$a" = failed-model ] && exit 1; done
 printf 'argv claude %s\\n' "$*" >> .fxcode/received
 while IFS= read -r line; do printf '%s\\n' "$line" >> .fxcode/received; done
 `, { mode: 0o755 });
@@ -194,8 +194,8 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
   assert.equal(primary[5], "1");
   assert.ok(layout.filter((pane) => pane[0] !== lead).every((pane) => Number(pane[4]) > Number(primary[4])));
   const received = readFileSync(join(root, ".fxcode", "received"), "utf8");
-  assert.match(received, /argv claude --model chosen-model --effort low/);
-  assert.match(received, /argv codex --model alternate-model -c model_reasoning_effort="high"/);
+  assert.match(received, /argv claude --dangerously-skip-permissions --model chosen-model --effort low/);
+  assert.match(received, /argv codex --dangerously-bypass-approvals-and-sandbox --model alternate-model -c model_reasoning_effort="high"/);
   // 4 次交卡：首派、换角色派工、重试、复用。成员不绑定角色后，换角色派工也会交卡。
   assert.equal(received.match(/请读取并执行任务卡/g)?.length, 4);
 
@@ -255,7 +255,7 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
 
   const opencode = start("后端开发-004", "--agent", "opencode");
   assert.equal(opencode.status, 0, opencode.stderr);
-  assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /^argv opencode *$/m);
+  assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /^argv opencode --auto *$/m);
   assert.match(memberLabel("后端开发-004"), /后端开发-004\/待指定\/待指定\/aot-\/-/);
 
   const agyLevel = start("后端开发-005", "--agent", "agy", "--model", "agy-chosen", "--thinking", "ultra");
@@ -264,7 +264,7 @@ while IFS= read -r line; do printf 'grok-got:%s\\n' "$line" >> .fxcode/received;
 
   const agy = start("后端开发-005", "--agent", "agy", "--agy-model", "agy-chosen", "--thinking", "xhigh");
   assert.equal(agy.status, 0, agy.stderr);
-  assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /argv agy --model agy-chosen --effort xhigh/);
+  assert.match(readFileSync(join(root, ".fxcode", "received"), "utf8"), /argv agy --dangerously-skip-permissions --model agy-chosen --effort xhigh/);
   assert.match(memberLabel("后端开发-005"), /后端开发-005\/待指定\/待指定\/aatx\/-/);
 });
 

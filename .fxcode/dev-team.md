@@ -151,7 +151,7 @@ node .fxcode/team-terminal.mjs list
 
 - 总管在项目目录运行组队命令。`start` 只在总管所在窗口分屏。命令保留总管焦点，按空间选择分割方向，总管区域约占 65%。空间不足时可用 `--wait` 等待。窗口尺寸变化时，布局监视进程重新计算布局。
 - 用户可选择 `claude`、`codex`、`grok`、`pi`、`agy` 或 `opencode`。多个程序可用时，通过 `--agent` 指定已选程序。启动失败时报告原因并清理失败窗格。
-- Claude Code 需要 `--model`。缺少模型名时向用户确认。其他支持模型参数的程序可用 `--model` 或对应的 `--codex-model`、`--grok-model`、`--pi-model`、`--agy-model`。OpenCode 在程序内选择模型。Grok 启动时使用 `--always-approve`。
+- Claude Code 需要 `--model`。缺少模型名时向用户确认。其他支持模型参数的程序可用 `--model` 或对应的 `--codex-model`、`--grok-model`、`--pi-model`、`--agy-model`。OpenCode 在程序内选择模型。成员无人值守执行任务卡，启动时统一带各程序的最大权限标志：Claude Code 与 agy 用 `--dangerously-skip-permissions`，Codex 用 `--dangerously-bypass-approvals-and-sandbox`，Grok 用 `--always-approve`，Pi 用 `--approve`，OpenCode 用 `--auto`。
 - `--thinking` 只设置本进程。Claude、Agy 支持 low、medium、high、xhigh、max。Codex 支持 none、minimal、low、medium、high、xhigh、max、ultra、persistent。Grok 支持 low、medium、high。Pi 支持 off、minimal、low、medium、high、xhigh、max。OpenCode 使用程序自身的配置。
 - 成员编号应避开冒号。启动时核对成员编号、程序、模型和思考级别。已存在且绑定相同的成员沿用原窗格。绑定冲突时报错。残留死窗格由组队命令处理。
 

@@ -896,8 +896,16 @@ function newLabel(member, task, role, agent, thinking, card) {
 
 /** Build the program's own process-scoped thinking switch. */
 function programArgs(name, model, thinking) {
-  // Grok 成员无人值守执行任务卡，必须自动批准工具执行，否则停在确认提示。
-  let args = name === "grok" ? ["--always-approve"] : [];
+  // 成员无人值守执行任务卡，统一按各程序的最大权限标志启动，否则停在确认提示。
+  const approvals = {
+    claude: ["--dangerously-skip-permissions"],
+    codex: ["--dangerously-bypass-approvals-and-sandbox"],
+    grok: ["--always-approve"],
+    pi: ["--approve"],
+    agy: ["--dangerously-skip-permissions"],
+    opencode: ["--auto"],
+  };
+  let args = [...(approvals[name] ?? [])];
   if (model) args = [...args, "--model", model];
   if (!thinking) return args;
   switch (name) {
