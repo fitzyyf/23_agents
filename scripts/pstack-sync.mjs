@@ -8,7 +8,7 @@
  *   node scripts/pstack-sync.mjs check     比对本地与上游，输出差异，不写技能文件
  *   node scripts/pstack-sync.mjs pull      按清单拉取上游内容到 skills/pstack/
  *   node scripts/pstack-sync.mjs install   把 skills/pstack/ 安装到 ~/.claude/skills/
- *   node scripts/pstack-sync.mjs upgrade   pull + install 一次完成
+ *   node scripts/pstack-sync.mjs upgrade   用当前安装包更新已安装的技能
  *
  * 上游获取方式：git 浅克隆到临时目录（${TMPDIR}/pstack-upstream）。
  * 目录存在且 10 分钟内克隆过则复用，否则重新克隆。不用 GitHub API，避免匿名限流。
@@ -16,13 +16,13 @@
  * 规则：
  * - pull 只覆盖本清单管理的目录，文件内容与上游不一致时才改写。
  * - pull 不会删除本地多余文件；多余文件在 check 报告中标记 local-only。
- * - install 不覆盖 ~/.claude/skills/ 中已存在的同名技能，报告后跳过。
+ * - install 与 upgrade 遵循用户级技能归属记录。
  * - 全程不执行 git 提交。退出码：0 成功，1 失败，2 有可升级内容（check 用）。
  */
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { spawnSync } from "node:child_process";
-import { homedir, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -144,30 +144,6 @@ function pull(skills, upDir) {
   return changed;
 }
 
-/** install：安装到 ~/.claude/skills/，已存在的跳过。 */
-function install(skills) {
-  const target = join(homedir(), ".claude", "skills");
-  const installed = [];
-  const skipped = [];
-  for (const skill of skills) {
-    const src = join(repoRoot, "skills/pstack", skill);
-    const dest = join(target, skill);
-    let exists = false;
-    try {
-      exists = statSync(dest).isDirectory();
-    } catch {
-      exists = false;
-    }
-    if (exists) {
-      skipped.push(dest);
-      continue;
-    }
-    run("cp", ["-R", src, dest]);
-    installed.push(dest);
-  }
-  return { installed, skipped, target };
-}
-
 const command = process.argv[2];
 const lock = loadLock();
 const skills = lock.skills;
@@ -189,13 +165,13 @@ if (command === "check") {
 } else if (command === "pull") {
   const changed = pull(skills, upstreamDir());
   console.log(JSON.stringify({ command, changed }, null, 2));
-} else if (command === "install") {
-  const result = install(skills);
-  console.log(JSON.stringify({ command, ...result }, null, 2));
-} else if (command === "upgrade") {
-  const changed = pull(skills, upstreamDir());
-  const result = install(skills);
-  console.log(JSON.stringify({ command, changed, ...result }, null, 2));
+} else if (command === "install" || command === "upgrade") {
+  const args = [join(repoRoot, "harness/dist/install.mjs"), "--global", "--agent", "claude-code"];
+  for (const skill of skills) args.push("--skill", skill);
+  if (command === "upgrade") args.push("--upgrade");
+  const result = spawnSync(process.execPath, args, { stdio: "inherit" });
+  if (result.error) throw result.error;
+  process.exitCode = result.status ?? 1;
 } else {
   console.error("用法：node scripts/pstack-sync.mjs <check|pull|install|upgrade>");
   process.exitCode = 1;

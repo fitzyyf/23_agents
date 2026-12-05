@@ -6,6 +6,10 @@ param(
     [switch]$GitHook,
     [switch]$Check,
     [switch]$Uninstall,
+    [switch]$Upgrade,
+    [switch]$Global,
+    [switch]$Adopt,
+    [string[]]$Skill,
     [string]$Center,
     [string]$CenterProject
 )
@@ -28,12 +32,18 @@ if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) {
     exit 1
 }
 
-$installArguments = @($Project)
+$installArguments = @()
+if ($Global) {
+    $installArguments += "--global"
+}
+if (-not $Global -or $PSBoundParameters.ContainsKey("Project")) { $installArguments += $Project }
 if ($Agent) { $installArguments += @("--agent", $Agent) }
 if ($GitHook) { $installArguments += "--git-hook" }
 if ($Check) { $installArguments += "--check" }
 if ($Uninstall) { $installArguments += "--uninstall" }
-if ($Center) { $installArguments += @("--center", $Center) }
+if ($Upgrade) { $installArguments += "--upgrade" }
+if ($Adopt) { $installArguments += "--adopt" }
+foreach ($skillName in $Skill) { $installArguments += @("--skill", $skillName) }
 if ($Center) { $installArguments += @("--center", $Center) }
 if ($CenterProject) { $installArguments += @("--center-project", $CenterProject) }
 

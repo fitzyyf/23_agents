@@ -1,0 +1,110 @@
+{
+  "feature": "F-009-skill-scope",
+  "roles": {
+    "implementer": "developer",
+    "approver": "approver"
+  },
+  "artifacts": {
+    "p1": [
+      ".fxcode/features/F-009-skill-scope/need.md"
+    ],
+    "p2": [
+      ".fxcode/features/F-009-skill-scope/spec.md"
+    ],
+    "p3": [
+      ".fxcode/features/F-009-skill-scope/model.md"
+    ],
+    "p4": [
+      ".fxcode/features/F-009-skill-scope/design.md",
+      ".fxcode/features/F-009-skill-scope/tasks.md"
+    ],
+    "p5": [
+      ".fxcode/features/F-009-skill-scope/design-review.json",
+      ".fxcode/features/F-009-skill-scope/review-design.md"
+    ],
+    "p7": [
+      ".fxcode/features/F-009-skill-scope/integration.md",
+      ".fxcode/features/F-009-skill-scope/acceptance.md"
+    ],
+    "p8": [
+      ".fxcode/delivery/F-009-skill-scope/signoff.json",
+      ".fxcode/delivery/F-009-skill-scope/manifest.json",
+      ".fxcode/delivery/F-009-skill-scope/acceptance/checklist.md",
+      ".fxcode/delivery/F-009-skill-scope/acceptance/feedback.md"
+    ]
+  },
+  "acceptance": {
+    "AC-001": {
+      "tests": [
+        "tests/skill-scope.e2e.mjs"
+      ],
+      "source": [
+        "harness/src/install.mts",
+        "harness/src/shared-skills.mts",
+        "harness/dist/install.mjs",
+        "harness/dist/shared-skills.mjs",
+        "scripts/pstack-sync.mjs",
+        "install.ps1",
+        "skills/fxcode-spec/SKILL.md"
+      ],
+      "case": "AC-001",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "--test-name-pattern=^AC-001$",
+        "tests/skill-scope.e2e.mjs"
+      ]
+    },
+    "AC-002": {
+      "tests": [
+        "tests/skill-scope.e2e.mjs"
+      ],
+      "source": [
+        "harness/src/install.mts",
+        "harness/src/shared-skills.mts",
+        "harness/dist/install.mjs",
+        "harness/dist/shared-skills.mjs",
+        "scripts/pstack-sync.mjs",
+        "install.ps1",
+        "skills/fxcode-spec/SKILL.md"
+      ],
+      "case": "AC-002",
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "--test-name-pattern=^AC-002$",
+        "tests/skill-scope.e2e.mjs"
+      ]
+    }
+  },
+  "checks": {
+    "p7": {
+      "command": [
+        "node",
+        "--test",
+        "--test-reporter=./.fxcode/test-reporter.mjs",
+        "tests/skill-scope.e2e.mjs"
+      ],
+      "inputs": [
+        "tests/skill-scope.e2e.mjs",
+        "harness/src/install.mts",
+        "harness/src/shared-skills.mts",
+        "harness/dist/install.mjs",
+        "harness/dist/shared-skills.mjs",
+        "scripts/pstack-sync.mjs",
+        "install.ps1",
+        "skills/fxcode-spec/SKILL.md"
+      ],
+      "cases": {
+        "AC-001": [
+          "AC-001"
+        ],
+        "AC-002": [
+          "AC-002"
+        ]
+      }
+    }
+  }
+}

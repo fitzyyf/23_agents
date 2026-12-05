@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import {
   accessSync, constants, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, realpathSync, symlinkSync,
@@ -8,6 +9,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { codingAgents, inspectProject } from "./detect.mjs";
+import { hasSharedSkill, runSharedSkills } from "./shared-skills.mjs";
 import { hostFiles } from "./host-config.mjs";
 
 const distribution = dirname(fileURLToPath(import.meta.url));
@@ -110,12 +112,7 @@ function projectFiles(project: ReturnType<typeof inspectProject>, version: strin
       name: `${projectFolder}/skills/doc-style/${name}`,
       content: readFileSync(join(packageRoot, "skills/doc-style", name)),
     })),
-    // 组队、派工与界面设计技能只服务已接入项目。正文放宿主无关的 .fxcode/skills/（与 doc-style 同处），
-    // Claude Code 的项目技能目录用软连接指向正文；Windows 无软连接权限时退化为副本。
-    // 正文、软连接、副本都在安装器文件清单里，升级一并覆盖，卸载一并删除。
-    ...["fxcode-team", "fxcode-dispatch",
-      "frontend-design", "sap-fiori-guidelines", "ui-craft-dense-dashboard", "web-design-guidelines",
-    ].flatMap((name) => linkSkill(name)),
+    ...["fxcode-team", "fxcode-dispatch"].flatMap((name) => linkSkill(name)),
     ...testProfiles(project),
   ];
 }
@@ -310,6 +307,99 @@ function installFiles(root: string, files: File[]): void {
   }
 }
 
+// The last bundled UI skill trees are immutable migration baselines. A later
+// release of the user skill must not redefine which old files are safe to retire.
+const legacyUiDigests: Record<string, string> = {
+  "frontend-design": "d55d581490111ef10d26da1a769e6ac863094ea6809423578617d8431d793fd1",
+  "sap-fiori-guidelines": "99aac24c775157b759336936f987ba04526d9ddddccbd907de6b0e385ba61c8e",
+  "ui-craft-dense-dashboard": "500e9c8e6b4f7a465d913e25d4485f2d8745b7f466d06b41bcb8226197fb736c",
+  "web-design-guidelines": "d05899b95f9488a517137fd9b7596ebdaa08542ab42f82f45147ba0ca6f7c86e",
+};
+
+const legacyHost: Record<string, string> = {
+  ".agents/skills": "codex", ".codex/skills": "codex", ".claude/skills": "claude-code",
+  ".cursor/skills": "cursor", ".opencode/skills": "opencode", ".github/skills": "copilot",
+  ".gemini/skills": "gemini", ".grok/skills": "grok",
+};
+
+function unsafeParent(root: string, name: string): boolean {
+  for (let path = dirname(join(root, name)); path !== root; path = dirname(path)) {
+    const info = fileInfo(path);
+    if (info && !info.isDirectory()) return true;
+  }
+  return false;
+}
+
+function verifyParents(root: string, names: string[]): void {
+  const unsafe = names.find((name) => unsafeParent(root, name));
+  if (unsafe) throw new Error(`项目路径的上级不是实体目录，请核对：${unsafe}`);
+}
+
+function legacyContents(body: string, digest: string): string[] | undefined {
+  if (!fileInfo(body)?.isDirectory()) return undefined;
+  const names = readdirSync(body, { recursive: true, encoding: "utf8" })
+    .map((name) => name.split(sep).join("/")).sort();
+  const entries = [];
+  for (const name of names) {
+    const path = join(body, name);
+    const info = lstatSync(path);
+    if (!info.isDirectory() && !info.isFile()) return undefined;
+    entries.push([name, info.isDirectory() ? "dir" : createHash("sha256").update(readFileSync(path)).digest("hex")]);
+  }
+  return createHash("sha256").update(JSON.stringify(entries)).digest("hex") === digest ? names : undefined;
+}
+
+function migrateUiSkills(root: string, check: boolean) {
+  const removed: string[] = [];
+  const retained: { name: string; reason: string }[] = [];
+  for (const [skill, digest] of Object.entries(legacyUiDigests)) {
+    const bodyName = `${projectFolder}/skills/${skill}`;
+    const body = join(root, bodyName);
+    const bodySafe = !unsafeParent(root, bodyName);
+    const entries = bodySafe ? legacyContents(body, digest) : undefined;
+    let keepBody = false;
+    let ownedEntry = false;
+    for (const host of skillHostDirs) {
+      const name = `${host}/${skill}`;
+      if (unsafeParent(root, name)) {
+        retained.push({ name, reason: "unknown-parent" });
+        keepBody = true;
+        continue;
+      }
+      const path = join(root, name);
+      const info = fileInfo(path);
+      if (!info) continue;
+      const expected = info.isSymbolicLink() ? linkMatches(path, relative(dirname(path), body)) :
+        Boolean(process.platform === "win32" && entries && info.isFile() &&
+          readFileSync(path).equals(readFileSync(join(body, "SKILL.md"))));
+      if (!expected || !entries || !legacyHost[host] || !hasSharedSkill(legacyHost[host], skill)) {
+        retained.push({ name, reason: !expected ? "unknown-entry" : !entries ? "changed-body" : "no-shared-replacement" });
+        keepBody = true;
+        continue;
+      }
+      ownedEntry = true;
+      if (!check) unlinkSync(path);
+      removed.push(name);
+    }
+    if (!bodySafe || fileInfo(body)) {
+      if (keepBody || !ownedEntry || !entries) {
+        retained.push({ name: bodyName, reason: !entries ? "changed-body" : keepBody ? "entry-retained" : "unknown-origin" });
+      } else {
+        if (!check) {
+          for (const name of entries.reverse()) {
+            const path = join(body, name);
+            if (lstatSync(path).isDirectory()) rmdirSync(path);
+            else unlinkSync(path);
+          }
+          rmdirSync(body);
+        }
+        removed.push(bodyName);
+      }
+    }
+  }
+  return { removed, retained };
+}
+
 // Installer-owned files: everything this package may write except entry files and host hooks.
 // Upgrade overwrites these in place when their content differs from the package.
 function installerOwnedFiles(root: string, version: string): File[] {
@@ -349,7 +439,10 @@ function uninstallProject(root: string, check: boolean): void {
   const skipped: { name: string; reason: SkipReason }[] = [];
   const directories: string[] = [];
   const protectedPaths = [`${projectFolder}/task.json`, `${projectFolder}/center.json`, `${projectFolder}/evidence/`];
-  for (const file of uninstallCandidates(root, version)) {
+  const candidates = uninstallCandidates(root, version);
+  verifyParents(root, candidates.map(({ name }) => name));
+  const skillMigration = migrateUiSkills(root, check);
+  for (const file of candidates) {
     const path = join(root, file.name);
     const info = fileInfo(path);
     // Windows 退化副本是实体文件，按文件内容识别；其余只认软连接。
@@ -376,7 +469,7 @@ function uninstallProject(root: string, check: boolean): void {
   for (const name of protectedPaths) {
     if (fileInfo(join(root, name))) skipped.push({ name, reason: "user-data" });
   }
-  for (const dir of [...new Set(directories)].sort((a, b) => b.length - a.length)) {
+  for (const dir of [...new Set(check ? [] : directories)].sort((a, b) => b.length - a.length)) {
     try {
       rmdirSync(dir);
     } catch {
@@ -410,6 +503,7 @@ function uninstallProject(root: string, check: boolean): void {
     mode: check ? "uninstall-check" : "uninstall",
     version,
     files: { deleted, skipped, retained },
+    skillMigration,
     hints,
   }, null, 2));
 }
@@ -439,7 +533,11 @@ function upgradeProject(root: string, check: boolean): void {
   const reused: string[] = [];
   const missing: string[] = [];
   const hints: string[] = [];
-  for (const file of installerOwnedFiles(root, version)) {
+  if (!fileInfo(join(root, projectFolder, "install.json"))?.isFile()) throw new Error("项目缺少安装记录，无法升级。");
+  const owned = installerOwnedFiles(root, version);
+  verifyParents(root, [...owned.map(({ name }) => name), ...retiredFiles]);
+  const skillMigration = migrateUiSkills(root, check);
+  for (const file of owned) {
     const path = join(root, file.name);
     const info = fileInfo(path);
     const desired = file.link ? undefined : file.content;
@@ -539,6 +637,7 @@ function upgradeProject(root: string, check: boolean): void {
     mode: check ? "upgrade-check" : "upgrade",
     version,
     files: { updated: check ? [] : updated, reused, missing, planned: check ? updated : [], retired, entryStale },
+    skillMigration,
     selfcheck: !check ? "passed" : "not-run",
     hints,
   }, null, 2));
@@ -550,6 +649,7 @@ function main(): void {
   }
   const parsed = parseArgs({
     options: {
+      global: { type: "boolean" }, skill: { type: "string", multiple: true }, adopt: { type: "boolean" },
       agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" },
       center: { type: "string" }, "center-project": { type: "string" }, uninstall: { type: "boolean" }, upgrade: { type: "boolean" },
     },
@@ -558,8 +658,21 @@ function main(): void {
   const choice = parsed.values.agent;
   if (parsed.values.help) {
     console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--uninstall] [--upgrade] [--check] [--center <url> [--center-project <id>]]`);
+    console.log("用户级：install.sh --global --agent <宿主> [--skill <名称>] [--upgrade] [--adopt] [--check]");
     return;
   }
+  if (parsed.values.global) {
+    if (!choice || choice === "none") throw new Error("用户级技能操作需要指定宿主。");
+    if (parsed.positionals.length || parsed.values["git-hook"] || parsed.values.uninstall ||
+      parsed.values.center || parsed.values["center-project"]) throw new Error("用户级操作不接受项目参数。");
+    if (parsed.values.adopt && !parsed.values.skill?.length) throw new Error("接管已有技能时请指定技能名。");
+    const report = runSharedSkills(packageRoot, choice, parsed.values.skill ?? [], !!parsed.values.upgrade,
+      !!parsed.values.check, !!parsed.values.adopt);
+    console.log(JSON.stringify(report, null, 2));
+    if (report.conflicts.length) process.exitCode = 1;
+    return;
+  }
+  if (parsed.values.skill || parsed.values.adopt) throw new Error("--skill 和 --adopt 仅适用于用户级操作。");
   const center = parsed.values.center;
   const centerProject = parsed.values["center-project"];
   if (centerProject && !center) throw new Error("--center-project 必须与 --center 一起使用。");

@@ -46,21 +46,17 @@
 
 ## 4. 已接入项目升级 fxcode Spec
 
-升级 = 重跑安装器（入口见 `skills/fxcode-spec/SKILL.md`）。安装器按文件归属决定覆盖（`harness/src/install.mts:227-240`）：
+代理根据成员指定的范围取同一份发布包。用户级升级更新受管技能。项目升级更新当前项目的工作流。首次从旧入口迁移时，先读取新版安装包说明。成员可对代理说“从这个本地候选包读取规范接入技能说明，分别预览本机技能和当前项目的升级”。
 
-| 归属 | 文件 | 升级行为 |
+| 范围 | 内容 | 升级行为 |
 |---|---|---|
-| 安装器拥有 | `.fxcode/` 下 CONTRACT.md、START.md、issue.md、SPEC-protocol.md、gherkin.md、dev-team.md、intake.md、install.json（写入新版本号）、gate.mjs、hook-protocol.mjs、test-reporter.mjs、center.mjs、team-terminal.mjs、task.example.json、pre-commit、templates/**、docs/README.md 及 docs 子目录占位 | 内容有差异就覆盖 |
-| 入口 entry 文件 | 按 `--agent` 写入的宿主入口：AGENTS.md、CLAUDE.md、GEMINI.md、`.cursor/rules/fxcode.mdc`、`.github/copilot-instructions.md` 等 | 首次安装写入；已存在且内容不同的不碰，报告给出提示 |
-| 项目自有 | `.fxcode/task.json`、`center.json`、`evidence/`、`board.log`、`features/`、`cards/` | 不碰 |
+| 本机共用技能 | 规范入口、四项界面技能、业务解构、操作手册、日常助手子技能 | 代理按成员指定的范围更新。受管文件有本地改动时保留。接管未受管副本需要成员明确指定。 |
+| 项目工作流 | 规则、模板、校验和上报工具、组队、派工、中文文档规范 | 安装器按项目升级。迁移旧界面技能时核对完整正文、旧入口和用户级替代。保留冲突项并报告。 |
+| 宿主入口与钩子 | 项目入口说明和钩子注册 | 保留已有指令。代理核对新增注册及实际触发记录。 |
+| 项目数据 | 任务配置、业务规格、上报配置、任务卡和阶段证据 | 项目保留原数据。代理核对规则变化影响的证据。 |
 
-## 5. pstack 技能集升级
+## 5. 维护日常助手技能
 
-| 操作 | 命令 |
-|---|---|
-| 比对上游 | `node scripts/pstack-sync.mjs check` |
-| 拉取 | `node scripts/pstack-sync.mjs pull` |
-| 装机 | `node scripts/pstack-sync.mjs install` |
-| 一键 | `node scripts/pstack-sync.mjs upgrade` |
+发布维护者通过 `scripts/pstack-sync.mjs check` 核对上游。通过 `pull` 把已选内容同步到仓库。新增子技能前，先更新 `skills/pstack/skills.lock.json`。
 
-新增技能：先在 `skills/pstack/skills.lock.json` 的 `skills` 数组加名字，再跑 `pull`。`install` 不覆盖 `~/.claude/skills/` 中已存在的同名技能。
+成员可对代理说“安装日常助手的状态图技能”或“升级本机共用的状态图技能”。代理使用发布包里的用户级安装入口处理选定的子技能。
