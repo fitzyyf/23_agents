@@ -69,7 +69,7 @@ function initTask(root, customize = () => {}) {
 }
 
 function reviewDesign(root) {
-    for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
+    for (const stage of ["p1", "p2", "p3", "p4", "p4a"]) gate(root, ["check", stage]);
     gate(root, ["attest", "p5", "--by", "approver"]);
 }
 
@@ -77,8 +77,25 @@ function testTotal(root, ac, module, action) {
     write(root, `test_${module}.mjs`, `
 import test from "node:test";
 import assert from "node:assert/strict";
+import {mkdirSync, readFileSync, writeFileSync} from "node:fs";
+import {dirname} from "node:path";
 import { total } from "./${module}.mjs";
-test("${ac}", (context) => { ${action} });
+test("${ac}", (context) => {
+  let outcome = "fail";
+  try {
+    ${action}
+    outcome = "pass";
+  } finally {
+    const scenarios = JSON.parse(process.env.HARNESS_SCENARIOS || "[]");
+    for (const scenario of scenarios.filter((item) => item.cases.includes("${ac}"))) {
+      if (process.env.OMIT_SCENARIO_REPORT) continue;
+      mkdirSync(dirname(scenario.report), {recursive: true});
+      const html = process.env.COPY_BLANK_TEMPLATE ? readFileSync(".fxcode/templates/scenario-report.html") :
+        "<html><body>" + scenario.id + " ${ac}: " + outcome + "</body></html>";
+      writeFileSync(scenario.report, html);
+    }
+  }
+});
 `);
 }
 
@@ -103,7 +120,7 @@ test("AC-007 / AC-008. Preview does not write and a plain directory can install"
         ".fxcode/test-reporter.mjs", ".fxcode/install.json",
         ".fxcode/team-terminal.mjs",
         ".fxcode/templates/test-config/java.md", ".fxcode/templates/test-config/python.md",
-        ".fxcode/templates/test-config/node.md", ".codex/hooks.json"]) {
+        ".fxcode/templates/test-config/node.md", ".fxcode/templates/scenario-report.html", ".codex/hooks.json"]) {
         assert.equal(existsSync(join(root, path)), true, path);
     }
     assert.equal(existsSync(join(root, ".fxcode/roles")), false);
@@ -368,6 +385,15 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
     gate(root, ["unit"]);
     gate(root, ["check", "p6"]);
     assert.match(gate(root, ["attest", "p7", "--by", "approver"], { expected: "failure" }).stderr, /命令无效/);
+    const scenarioReport = config.checks.p7.scenarios[0].report;
+    gate(root, ["check", "p7"]);
+    assert.match(readFileSync(join(root, scenarioReport), "utf8"), /SC-001 AC-001: pass/);
+    assert.match(gate(root, ["check", "p7"], {expected: "failure", env: {OMIT_SCENARIO_REPORT: "1"}}).stderr, /本次测试未生成场景报告/);
+    gate(root, ["verify", "p7"], {expected: "failure"});
+    assert.match(gate(root, ["check", "p7"], {expected: "failure", env: {COPY_BLANK_TEMPLATE: "1"}}).stderr, /模板占位符/);
+    gate(root, ["check", "p7"]);
+    write(root, scenarioReport, "<html><body>Changed report</body></html>");
+    gate(root, ["verify", "p7"], {expected: "failure"});
     gate(root, ["check", "p7"]);
     gate(root, ["attest", "p8", "--by", "owner"]);
     gate(root, ["check", "p8"]);
@@ -401,8 +427,8 @@ test("AC-002 / AC-003 / AC-005 / AC-006. Stage chain, TDD freeze and stale revie
 
     write(root, config.artifacts.p2[0], "Specification changed\n");
     gate(root, ["verify", "p8"], { expected: "failure" });
-    for (const stage of ["p2", "p3", "p4"]) gate(root, ["check", stage]);
-    // spec 变更后：旧 p5 证据绑定旧 p4 摘要，verify 失效；重新 attest 确认当前状态后恢复。
+    for (const stage of ["p2", "p3", "p4", "p4a"]) gate(root, ["check", stage]);
+    // spec 变更后：旧 p5 证据绑定旧 p4a 摘要，verify 失效；重新 attest 确认当前状态后恢复。
     gate(root, ["verify", "p5"], { expected: "failure" });
     gate(root, ["attest", "p5", "--by", "approver"]);
     gate(root, ["verify", "p5"]);
@@ -412,7 +438,7 @@ test("P5 needs human confirmation only when the report lists pending decisions",
     const root = tempProject(context);
     const config = initTask(root);
     const [confirmation, report] = config.artifacts.p5;
-    for (const stage of ["p1", "p2", "p3", "p4"]) gate(root, ["check", stage]);
+    for (const stage of ["p1", "p2", "p3", "p4", "p4a"]) gate(root, ["check", stage]);
 
     write(root, report, "Example phase artifact\n");
     assert.match(gate(root, ["check", "p5"], { expected: "failure" }).stderr, /check p5 已移除/);
@@ -838,7 +864,7 @@ f005Test("AC-003", (context) => {
 
 f005Test("AC-004", (context) => {
     const root = tempProject(context);
-    for (const name of ["harness/task.example.json", ".fxcode/task.example.json"]) {
+    for (const name of ["harness/task.example.json"]) {
         const text = readFileSync(join(source, name), "utf8");
         assert.equal(text.includes("docs/example/"), false, `${name} contains docs/example`);
         const config = JSON.parse(text);

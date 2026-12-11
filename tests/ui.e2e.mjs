@@ -7,7 +7,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 
 // F-004 界面端到端测试（AC-005、AC-006、AC-007、AC-008 的界面侧断言）。
-// 断言值来源：.fxcode/features/F-004-center-ui/spec.md（行为规则 15–17、异常边界、
+// 断言值来源：docs/03-features/F-004-center-ui/spec.md（行为规则 15–17、异常边界、
 // AC-005–AC-008 场景、界面约束的 data-testid 清单）与 design.md（组件职责、四态表、
 // testid 映射、第 7 节测试方案）、api.md 与 F-006 api.md（接口契约）。
 //

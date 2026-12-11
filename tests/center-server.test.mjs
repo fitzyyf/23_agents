@@ -8,7 +8,7 @@ import test from "node:test";
 
 // F-004 服务端验收测试（AC-001、AC-002、AC-003、AC-004、AC-005、AC-007、AC-008）。
 // AC-006 与 AC-009 属界面行为，由 tests/ui.e2e.mjs 覆盖。
-// 断言值来源：.fxcode/features/F-004-center-ui/spec.md（行为规则、异常边界、AC 场景）
+// 断言值来源：docs/03-features/F-004-center-ui/spec.md（行为规则、异常边界、AC 场景）
 // 与 api.md（接口契约）。表名与列名来源：model.md「数据库表」。
 //
 // 服务端接口契约（实现侧约定）：center-server/dist/index.mjs 导出
@@ -558,7 +558,7 @@ test("AC-008", async (t) => {
 
 /* ============================== F-006 中心监听任务画布 ============================== */
 
-// F-006 服务端验收测试。断言值来源：.fxcode/features/F-006-center-canvas/spec.md（AC-001…AC-005 场景、
+// F-006 服务端验收测试。断言值来源：docs/03-features/F-006-center-canvas/spec.md（AC-001…AC-005 场景、
 // 行为规则、异常边界）与 api.md（任务详情接口契约）、review-design.md（Y-01 跨项目 404、Y-02 首现升序）。
 // 红绿机制：F006_FOCUS 指定单个 AC 注册用例跑红证据；全量运行不设该变量
 // （与 tests/harness.test.mjs 的 F005_FOCUS 同机制）。

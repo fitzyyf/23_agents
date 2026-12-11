@@ -14,10 +14,10 @@ const GATE = ".fxcode/gate.mjs";
 const HOOK_PROTOCOL = ".fxcode/hook-protocol.mjs";
 const REPORTER = ".fxcode/test-reporter.mjs";
 const CONTRACT = ".fxcode/CONTRACT.md";
-const STAGES = ["p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8"];
+const STAGES = ["p1", "p2", "p3", "p4", "p4a", "p5", "p6", "p7", "p8"];
 const RESPONSIBLE = [
     "总管、领域专家", "总管", "系统架构师",
-    "系统架构师", "系统架构师（有待裁决项时御零使确认）", "后端开发 或 前端开发",
+    "系统架构师", "前端开发", "系统架构师（有待裁决项时御零使确认）", "后端开发 或 前端开发",
     "端到端测试", "御零使",
 ];
 const ATTESTATIONS = { p5: "approver", p8: "signed_by" };
@@ -117,18 +117,48 @@ function git(...args) {
     requireCondition(result.status === 0, `Git 检查失败：${args[0]}`);
     return result.stdout;
 }
-function runTests(command) {
+/** Read the registered scenario outputs independently of the source inputs. */
+function scenariosFor(configuration) {
+    const records = configuration.scenarios;
+    requireCondition(Array.isArray(records) && records.length > 0, "请迁移 checks.p7.scenarios：为每个场景登记 id、types、cases 和独立的 HTML report 路径");
+    const ids = new Set();
+    const reports = new Set();
+    return records.map((record) => {
+        const { id, types, cases, report } = object(record, "场景配置必须为对象");
+        requireCondition(typeof id === "string" && id.trim() && !ids.has(id), "场景编号为空或重复");
+        requireCondition(Array.isArray(types) && types.length > 0 && types.length === new Set(types).size
+            && types.every((type) => type === "functional" || type === "performance"), "场景测试类型无效或重复");
+        requireCondition(Array.isArray(cases) && cases.length > 0 && cases.every((item) => typeof item === "string" && item.trim())
+            && new Set(cases).size === cases.length, "场景用例清单无效或重复");
+        requireCondition(typeof report === "string" && /\.html$/iu.test(report), "场景报告必须是 HTML 路径");
+        projectPath(report);
+        const key = report.normalize("NFC").toLowerCase();
+        requireCondition(!reports.has(key), "每个场景应使用独立的 HTML 报告路径");
+        ids.add(id);
+        reports.add(key);
+        return { id, types, cases, report };
+    });
+}
+function reportVersion(name) {
+    const stat = lstatSync(projectPath(name), { bigint: true, throwIfNoEntry: false });
+    if (!stat)
+        return undefined;
+    requireCondition(stat.isFile() && stat.nlink === 1n, `场景报告须为独立的普通文件：${name}`);
+    return `${stat.ino}/${stat.mtimeNs}/${stat.ctimeNs}`;
+}
+function runTests(command, scenarios = "", timeoutSeconds = 120) {
     requireCondition(Array.isArray(command) && command.length > 0 && command.every((arg) => typeof arg === "string" && arg), "测试命令必须是非空 argv 数组");
+    requireCondition(Number.isInteger(timeoutSeconds) && timeoutSeconds > 0 && timeoutSeconds <= 2_147_483, "timeoutSeconds 必须为有效正整数秒数");
     const directory = mkdtempSync(join(tmpdir(), "harness-result-"));
     const report = join(directory, "result.json");
     try {
         const [executable, ...args] = command;
         const result = spawnSync(executable, args, {
-            cwd: ROOT, env: { ...process.env, HARNESS_REPORT: report },
-            stdio: ["ignore", "ignore", "ignore"], timeout: 120_000, windowsHide: true, killSignal: "SIGKILL",
+            cwd: ROOT, env: { ...process.env, HARNESS_REPORT: report, HARNESS_SCENARIOS: scenarios },
+            stdio: ["ignore", "ignore", "ignore"], timeout: timeoutSeconds * 1000, windowsHide: true, killSignal: "SIGKILL",
         });
         if (result.error && "code" in result.error && result.error.code === "ETIMEDOUT") {
-            throw new Error("项目测试超过 120 秒");
+            throw new Error(`项目测试超过 ${timeoutSeconds} 秒`);
         }
         requireCondition(!result.error && result.status !== null, "无法运行项目测试。请检查入口和运行环境");
         requireCondition(isFile(report), "测试未生成报告。请直接运行项目测试命令排查");
@@ -220,10 +250,15 @@ class Gate {
         this.requireCurrentLayout();
         return object(object(this.config.checks, "缺少测试校验配置")[stage], `缺少 ${stage} 测试配置`);
     }
+    phaseFiles() {
+        const config = this.checkConfig("p7");
+        const scenarios = config.scenarios === undefined ? [] : scenariosFor(config);
+        return [...paths(config.inputs), ...scenarios.map((scenario) => scenario.report)];
+    }
     verify(stage) {
         let previous = null;
         for (const current of STAGES.slice(0, STAGES.indexOf(stage) + 1)) {
-            // P5 无 check 命令；待裁决为 0 时不产生证据，P6 直接绑定 P4
+            // P5 无 check 命令；待裁决为 0 时不产生证据，P6 直接绑定 P4a
             if (current === "p5" && !isFile(this.evidence("p5"))
                 && this.pendingDecisions(this.artifacts("p5")) === 0) {
                 continue;
@@ -303,7 +338,7 @@ class Gate {
             names.push(...this.tests, relativeProject(this.unitEvidence()));
         }
         else {
-            requireCondition(stage !== "p5", "check p5 已移除：P5 由御零使 attest p5 确认；待裁决为 0 时无需确认，P6 直接绑定 P4 证据");
+            requireCondition(stage !== "p5", "check p5 已移除：P5 由御零使 attest p5 确认；待裁决为 0 时无需确认，P6 直接绑定 P4a 证据");
             const artifacts = this.artifacts(stage);
             names.push(...artifacts);
             if (isAttestationStage(stage))
@@ -329,11 +364,28 @@ class Gate {
         }
         names.push(...paths(configuration.inputs));
         const before = snapshot(names);
-        const { code, cases } = runTests(configuration.command);
+        const scenarios = scenariosFor(configuration);
+        const covered = new Set(scenarios.flatMap((scenario) => scenario.cases));
+        requireCondition(isDeepStrictEqual(covered, new Set(ids)), "场景用例必须完整覆盖已登记的验收用例");
+        const reports = scenarios.map((scenario) => scenario.report);
+        requireCondition(reports.every((path) => !names.includes(path)), "场景报告不得登记为测试输入或阶段产物");
+        const versions = reports.map(reportVersion);
+        const timeout = configuration.timeoutSeconds;
+        requireCondition(timeout === undefined || typeof timeout === "number", "timeoutSeconds 必须为秒数");
+        const { code, cases } = runTests(configuration.command, JSON.stringify(scenarios), timeout);
+        for (const [index, path] of reports.entries()) {
+            const version = reportVersion(path);
+            requireCondition(version !== undefined && version !== versions[index], `本次测试未生成场景报告：${path}`);
+            const html = readFileSync(projectPath(path), "utf8");
+            requireCondition(!/\{\{(?:场景编号|测试类型|场景名称|通过／失败／证据不足|证据相对路径)\}\}/u.test(html), `场景报告仍含模板占位符：${path}`);
+            requireCondition(/<html(?:\s[^>]*)?>/iu.test(html) && /<body(?:\s[^>]*)?>([\s\S]*?)<\/body>/iu.exec(html)?.[1]
+                .replace(/<!--[\s\S]*?-->|<[^>]*>/gu, "").trim() && /<\/html>/iu.test(html), `场景报告缺少 HTML 正文：${path}`);
+        }
         requireCondition(code === 0 && [...cases.values()].every((value) => value === "pass"), `${stage} 测试未全部通过`);
         requireCondition(ids.every((id) => cases.has(id)), `${stage} 缺少指定验收用例的结果`);
         requireCondition(isDeepStrictEqual(snapshot(names), before), "测试执行期间输入已变化");
-        return { exit_code: code, cases: Object.fromEntries(cases) };
+        names.push(...reports);
+        return { exit_code: code, cases: Object.fromEntries(cases), scenarios };
     }
     testCase(ac) {
         const spec = this.acceptance.get(ac);
@@ -402,7 +454,7 @@ class Gate {
             for (const name of this.artifacts(phase))
                 registered.add(name);
             if (phase === "p7") {
-                for (const name of paths(this.checkConfig(phase).inputs))
+                for (const name of this.phaseFiles())
                     registered.add(name);
             }
         }
@@ -420,7 +472,7 @@ class Gate {
             const protectedInputs = phase === "p6" ? codeInputs : new Set(this.artifacts(phase));
             if (phase === "p7") {
                 // Source and tests can receive ordinary commits once P6 passes.
-                for (const name of paths(this.checkConfig(phase).inputs)) {
+                for (const name of this.phaseFiles()) {
                     if (!codeInputs.has(name))
                         protectedInputs.add(name);
                 }
@@ -442,7 +494,7 @@ class Gate {
                     evidenceInputs.add(name);
             }
             if (phase === "p7") {
-                for (const name of paths(this.checkConfig(phase).inputs))
+                for (const name of this.phaseFiles())
                     evidenceInputs.add(name);
             }
         }
@@ -798,7 +850,7 @@ async function main(args) {
     if (command === "reading" && (args.length === 1 || args.length === 2)) {
         const gate = new Gate();
         if (args.length === 2 && !STAGES.includes(target)) {
-            throw new Error(`阶段无效：${target}。可用 p1 至 p8，或不带阶段取当前阶段`);
+            throw new Error(`阶段无效：${target}。可用 p1 至 p8（含 p4a），或不带阶段取当前阶段`);
         }
         const current = STAGES.includes(target) ? target : (() => {
             for (const candidate of STAGES) {
@@ -811,7 +863,7 @@ async function main(args) {
             }
             return "p1";
         })();
-        const chapter = { "p1": 5, "p2": 6, "p3": 7, "p4": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12 }[current];
+        const chapter = { "p1": 5, "p2": 6, "p3": 7, "p4": 8, "p4a": 8, "p5": 9, "p6": 10, "p7": 11, "p8": 12 }[current];
         const lines = readFileSync(projectPath(CONTRACT), "utf8").split("\n");
         const endOf = (start) => {
             const index = lines.findIndex((line, at) => at > start && line.startsWith("## "));
@@ -852,7 +904,7 @@ async function main(args) {
     }
     else {
         requireCondition(args.length === 1 && (command === "--help" || command === "-h"), "命令无效。请运行 gate.mjs --help");
-        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p4、p6…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
+        console.log("gate.mjs <selfcheck | status | reading [阶段] | check p1…p4a、p6…p8 | verify p1…p8 | attest 阶段 --by 成员 | red AC | green AC | unit [--check] | archive | hooks | git>");
         return;
     }
     console.log(`${command} ${target}：通过`);

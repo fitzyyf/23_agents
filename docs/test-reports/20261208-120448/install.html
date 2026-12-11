@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'" http-equiv="Content-Security-Policy"/>
+<title>FX-INSTALL · 场景报告模板安装分发 · 测试报告</title>
+<style>
+:root{color-scheme:light;--navy:#20384b;--muted:#546470;--line:#c3c9c9;--ink:#1c292e;--red:#8f4338}
+*{box-sizing:border-box}
+html{background:#e4e6e4;color:var(--ink);font:15px/1.6 "PingFang SC","Microsoft YaHei",system-ui,sans-serif}body{margin:0}
+.paper{max-width:940px;margin:24px auto;padding:30px clamp(24px,5vw,60px) 35px;background:#fffefa;box-shadow:0 2px 9px #26343c14}
+.mast,footer{display:flex;justify-content:space-between;gap:14px;color:var(--navy);align-items:baseline}
+.mast{font-size:.81rem;font-weight:600;letter-spacing:.08em;border-bottom:3px double var(--navy);padding-bottom:9px}
+.mast span:last-child{font-weight:450;letter-spacing:.02em}
+.title{padding:23px 0 17px;text-align:center}h1,h2,h3,p,dl,dd{margin:0}h1,h2,h3{font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;color:var(--navy)}h1{font-size:clamp(1.8rem,3.7vw,2.75rem);line-height:1.25;letter-spacing:.1em}h2{font-size:1.25rem;line-height:1.4;margin:17px 0 7px}h3{font-size:1.04rem;margin:12px 0 4px}
+.meta{display:grid;grid-template-columns:1fr 1fr;column-gap:1.5rem;row-gap:5px;border-block:1px solid var(--line);padding:8px 0;font-size:.87rem}
+.meta div{display:flex;gap:.7rem}
+.meta dt{color:var(--muted);white-space:nowrap}
+.conclusion{border-left:3px solid var(--navy);padding:7px 11px;background:#edf1f1;margin:16px 0 0;font-size:.94rem}
+.conclusion strong{color:var(--navy);margin-right:8px}
+.screenreader{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}table{width:100%;border-collapse:collapse;font-size:.89rem;line-height:1.5}th,td{vertical-align:top;text-align:left;border-bottom:1px solid var(--line);padding:7px 7px}th{color:var(--navy);font-weight:600;background:#ecf0ef;border-top:1px solid #657c86}td:first-child{font-weight:600}a{color:var(--navy);text-decoration-color:#a1adb2;text-underline-offset:3px}a:focus-visible{outline:2px solid #167082}code,pre{font-family:"SFMono-Regular",Consolas,monospace;font-size:.84em;overflow-wrap:anywhere}
+.verdict{color:#265d49;font-weight:620;white-space:nowrap}
+.allow,.deny{font-weight:600;white-space:nowrap}
+.allow{color:#285e4a}
+.deny{color:var(--red)}
+.reason{margin:0;padding-left:1.5rem;font-size:.9rem}
+.reason li{padding-left:.1rem}
+.reason li+li{margin-top:2px}
+.limit{margin:10px 0 0;color:var(--muted);font-size:.85rem}
+.limit b{color:var(--navy);margin-right:.35rem}footer{border-top:1px solid var(--line);margin-top:17px;padding-top:6px;font-size:.77rem}
+.appendix h1{font-size:1.85rem;letter-spacing:.03em}
+.appendix pre{margin:4px 0 9px;padding:8px 10px;background:#f3f4ef;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.appendix p{font-size:.9rem}
+.record{border-top:1px solid var(--line);padding:6px 0 3px;break-inside:avoid}
+.record h3{margin:0}
+.record pre{margin:3px 0}
+.appendix .title{text-align:left}
+.source{font-size:.8rem;color:var(--muted)}
+@media screen and (max-width:620px){html{font-size:14px}
+.paper{margin:0;padding:20px 15px 25px;box-shadow:none}
+.paper+.paper{border-top:8px solid #e4e6e4}
+.meta{grid-template-columns:1fr}
+.title{padding:17px 0}
+.results,.results tbody,.results tr,.results td{display:block}
+.results thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.results tr{border-top:1px solid var(--line);padding:6px 0}
+.results td{display:grid;grid-template-columns:4rem 1fr;gap:5px;border:0;padding:2px 0}
+.results td:before{content:attr(data-label);font-weight:500;color:var(--muted)}
+.results td>span{min-width:0}
+.mast{letter-spacing:0}}
+@page{size:A4;margin:15mm 15mm 13mm}
+@media print{html{background:white;font-size:10.5pt}
+.paper{box-shadow:none;padding:0;margin:0;max-width:none;background:white}
+.paper+.paper{break-before:page}
+.mast{border-bottom:2pt double var(--navy)}
+.appendix pre{font-size:8pt;line-height:1.35}
+.title{padding:7mm 0 5mm}a{color:inherit;text-decoration:none}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.source{font-size:8pt}tr,.conclusion{break-inside:avoid}
+.paper footer{margin-top:5mm}}
+@media print{.appendix{zoom:.9}
+.appendix h2,.appendix h3{margin:2.5mm 0 1mm}
+.appendix p,.appendix pre{margin:1mm 0}
+.appendix pre{padding:1.5mm 2.5mm}
+.appendix section{margin:2mm 0}}
+
+</style>
+</head>
+<body>
+
+<main>
+<article class="paper">
+<header class="mast"><span>fxcode　／　测试记录</span><span>功能测试　·　2026 年 12 月 08 日</span></header>
+<div class="title"><h1>场景报告模板安装分发</h1></div>
+<dl class="meta">
+<div><dt>场景编号</dt><dd>FX-INSTALL</dd></div>
+<div><dt>运行批次</dt><dd>20261208-120448</dd></div>
+<div><dt>测试对象</dt><dd>fxcode 安装器 · 1.5.1 工作区</dd></div>
+<div><dt>测试范围</dt><dd>预览、首次安装、重复安装</dd></div>
+<div><dt>运行环境</dt><dd>临时接入项目 · macOS / arm64</dd></div>
+<div><dt>测试时间</dt><dd>12:04:48.937–12:04:49.367（UTC+8）</dd></div>
+</dl>
+<p class="conclusion"><strong>验收结论　通过</strong>首次安装和重复安装均通过自检。安装模板的完整内容与仓库模板一致。</p>
+<h2>一、验收结果</h2>
+<section data-type="functional">
+<h3>功能测试</h3>
+<table class="results">
+<caption class="screenreader">功能验收条件、具体输入、预期、实际输出和判定</caption>
+<thead><tr><th>条件</th><th>具体输入</th><th>预期</th><th>实际输出</th><th>判定</th></tr></thead>
+<tbody><tr>
+<td data-label="条件"><span>预览安装</span></td>
+<td data-label="具体输入"><span>在临时项目运行安装预览。</span></td>
+<td data-label="预期"><span>保持原目录状态。</span></td>
+<td data-label="实际输出"><span>预览前后均无 .fxcode 目录。</span></td>
+<td data-label="判定"><span><a class="verdict" href="#record-1">符合</a></span></td>
+</tr><tr>
+<td data-label="条件"><span>首次安装</span></td>
+<td data-label="具体输入"><span>在同一项目运行安装脚本。</span></td>
+<td data-label="预期"><span>安装模板内容与源文件相同。</span></td>
+<td data-label="实际输出"><span>安装自检通过。模板摘要与源文件一致。</span></td>
+<td data-label="判定"><span><a class="verdict" href="#record-2">符合</a></span></td>
+</tr><tr>
+<td data-label="条件"><span>重复安装</span></td>
+<td data-label="具体输入"><span>在已接入的临时项目再次安装。</span></td>
+<td data-label="预期"><span>自检通过，模板内容保持一致。</span></td>
+<td data-label="实际输出"><span>安装再次通过；两次安装后的模板摘要一致。</span></td>
+<td data-label="判定"><span><a class="verdict" href="#record-3">符合</a></span></td>
+</tr></tbody>
+</table>
+</section>
+
+<h2>二、原因分析</h2>
+<ol class="reason"><li><b>预览安装。</b>预览未写入项目，安装自检尚未执行。</li><li><b>首次安装。</b>安装产物和仓库模板的 SHA-256 摘要相同。</li><li><b>重复安装。</b>重复安装前后测得同一摘要。</li></ol>
+
+
+<p class="limit"><b>覆盖边界</b>本轮覆盖 macOS 上的本地 Codex 接入。其他宿主和操作系统未验证。</p>
+<footer><span>场景报告模板安装分发</span><span>正文</span></footer>
+</article>
+<article class="paper appendix">
+<header class="mast"><span>fxcode　／　测试记录</span><span>复核附录</span></header>
+<div class="title"><h1>输入与实际输出</h1></div>
+<p>本轮从实际子命令读取退出码和输出，并在执行前后只读检查安装模板。</p>
+<section class="record" data-type="functional" id="record-1">
+<h3>1. 预览安装</h3>
+
+<pre>具体输入　node harness/dist/install.mjs &lt;临时项目&gt; --agent codex --check</pre>
+<pre>退出码 0；selfcheck = not-run
+.fxcode 目录：执行前不存在，执行后不存在。</pre>
+</section><section class="record" data-type="functional" id="record-2">
+<h3>2. 首次安装</h3>
+
+<pre>具体输入　sh install.sh &lt;临时项目&gt; --agent codex</pre>
+<pre>退出码 0；selfcheck = passed
+目标 .fxcode/templates/scenario-report.html
+源文件 SHA-256　8af0124c0557dbf438130cb884dce445bf8b373e5e18bbd708c1778ced15d294
+目标文件 SHA-256　8af0124c0557dbf438130cb884dce445bf8b373e5e18bbd708c1778ced15d294</pre>
+</section><section class="record" data-type="functional" id="record-3">
+<h3>3. 重复安装</h3>
+
+<pre>具体输入　node harness/dist/install.mjs &lt;临时项目&gt; --agent codex</pre>
+<pre>退出码 0；selfcheck = passed
+执行前后 SHA-256　8af0124c0557dbf438130cb884dce445bf8b373e5e18bbd708c1778ced15d294</pre>
+</section>
+
+<p class="limit"><b>数据清理</b>用例在独立临时项目中运行，结束后清理临时项目。</p>
+<section>
+<h2>复现方法</h2>
+<p>Node.js v22.19.0　·　工作目录　<code>仓库根目录</code></p>
+<pre>node --test --test-reporter=tap \
+  --test-name-pattern='^AC-007 / AC-008. Preview does not write and a plain directory can install$' \
+  tests/harness.test.mjs</pre>
+</section>
+<footer><span>场景报告模板安装分发</span><span>复核附录</span></footer>
+</article>
+</main>
+</body>
+</html>

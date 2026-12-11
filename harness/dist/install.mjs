@@ -66,6 +66,7 @@ function projectFiles(project, version) {
         "CONTRACT.md": "spec/SPEC-STANDARD.md",
         "START.md": "templates/kickoff.md",
         "issue.md": "templates/issue.md",
+        "templates/scenario-report.html": "templates/scenario-report.html",
         "SPEC-protocol.md": "spec/SPEC-protocol.md",
         "gherkin.md": "spec/gherkin.md",
         "db-design.md": "spec/db-design.md",

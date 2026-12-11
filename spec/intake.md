@@ -92,7 +92,7 @@ B 模式规则：
 
 ## 6. 原型盘点
 
-原型可以是截图、导出 HTML、Figma 或墨刀链接。盘点在 INTAKE 完成。`ui-prototype.html` 仍在 P4 产出。
+原型可以是截图、导出 HTML、Figma 或墨刀链接。盘点在 INTAKE 完成。`ui-prototype.html` 在 P4a 产出。
 
 | 步 | 动作 | 产出 |
 |---|---|---|
@@ -107,9 +107,9 @@ B 模式规则：
 | 盘点内容 | 进入 |
 |---|---|
 | 页面、字段、四态、操作 | P2 `spec.md` 的界面约束段 |
-| 缺失四态 | P1 疑点，P4 原型补齐 |
+| 缺失四态 | P1 疑点，P4a 原型补齐 |
 | 原型与 PRD 冲突 | P1 疑点或 P5 争议点 |
-| 页面结构 | P4 `ui-prototype.html` 的起点 |
+| 页面结构 | P4a `ui-prototype.html` 的起点 |
 
 ## 7. 后续阶段怎样用接入产物
 
@@ -118,7 +118,8 @@ B 模式规则：
 | P1 | `need.md` 草稿、`source-map.md` | 关闭疑点。每个疑点写结论和来源 |
 | P2 | `need.md`、PRD 业务规则段、`prototype-map.md` | AC 的 Given/When/Then。界面约束四要素 |
 | P3 | PRD 数据段、字段表 | 实体、字段、状态机 |
-| P4 | PRD 非功能段、`prototype-map.md` | 设计、接口、`ui-prototype.html`、`tasks.md` |
+| P4 | PRD 非功能段 | 设计、接口、`tasks.md` |
+| P4a | `prototype-map.md` | 界面判断、`ui-prototype.html`（适用时） |
 | P7 | `source-map.md` | 核对每个纳入段落都有 AC 验收 |
 
 追溯链：
@@ -135,7 +136,7 @@ PRD-§3.2 → F-002 → need.md 范围第 2 条 → AC-004 → T-006 → 测试 
 |---|---|
 | P1 前 | 从示例复制 `task.json`。`acceptance` 先放一条占位 AC，`source`、`tests` 写计划路径 |
 | P2 后 | 按 `spec.md` 补全 AC 编号。从 `check p1` 依次重跑到 `check p2` |
-| P4 后 | 按 `tasks.md` 填 `source`、`tests`、`checks`，定稿。从 `check p1` 依次重跑到 `check p4` |
+| P4 后 | 按 `tasks.md` 填 `source`、`tests`、`checks`，定稿。从 `check p1` 依次重跑到 `check p4a` |
 | P5 后 | 不再修改。确需修改时按返工处理，重新完成 P5 |
 
 ## 9. 禁令
