@@ -175,9 +175,12 @@ test("AC-010. Claude Code registers a project hook that points to .fxcode", (con
     const root = tempProject(context);
     const report = JSON.parse(node(root, installer, [root, "--agent", "claude-code"]).stdout);
     const handler = readJson(root, ".claude/settings.json").hooks.SessionStart[0].hooks[0];
-    const commandArgs = handler.args.map((arg) => arg.replace("${CLAUDE_PROJECT_DIR}", root));
     assert.equal(report.hooks.agent.triggerVerified, false);
-    assert.match(execute(root, handler.command, commandArgs).stdout, /\.fxcode\/START\.md/);
+    // 与其他宿主同一套启动器：单条 shell 命令，向上查找 gate.mjs。
+    assert.equal(handler.type, "command");
+    assert.equal(typeof handler.command, "string");
+    assert.equal(handler.args, undefined);
+    assert.match(execute(root, "sh", ["-c", handler.command]).stdout, /\.fxcode\/START\.md/);
     // 技能软连接按固定清单装齐，与宿主选择无关（.codex/skills 仍会出现）。
     const link = lstatSync(join(root, ".codex/skills/fx-team"));
     if (process.platform === "win32") assert.equal(link.isFile(), true);
@@ -333,11 +336,67 @@ test("窗格结构改动硬闸：Bash 改窗命令按宿主格式 deny，只读�
         // Write 走编辑闸（可能另有 TDD deny），此处只断言不触发窗格拦截。
         assert.doesNotMatch(output, /team-terminal\.mjs start/, JSON.stringify(payload));
     }
-    // claude-code 注册了 Bash 与 Write|Edit 两个 PreToolUse matcher。
+    // claude-code 注册了 Write|Edit、Bash 和 apply_patch 三个 PreToolUse matcher。
     const cc = tempProject(context);
     node(cc, installer, [cc, "--agent", "claude-code"]);
     const settings = readJson(cc, ".claude/settings.json").hooks.PreToolUse;
-    assert.deepEqual(settings.map((entry) => entry.matcher).sort(), ["Bash", "Write|Edit"]);
+    assert.deepEqual(settings.map((entry) => entry.matcher).sort(), ["Bash", "Write|Edit", "apply_patch"]);
+});
+
+test("窗格硬闸覆盖每个宿主的 shell 工具，并还原引号与分隔符", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    const cases = [
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "tmux split-window -v"}}],
+        ["cursor", {tool_name: "Shell", tool_input: {command: "tmux split-window -v"}}],
+        ["gemini", {tool_name: "run_shell_command", tool_input: {command: "tmux split-window -v"}}],
+        ["copilot", {tool_name: "bash", tool_input: {command: "tmux split-window -v"}}],
+        ["grok", {tool_name: "run_terminal_command", tool_input: {command: "tmux split-window -v"}}],
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "tmux 'split-window' -v"}}],
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "echo ok && tmux split-window -v"}}],
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "sh -c \"tmux split-window -v\""}}],
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "tmux $'split-window' -v"}}],
+        // 行尾反斜线续行：shell 拼回一个命令词，仍要拦。
+        ["claude-code", {tool_name: "Bash", tool_input: {command: "tmux spl\\\nit-window -v"}}],
+    ];
+    for (const [host, payload] of cases) {
+        const output = gate(root, ["hook", "before", "--host", host],
+            { input: JSON.stringify({...payload, cwd: root}) }).stdout;
+        assert.match(output, /team-terminal\.mjs start/, `${host} ${payload.tool_input.command}`);
+    }
+    const allowed = [
+        ["gemini", {tool_name: "run_shell_command", tool_input: {command: "tmux capture-pane -p"}}],
+        ["copilot", {tool_name: "bash", tool_input: {command: "node .fxcode/team-terminal.mjs start --member 成员-001"}}],
+        ["grok", {tool_name: "run_terminal_command", tool_input: {command: "git status --short"}}],
+    ];
+    for (const [host, payload] of allowed) {
+        const output = gate(root, ["hook", "before", "--host", host],
+            { input: JSON.stringify({...payload, cwd: root}) }).stdout;
+        assert.doesNotMatch(output, /team-terminal\.mjs start/, `${host} ${payload.tool_input.command}`);
+    }
+});
+
+test("无法解析的补丁记录告警并放行，不误杀所有补丁", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    const result = gate(root, ["hook", "before", "--host", "codex"],
+        { input: JSON.stringify({cwd: root, tool_name: "apply_patch", tool_input: {command: "not a patch"}}) });
+    assert.equal(result.stdout.trim(), "");
+    assert.match(result.stderr, /补丁解析未完成/);
+});
+
+test("每个宿主都收到开始与停止阶段的建议", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    for (const host of ["codex", "claude-code", "cursor", "gemini", "copilot", "opencode", "grok"]) {
+        const start = gate(root, ["hook", "start", "--host", host], { input: "{}" }).stdout.trim();
+        assert.ok(start.length > 0, `${host} start`);
+        const stop = gate(root, ["hook", "stop", "--host", host], { input: "{}" }).stdout.trim();
+        assert.ok(stop.length > 0, `${host} stop`);
+        JSON.parse(start);
+        JSON.parse(stop);
+    }
 });
 
 test("P6 单元证据：无团队派工日志也放行，缺单元证据仍阻断", (context) => {
@@ -647,7 +706,7 @@ test("Installer ships fx-write-style skill and entry file points to it", (contex
     const upgrade = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
     assert.ok(upgrade.files.updated.includes(".fxcode/skills/fx-write-style/SKILL.md"));
     assert.ok(upgrade.files.updated.includes(".fxcode/rules.md"));
-    assert.equal(readFileSync(join(root, ".fxcode/skills/fx-write-style/SKILL.md"), "utf8").includes("fx-write-style：中文文档语言组织规范"), true);
+    assert.equal(readFileSync(join(root, ".fxcode/skills/fx-write-style/SKILL.md"), "utf8").includes("fx-write-style：中文文档写作方法与语言组织规范"), true);
     assert.equal(readFileSync(join(root, ".fxcode/rules.md"), "utf8").includes("行为规则"), true);
 });
 
@@ -947,12 +1006,37 @@ test("完成类 Hook：缺证据或重跑失败时按宿主格式阻断", (conte
     assert.equal(JSON.parse(rejected.stdout).decision, "block");
 });
 
+test("无 task.json 不受完成类 Hook 约束；task.json 损坏时 stop 只警告不崩溃", (context) => {
+    const root = tempProject(context);
+    node(root, installer, [root, "--agent", "codex"]);
+    assert.equal(existsSync(join(root, ".fxcode/task.json")), false);
+    const complete = gate(root, ["hook", "complete", "--host", "codex"], { input: "{}" });
+    assert.equal(complete.stdout.trim(), "");
+    const stop = gate(root, ["hook", "stop", "--host", "claude-code"], { input: "{}" });
+    assert.equal(stop.stdout.trim(), "");
+    // 文件存在但内容损坏：同样放行，仅在 stderr 警告。
+    write(root, ".fxcode/task.json", "{ 损坏的 JSON");
+    const broken = gate(root, ["hook", "stop", "--host", "claude-code"], { input: "{}" });
+    assert.equal(broken.stdout.trim(), "");
+    assert.match(broken.stderr, /无法生成阶段状态/);
+});
+
+test("opencode multiedit 编辑同样进入阶段校验", (context) => {
+    const root = tempProject(context);
+    initTask(root);
+    write(root, "example.mjs", "export const total = () => 0;\n");
+    const denied = gate(root, ["hook", "before", "--host", "opencode"], {
+        input: JSON.stringify({ tool: "multiedit", cwd: root, args: { filePath: "example.mjs", edits: [] } }),
+    });
+    assert.match(denied.stdout, /"deny":true/);
+});
+
 test("完成类 Hook：安装器注册宿主完成事件", (context) => {
     const root = tempProject(context);
     node(root, installer, [root, "--agent", "claude-code"]);
     const settings = readJson(root, ".claude/settings.json");
     assert.ok(settings.hooks.TaskCompleted);
-    assert.ok(settings.hooks.Stop.some((group) => group.hooks.some((hook) => JSON.stringify(hook).includes('"complete"'))));
+    assert.ok(settings.hooks.Stop.some((group) => group.hooks.some((hook) => /hook complete/.test(hook.command))));
     const cursorRoot = tempProject(context);
     node(cursorRoot, installer, [cursorRoot, "--agent", "cursor"]);
     const cursor = readJson(cursorRoot, ".cursor/hooks.json");

@@ -22,17 +22,20 @@ function group(hook, matcher) {
     return [{ ...(matcher ? { matcher } : {}), hooks: [hook] }];
 }
 function claudeCode() {
-    // Claude Code command hooks use executable form and expand CLAUDE_PROJECT_DIR in args.
+    // 与其他宿主使用同一套向上查找的启动器：不依赖宿主变量是否在 args 中展开。
     const handler = (event) => ({
         type: "command",
-        command: "node",
-        args: ["${CLAUDE_PROJECT_DIR}/.fxcode/gate.mjs", "hook", event, "--host", "claude-code"],
+        command: shellCommand("claude-code", event, "CLAUDE_PROJECT_DIR"),
     });
     return [json(".claude/settings.json", {
             hooks: {
                 SessionStart: group(handler("start")),
-                PreToolUse: [group(handler("before"), "Write|Edit")[0], group(handler("before"), "Bash")[0]],
-                PostToolUse: group(handler("after"), "Write|Edit"),
+                PreToolUse: [
+                    group(handler("before"), "Write|Edit")[0],
+                    group(handler("before"), "Bash")[0],
+                    group(handler("before"), "apply_patch")[0],
+                ],
+                PostToolUse: [group(handler("after"), "Write|Edit")[0], group(handler("after"), "apply_patch")[0]],
                 TaskCompleted: group(handler("complete")),
                 Stop: [...group(handler("stop")), ...group(handler("complete"))],
             },
@@ -47,7 +50,10 @@ function cursor() {
             version: 1,
             hooks: {
                 sessionStart: handler("start"),
-                preToolUse: handler("before", "Write|Edit|Delete"),
+                preToolUse: [
+                    ...handler("before", "Write|Edit|Delete"),
+                    ...handler("before", "Shell"),
+                ],
                 postToolUse: handler("after", "Write|Edit|Delete"),
                 stop: [...handler("stop"), ...handler("complete")],
             },
@@ -59,12 +65,14 @@ function gemini() {
         name: `fxcode-${event}`,
         command: shellCommand("gemini", event),
     });
+    const edits = "^(write_file|replace)$";
     return [json(".gemini/settings.json", {
             hooks: {
                 SessionStart: group(handler("start")),
-                BeforeTool: group(handler("before"), "^(write_file|replace)$"),
-                AfterTool: group(handler("after"), "^(write_file|replace)$"),
+                BeforeTool: [group(handler("before"), edits)[0], group(handler("before"), "^run_shell_command$")[0]],
+                AfterTool: group(handler("after"), edits),
                 AfterAgent: group(handler("complete")),
+                SessionEnd: group(handler("stop")),
             },
         })];
 }
@@ -80,7 +88,7 @@ function copilot() {
             version: 1,
             hooks: {
                 sessionStart: handler("start"),
-                preToolUse: handler("before", writeTools),
+                preToolUse: [...handler("before", writeTools), ...handler("before", "bash|shell")],
                 postToolUse: handler("after", writeTools),
                 sessionEnd: handler("stop"),
                 agentStop: handler("complete"),
@@ -95,7 +103,7 @@ function grok() {
     return [json(".grok/hooks/fxcode.json", {
             hooks: {
                 SessionStart: group(handler("start")),
-                PreToolUse: group(handler("before"), "^apply_patch$"),
+                PreToolUse: [group(handler("before"), "^apply_patch$")[0], group(handler("before"), "^run_terminal_command$")[0]],
                 PostToolUse: group(handler("after"), "^apply_patch$"),
                 Stop: [...group(handler("stop")), ...group(handler("complete"))],
             },

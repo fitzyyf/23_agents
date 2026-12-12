@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "nod
 import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 import { gzipSync, gunzipSync } from "node:zlib";
-import { HOOK_EVENTS, HOOK_HOSTS, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload, hookShell, } from "./hook-protocol.mjs";
+import { HOOK_EVENTS, HOOK_HOSTS, UnparsedPatch, hookAdvice, hookBlock, hookDenial, hookEdit, hookHost, hookPayload, hookShell, } from "./hook-protocol.mjs";
 import { report } from "./center.mjs";
 const ROOT = realpathSync(resolve(dirname(fileURLToPath(import.meta.url)), ".."));
 const CONFIG = ".fxcode/task.json";
@@ -750,17 +750,23 @@ function hook(event, hostName) {
         response = hookAdvice(host, event, "从 .fxcode/START.md 开始。读取项目约定并判断用户意图。"
             + "需要改动时，按现有 SPEC 进入对应阶段。");
     }
-    else if (event === "complete") {
-        try {
-            new Gate().unitCheck();
-        }
-        catch (error) {
-            response = hookBlock(host, `开发校验：${errorMessage(error)}`);
-        }
-    }
     else if (isFile(projectPath(CONFIG))) {
+        // stop 与 complete 共用同一条纪律：task.json 缺失或损坏时只警告放行，不约束会话。
         if (event === "stop") {
-            response = hookAdvice(host, event, new Gate().status());
+            try {
+                response = hookAdvice(host, event, new Gate().status());
+            }
+            catch (error) {
+                console.error(`无法生成阶段状态：${errorMessage(error)}`);
+            }
+        }
+        else if (event === "complete") {
+            try {
+                new Gate().unitCheck();
+            }
+            catch (error) {
+                response = hookBlock(host, `开发校验：${errorMessage(error)}`);
+            }
         }
         else if (payload) {
             try {
@@ -787,7 +793,13 @@ function hook(event, hostName) {
                 }
             }
             catch (error) {
-                if (event === "before")
+                // 补丁解析失败不阻断：宿主字段或补丁格式变化时不能杀掉所有编辑。
+                if (error instanceof UnparsedPatch) {
+                    console.error(`补丁解析未完成：${error.message}。已放行，请人工核对改动范围。`);
+                    if (event === "after")
+                        response = hookAdvice(host, "after", `补丁解析未完成：${error.message}。请人工核对改动范围。`);
+                }
+                else if (event === "before")
                     response = hookDenial(host, `开发校验：${errorMessage(error)}`);
                 else
                     response = hookAdvice(host, event, "未能检查本次编辑范围。请运行阶段校验。");

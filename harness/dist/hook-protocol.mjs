@@ -9,7 +9,7 @@ const EDIT_TOOLS = {
     cursor: ["Write", "Edit", "Delete"],
     gemini: ["write_file", "replace"],
     copilot: ["create", "edit", "str_replace_editor", "apply_patch", "Write", "Edit"],
-    opencode: ["write", "edit", "apply_patch"],
+    opencode: ["write", "edit", "multiedit", "apply_patch"],
     grok: ["apply_patch"],
 };
 function jsonObject(value) {
@@ -39,6 +39,9 @@ export function hookHost(name, payload) {
     }
     return HOOK_HOSTS.find((host) => host === name);
 }
+/** 补丁文本无法解析时抛出。调用方应记日志并放行，避免宿主字段变化误杀所有补丁。 */
+export class UnparsedPatch extends Error {
+}
 /** Decode the input object and discard all unrecognized wire formats. */
 export function hookPayload(raw) {
     if (!raw.trim())
@@ -62,10 +65,10 @@ export function hookEdit(host, payload) {
     if (name === "apply_patch") {
         const patch = input?.patch ?? input?.input ?? input?.command ?? value;
         if (!nonemptyString(patch))
-            throw new Error("缺少补丁命令");
+            throw new UnparsedPatch("缺少补丁命令");
         const paths = Array.from(patch.matchAll(PATCH_PATH), (match) => match[1]);
         if (!paths.length)
-            throw new Error("无法识别补丁的目标文件");
+            throw new UnparsedPatch("无法识别补丁的目标文件");
         return { cwd: workdir, paths };
     }
     // The Copilot editor can read a file without changing it.
@@ -80,13 +83,28 @@ export function hookEdit(host, payload) {
 const SHELL_TOOLS = {
     codex: [],
     "claude-code": ["Bash"],
-    cursor: [],
-    gemini: [],
-    copilot: [],
-    opencode: [],
-    grok: [],
+    cursor: ["Shell"],
+    gemini: ["run_shell_command"],
+    copilot: ["bash", "shell"],
+    opencode: ["bash"],
+    grok: ["run_terminal_command"],
 };
 const PANE_MUTATIONS = /\b(?:rex\s+[^&;|]*\b(?:split|new-session|new-window|move|block\s+close|block\s+launch)|tmux\s+[^&;|]*\b(?:split-window|new-session|new-window|join-pane|kill-pane|resize-pane|kill-session|kill-server))\b/;
+const SHELL_SEPARATORS = /&&|\|\||;|\||\n/gu;
+// 引号、$'...' 和反斜线拼接会隐藏命令词，先还原再按分隔符分段匹配。
+function shellSegments(command) {
+    const unquoted = command
+        .replace(/\$'((?:[^'\\]|\\.)*)'/gu, (_, body) => body.replace(/\\n/gu, " ").replace(/\\(.)/gu, "$1"))
+        .replace(/["'`]/gu, " ")
+        // 行尾反斜线是续行：直接拼接，不留空格。
+        .replace(/\\\n/gu, "")
+        .replace(/\\/gu, "");
+    return unquoted.split(SHELL_SEPARATORS);
+}
+/** Report whether a shell command changes pane structure. */
+export function paneMutation(command) {
+    return shellSegments(command).some((segment) => PANE_MUTATIONS.test(segment));
+}
 /** Reject direct pane-structure changes so team members only come from team-terminal. */
 export function hookShell(host, payload) {
     const { tool_name, toolName, tool, tool_input, toolInput, toolArgs, args } = payload;
@@ -98,7 +116,7 @@ export function hookShell(host, payload) {
     const shellCommand = input?.command;
     if (!nonemptyString(shellCommand))
         return undefined;
-    if (!PANE_MUTATIONS.test(shellCommand))
+    if (!paneMutation(shellCommand))
         return undefined;
     return "请用 node .fxcode/team-terminal.mjs start 启动成员。组队命令会创建窗格并调整布局。"
         + "终端通道不可用时，请用户选择其他组队通道。";
@@ -140,9 +158,18 @@ export function hookBlock(host, message) {
 /** Encode advisory feedback without scheduling another model turn. */
 export function hookAdvice(host, event, message) {
     if (event === "stop") {
-        return host === "codex" || host === "claude-code" || host === "grok"
-            ? { systemMessage: message }
-            : undefined;
+        switch (host) {
+            case "cursor":
+                return { followup_message: message };
+            case "gemini":
+                return { systemMessage: message };
+            case "copilot":
+                return { systemMessage: message };
+            case "opencode":
+                return { message };
+            default:
+                return { systemMessage: message };
+        }
     }
     const hookEventName = event === "start" ? "SessionStart" : "PostToolUse";
     switch (host) {
@@ -154,10 +181,6 @@ export function hookAdvice(host, event, message) {
             return { additionalContext: message };
         case "opencode":
             return { message };
-        case "grok":
-            if (event === "start")
-                return undefined;
-            return { hookSpecificOutput: { hookEventName, additionalContext: message } };
         default:
             return { hookSpecificOutput: { hookEventName, additionalContext: message } };
     }
