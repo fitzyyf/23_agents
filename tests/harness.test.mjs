@@ -617,12 +617,35 @@ async function centerServer(context) {
             if (!existsSync(capture)) return [];
             return readFileSync(capture, "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
         },
+        errors: () => errors,
         endpoint: `http://127.0.0.1:${port}/api/v1/events`,
     };
 }
 
 function receivedEvents(center) {
     return center.records().flatMap((item) => item.events);
+}
+
+// 事件由子进程异步上报：短轮询等待，超时后由调用方在断言消息里带上诊断信息。
+async function receivedEventually(center, predicate, timeout = 2000) {
+    const deadline = Date.now() + timeout;
+    let events = receivedEvents(center);
+    while (!predicate(events) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        events = receivedEvents(center);
+    }
+    return events;
+}
+
+function centerDiagnostics(root, center, run) {
+    const queue = join(root, ".fxcode/evidence/telemetry/queue.jsonl");
+    return JSON.stringify({
+        events: receivedEvents(center).map((event) => event.type ?? event.id),
+        queue: existsSync(queue) ? readFileSync(queue, "utf8").trim().split("\n").filter(Boolean).length : "missing",
+        exit: run?.status,
+        stderr: run?.stderr?.slice(0, 2000),
+        serverErrors: center.errors(),
+    });
 }
 
 test("F-006 upgrade. Preview writes nothing; upgrade aligns spec files, backfills missing ones and keeps user data", (context) => {
@@ -787,12 +810,13 @@ test("F-003 AC-003 / AC-005. Events carry bounded fields and verdicts", async (c
     node(root, installer, [root, "--agent", "codex", "--center", center.endpoint, "--center-project", "demo"]);
     const env = { ...process.env, FXCODE_CENTER_TOKEN: "local-test-token" };
     center.clear();
-    gate(root, ["check", "p1"], { env });
-    const first = receivedEvents(center);
+    const run = gate(root, ["check", "p1"], { env });
+    const first = await receivedEventually(center,
+        (events) => events.some((event) => event.type === "com.fxcode.spec.task"));
     const task = first.find((event) => event.type === "com.fxcode.spec.task");
     const step = first.find((event) => event.type === "com.fxcode.spec.step");
-    assert.ok(task, "task event is sent");
-    assert.ok(step, "step event is sent");
+    assert.ok(task, `task event is sent：${centerDiagnostics(root, center, run)}`);
+    assert.ok(step, `step event is sent：${centerDiagnostics(root, center, run)}`);
     for (const event of [task, step]) {
         for (const key of ["specversion", "id", "type", "time", "source", "device", "operator", "payload"]) {
             assert.ok(event[key], `missing envelope field ${key}`);
@@ -856,10 +880,11 @@ test("F-003 AC-004. Success drains the oldest 50 events and caps the queue at 50
     const queued = Array.from({ length: 55 }, (_, index) => ({ id: `queued-${index}`, type: "com.fxcode.spec.step" }));
     write(root, ".fxcode/evidence/telemetry/queue.jsonl", queued.map((event) => JSON.stringify(event)).join("\n") + "\n");
     center.clear();
-    gate(root, ["status"]);
-    const events = receivedEvents(center);
+    const run = gate(root, ["status"]);
+    const events = await receivedEventually(center, (list) => list.some((event) => event.id === "queued-0"));
     for (let index = 0; index < 50; index += 1) {
-        assert.ok(events.some((event) => event.id === `queued-${index}`), `queued-${index} was drained`);
+        assert.ok(events.some((event) => event.id === `queued-${index}`),
+            `queued-${index} was drained：${centerDiagnostics(root, center, run)}`);
     }
     assert.equal(events.some((event) => event.id === "queued-50"), false);
     assert.equal(events.some((event) => event.type === "com.fxcode.spec.status"), true);
