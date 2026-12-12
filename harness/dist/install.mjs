@@ -609,7 +609,7 @@ function main() {
     }
     const parsed = parseArgs({
         options: {
-            global: { type: "boolean" }, skill: { type: "string", multiple: true }, adopt: { type: "boolean" },
+            global: { type: "boolean" }, skill: { type: "string", multiple: true },
             agent: { type: "string" }, "git-hook": { type: "boolean" }, check: { type: "boolean" }, help: { type: "boolean" },
             center: { type: "string" }, "center-project": { type: "string" }, uninstall: { type: "boolean" }, upgrade: { type: "boolean" },
         },
@@ -618,7 +618,7 @@ function main() {
     const choice = parsed.values.agent;
     if (parsed.values.help) {
         console.log(`用法：install.sh [项目目录] [--agent <${codingAgents.join("|")}|none>] [--git-hook] [--uninstall] [--upgrade] [--check] [--center <url> [--center-project <id>]]`);
-        console.log("用户级：install.sh --global --agent <宿主> [--skill <名称>] [--upgrade] [--adopt] [--check]");
+        console.log("用户级：install.sh --global --agent <宿主> [--skill <名称>] [--check]（默认安装全部技能，同名直接覆盖）");
         return;
     }
     if (parsed.values.global) {
@@ -627,16 +627,14 @@ function main() {
         if (parsed.positionals.length || parsed.values["git-hook"] || parsed.values.uninstall ||
             parsed.values.center || parsed.values["center-project"])
             throw new Error("用户级操作不接受项目参数。");
-        if (parsed.values.adopt && !parsed.values.skill?.length)
-            throw new Error("接管已有技能时请指定技能名。");
-        const report = runSharedSkills(packageRoot, choice, parsed.values.skill ?? [], !!parsed.values.upgrade, !!parsed.values.check, !!parsed.values.adopt);
+        const report = runSharedSkills(packageRoot, choice, parsed.values.skill ?? [], !!parsed.values.check);
         console.log(JSON.stringify(report, null, 2));
         if (report.conflicts.length)
             process.exitCode = 1;
         return;
     }
-    if (parsed.values.skill || parsed.values.adopt)
-        throw new Error("--skill 和 --adopt 仅适用于用户级操作。");
+    if (parsed.values.skill)
+        throw new Error("--skill 仅适用于用户级操作。");
     const center = parsed.values.center;
     const centerProject = parsed.values["center-project"];
     if (centerProject && !center)

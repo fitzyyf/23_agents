@@ -14,6 +14,7 @@
 
 - 自研技能统一使用 `fx-` 前缀：`fxcode-spec` 改为 `fx-spec`，`fxcode-team` 改为 `fx-team`，`fxcode-dispatch` 改为 `fx-dispatch`，`doc-style` 改为 `fx-write-style`，`deconstruct` 改为 `fx-deconstruct`，`user-manual` 改为 `fx-user-manual`，`ui-design-system` 改为 `fx-ui`。
 - 用户级安装器和项目安装、升级、卸载会直接删除旧名技能目录，再写入新名。删除不判断归属记录和内容，路径写入报告的 `removed`。
+- 用户级技能默认安装安装包内全部技能，安装与升级行为统一：缺的装上、同名直接覆盖（本地修改、外部副本、软链均不保留），内容一致才复用。移除 `--adopt` 参数和「保留原目录」分支。
 - `fx-write-style` 增加写作方法：读者、目的、文体三问，审题到修改六步，八类选材积木，金字塔、问题-后果-解法、跨域类比三种结构，段落展开方式，四类文体要点和三遍修改；示例增加方案论证、操作说明、事故复盘骨架。
 
 ### 修复

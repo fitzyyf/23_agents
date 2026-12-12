@@ -5,23 +5,21 @@ import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codingAgents } from "./detect.mjs";
 
-export const sharedUiSkills = ["frontend-design", "sap-fiori-guidelines", "ui-craft-dense-dashboard", "fx-ui", "web-design-guidelines"] as const;
-const sharedGeneralSkills = ["fx-log"] as const;
-const defaults = ["fx-spec", ...sharedUiSkills, ...sharedGeneralSkills];
-const standalone = [...defaults, "fx-deconstruct", "fx-user-manual", "fx-e2e-test"];
+// 全局技能 = 安装包里全部技能。同名一律直接覆盖，不做本地修改保护。
 const renamedSkills: Record<string, string> = {
   "fx-spec": "fxcode-spec",
   "fx-ui": "ui-design-system",
   "fx-deconstruct": "deconstruct",
   "fx-user-manual": "user-manual",
   "fx-e2e-test": "e2e-qa",
+  "fx-team": "fxcode-team",
+  "fx-dispatch": "fxcode-dispatch",
+  "fx-write-style": "doc-style",
 };
-// 旧名没有用户级替代技能，安装时只删除。
-const retiredSkills = ["fxcode-team", "fxcode-dispatch", "doc-style"];
 const marker = ".fxcode-managed.json";
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
 type Files = Record<string, string>;
-type Outcome = "installed" | "updated" | "adopted" | "reused";
+type Outcome = "installed" | "reused" | "replaced";
 const stat = (path: string) => lstatSync(path, { throwIfNoEntry: false });
 
 function hostDirectory(agent: string, home: string): string {
@@ -60,13 +58,22 @@ function contents(root: string, managed: boolean): Files {
   return result;
 }
 
+/** 安装包内全部技能：顶层带 SKILL.md 的目录，以及 pstack 分组下的子技能。 */
 function catalog(root: string) {
   const source = join(root, "skills");
-  const names = new Map(standalone.map(name => [name, join(source, name)]));
-  const group = join(source, "pstack");
-  for (const entry of readdirSync(group, { withFileTypes: true })) {
-    const path = join(group, entry.name);
-    if (entry.isDirectory() && stat(join(path, "SKILL.md"))?.isFile()) names.set(entry.name, path);
+  const names = new Map<string, string>();
+  for (const entry of readdirSync(source, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const path = join(source, entry.name);
+    if (stat(join(path, "SKILL.md"))?.isFile()) {
+      names.set(entry.name, path);
+      continue;
+    }
+    if (!entry.name.startsWith("pstack")) continue;
+    for (const child of readdirSync(path, { withFileTypes: true })) {
+      const nested = join(path, child.name);
+      if (child.isDirectory() && stat(join(nested, "SKILL.md"))?.isFile()) names.set(child.name, nested);
+    }
   }
   return names;
 }
@@ -86,34 +93,12 @@ function removeLegacyCopy(dest: string, skill: string, check: boolean): string |
   return legacy;
 }
 
-function inspect(target: string, skill: string, desired: Files, upgrade: boolean, adopt: boolean): Outcome {
-  if (!stat(target)) {
-    if (upgrade) throw new Error("共用技能尚未安装");
-    return "installed";
-  }
-  if (!stat(target)?.isDirectory()) throw new Error("同名入口是外部链接或非目录项");
-  const record = join(target, marker);
-  const meta = stat(record);
-  const current = contents(target, true);
-  if (!meta) {
-    const matches = identical(current, desired);
-    if (adopt && matches) return "adopted";
-    if (matches) return "reused";
-    throw new Error("外部副本与安装包不同，保留原目录");
-  }
-  if (!meta.isFile()) throw new Error("技能归属记录无效");
-  const saved = JSON.parse(readFileSync(record, "utf8"));
-  if (!saved || saved.owner !== "fxcode" || saved.skill !== skill || !saved.files || typeof saved.files !== "object" || Array.isArray(saved.files)) {
-    throw new Error("技能归属记录无效");
-  }
-  if (!identical(current, saved.files)) {
-    const changed = [...new Set([...Object.keys(current), ...Object.keys(saved.files)])]
-      .filter(key => current[key] !== saved.files[key]);
-    throw new Error(`保留本地修改：${changed.join("、")}`);
-  }
-  if (identical(current, desired)) return "reused";
-  if (!upgrade) throw new Error("已有其他受管版本，请使用共用技能升级");
-  return "updated";
+/** 同名直接覆盖：内容一致时复用，其余情况（含本地修改、外部副本、软链）一律重写。 */
+function inspect(target: string, desired: Files): Outcome {
+  const info = stat(target);
+  if (!info) return "installed";
+  if (info.isDirectory() && identical(contents(target, true), desired)) return "reused";
+  return "replaced";
 }
 
 /** Check whether this host can use the same complete skill, including scripts and references. */
@@ -121,23 +106,17 @@ export function hasSharedSkill(agent: string, name: string, root = packageRoot, 
   try {
     const source = catalog(root).get(name);
     if (!source) return false;
-    return inspect(join(hostDirectory(agent, home), name), name, contents(source, false), false, false) === "reused";
+    return inspect(join(hostDirectory(agent, home), name), contents(source, false)) === "reused";
   } catch {
     return false;
   }
 }
 
-/** Install, preview or upgrade selected user skills. Each completed directory carries its own ownership record. */
-export function runSharedSkills(root: string, agent: string, selected: string[], upgrade: boolean, check: boolean, adopt = false, home = homedir()) {
-  if (adopt && !selected.length) throw new Error("接管共用技能时必须指定名称");
+/** Install, preview or overwrite user skills. 默认覆盖安装包内全部技能，每个完成目录带归属记录。 */
+export function runSharedSkills(root: string, agent: string, selected: string[], check: boolean, home = homedir()) {
   const dest = hostDirectory(agent, home);
   const sources = catalog(root);
-  const present = (name: string) => {
-    const legacy = renamedSkills[name];
-    return [name, ...(legacy ? [legacy] : [])].some((candidate) =>
-      Boolean(stat(join(dest, candidate))) || Boolean(stat(join(dest, ".fxcode-lock-" + candidate))));
-  };
-  const names = [...new Set(selected.length ? selected : upgrade ? [...sources.keys()].filter(present) : defaults)];
+  const names = [...new Set(selected.length ? selected : [...sources.keys()])];
   const renamedFrom = (name: string) => Object.entries(renamedSkills).find(([, old]) => old === name)?.[0];
   for (const name of names) {
     if (sources.has(name)) continue;
@@ -146,18 +125,10 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
   }
   const hostFolder = relative(home, dest).split(sep).join("/") + "/";
   const report = {
-    scope: "global", agent, check, installed: [] as string[], updated: [] as string[], adopted: [] as string[],
+    scope: "global", agent, check, installed: [] as string[], updated: [] as string[],
     reused: [] as string[], planned: [] as string[], removed: [] as string[],
     conflicts: [] as {skill: string; reason: string}[],
   };
-  // 旧名副本一律删除。未指定技能时也清理没有用户级替代的旧名。
-  const sweep = !selected.length;
-  for (const legacy of sweep ? retiredSkills : []) {
-    const paths = [legacy, ".fxcode-lock-" + legacy].map((name) => join(dest, name)).filter((path) => stat(path));
-    if (!paths.length) continue;
-    if (!check) for (const path of paths) rmSync(path, { recursive: true, force: true });
-    report.removed.push(hostFolder + legacy);
-  }
   for (const skill of names) {
     const source = sources.get(skill)!;
     const target = join(dest, skill);
@@ -177,9 +148,7 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
           continue;
         }
       }
-      // 刚删掉旧名的位置按新装处理，不走升级缺失检查。
-      const update = upgrade && !legacy;
-      const outcome = inspect(target, skill, desired, update, adopt);
+      const outcome = inspect(target, desired);
       if (outcome === "reused" || check) {
         (outcome === "reused" ? report.reused : report.planned).push(skill);
         continue;
@@ -187,20 +156,14 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
       mkdirSync(dest, { recursive: true });
       mkdirSync(lock);
       locked = true;
-      const current = inspect(target, skill, desired, update, adopt);
-      if (current === "reused") {
-        report.reused.push(skill);
-        continue;
-      }
       stage = mkdtempSync(join(lock, "new-"));
       cpSync(source, stage, {recursive: true});
       if (!identical(contents(stage, false), desired)) throw new Error("暂存技能与安装包内容不同");
       writeFileSync(join(stage, marker), JSON.stringify({ owner: "fxcode", skill, files: desired }), { flag: "wx" });
-      if (current !== "installed") {
+      if (outcome === "replaced") {
         const old = join(lock, "previous");
         renameSync(target, old);
         backup = old;
-        if (inspect(old, skill, desired, upgrade, adopt) !== current) throw new Error("写入期间技能有变化");
       }
       renameSync(stage, target);
       stage = undefined;
@@ -208,7 +171,7 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
         rmSync(backup, { recursive: true });
         backup = undefined;
       }
-      report[current].push(skill);
+      (outcome === "installed" ? report.installed : report.updated).push(skill);
     } catch (error) {
       report.conflicts.push({ skill, reason: error instanceof Error ? error.message : String(error) });
     } finally {
