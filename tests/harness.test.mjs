@@ -179,7 +179,7 @@ test("AC-010. Claude Code registers a project hook that points to .fxcode", (con
     assert.equal(report.hooks.agent.triggerVerified, false);
     assert.match(execute(root, handler.command, commandArgs).stdout, /\.fxcode\/START\.md/);
     // 技能软连接按固定清单装齐，与宿主选择无关（.codex/skills 仍会出现）。
-    const link = lstatSync(join(root, ".codex/skills/fxcode-team"));
+    const link = lstatSync(join(root, ".codex/skills/fx-team"));
     if (process.platform === "win32") assert.equal(link.isFile(), true);
     else assert.equal(link.isSymbolicLink(), true);
 });
@@ -630,24 +630,24 @@ test("Upgrade reports stale entry files instead of skipping silently", (context)
     assert.equal(clean.hints.some((line) => line.includes("entryStale") || line.includes("入口文件")), false);
 });
 
-test("Installer ships doc-style skill and entry file points to it", (context) => {
+test("Installer ships fx-write-style skill and entry file points to it", (context) => {
     const root = tempProject(context, true);
     const report = JSON.parse(node(root, installer, [root, "--agent", "codex"]).stdout);
-    for (const name of [".fxcode/skills/doc-style/SKILL.md", ".fxcode/skills/doc-style/examples.md"]) {
+    for (const name of [".fxcode/skills/fx-write-style/SKILL.md", ".fxcode/skills/fx-write-style/examples.md"]) {
         assert.ok(report.files.created.includes(name), name);
         assert.equal(existsSync(join(root, name)), true);
     }
     assert.match(readFileSync(join(root, "AGENTS.md"), "utf8"), /\.fxcode\/rules\.md/);
     assert.equal(existsSync(join(root, ".fxcode/rules.md")), true);
-    assert.match(readFileSync(join(root, ".fxcode/rules.md"), "utf8"), /doc-style/);
+    assert.match(readFileSync(join(root, ".fxcode/rules.md"), "utf8"), /fx-write-style/);
 
     // 升级把技能与规则文件覆盖到新内容；入口文件保留项目改动，但报告提示合并。
-    write(root, ".fxcode/skills/doc-style/SKILL.md", "# 旧版规范\n");
+    write(root, ".fxcode/skills/fx-write-style/SKILL.md", "# 旧版规范\n");
     write(root, ".fxcode/rules.md", "# 旧版规则\n");
     const upgrade = JSON.parse(node(root, installer, [root, "--agent", "codex", "--upgrade"]).stdout);
-    assert.ok(upgrade.files.updated.includes(".fxcode/skills/doc-style/SKILL.md"));
+    assert.ok(upgrade.files.updated.includes(".fxcode/skills/fx-write-style/SKILL.md"));
     assert.ok(upgrade.files.updated.includes(".fxcode/rules.md"));
-    assert.equal(readFileSync(join(root, ".fxcode/skills/doc-style/SKILL.md"), "utf8").includes("doc-style：中文文档语言组织规范"), true);
+    assert.equal(readFileSync(join(root, ".fxcode/skills/fx-write-style/SKILL.md"), "utf8").includes("fx-write-style：中文文档语言组织规范"), true);
     assert.equal(readFileSync(join(root, ".fxcode/rules.md"), "utf8").includes("行为规则"), true);
 });
 

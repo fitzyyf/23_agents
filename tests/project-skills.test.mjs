@@ -40,11 +40,55 @@ function fixture(t) {
 test("Project installation and subsequent upgrades leave common skills out of the project", t => {
   const { project, body, run } = fixture(t);
   assert.equal(existsSync(body), false);
-  for (const name of ["doc-style", "fxcode-team", "fxcode-dispatch"]) {
+  for (const name of ["fx-write-style", "fx-team", "fx-dispatch"]) {
     assert.ok(existsSync(join(project, ".fxcode/skills", name, "SKILL.md")));
+  }
+  for (const name of ["doc-style", "fxcode-team", "fxcode-dispatch"]) {
+    assert.equal(existsSync(join(project, ".fxcode/skills", name)), false);
   }
   run(project, "--upgrade");
   assert.equal(existsSync(body), false);
+});
+
+const legacyRoot = join(pkg, "tests/fixtures/legacy-project-skills");
+function installLegacy(project, name) {
+  const body = join(project, ".fxcode/skills", name);
+  rmSync(body, { recursive: true, force: true });
+  cpSync(join(legacyRoot, name), body, { recursive: true });
+  for (const host of [".codex", ".claude"]) {
+    const link = join(project, host, "skills", name);
+    rmSync(link, { force: true });
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(relative(dirname(link), body), link, "junction");
+  }
+  return body;
+}
+
+test("Project upgrade retires verified legacy skill bodies and host entries", t => {
+  const { project, run } = fixture(t);
+  const bodies = ["doc-style", "fxcode-team", "fxcode-dispatch"].map((name) => installLegacy(project, name));
+  const report = run(project, "--upgrade");
+  for (const body of bodies) assert.equal(existsSync(body), false);
+  for (const name of ["doc-style", "fxcode-team", "fxcode-dispatch"]) {
+    for (const host of [".codex", ".claude"]) {
+      assert.equal(existsSync(join(project, host, "skills", name)), false);
+    }
+  }
+  for (const name of ["fx-write-style", "fx-team", "fx-dispatch"]) {
+    assert.ok(existsSync(join(project, ".fxcode/skills", name, "SKILL.md")));
+  }
+  assert.ok(report.skillMigration.removed.includes(".fxcode/skills/doc-style"));
+});
+
+test("Changed legacy project skills and their entries survive upgrade", t => {
+  const { project, run } = fixture(t);
+  const body = installLegacy(project, "doc-style");
+  writeFileSync(join(body, "notes.md"), "local notes");
+  const report = run(project, "--upgrade");
+  assert.equal(existsSync(body), true);
+  assert.equal(readFileSync(join(body, "notes.md"), "utf8"), "local notes");
+  assert.ok(report.skillMigration.retained.some(({ name }) => name === ".fxcode/skills/doc-style"));
+  assert.ok(lstatSync(join(project, ".codex/skills/doc-style")).isSymbolicLink());
 });
 
 test("Project upgrade previews verified old entries, protects other hosts and leaves user skills installed", t => {

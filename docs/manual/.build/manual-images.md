@@ -298,7 +298,7 @@ node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
 
 ## 10.3 客户操作手册
 
-给客户交付的操作手册用 `skills/user-manual/SKILL.md`：按角色核对流程、截图、导出 Word 与 PDF。
+给客户交付的操作手册用 `skills/fx-user-manual/SKILL.md`：按角色核对流程、截图、导出 Word 与 PDF。
 
 本手册（本项目自己的操作手册）不走那个技能，用 `scripts/manual/render.mjs`，只出 Markdown 与 HTML。
 

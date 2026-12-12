@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
-const skillRoot = join(repo, "skills/ui-design-system");
+const skillRoot = join(repo, "skills/fx-ui");
 const read = name => readFileSync(join(skillRoot, name), "utf8");
 
 test("Skill has discoverable metadata and one-level local references", () => {
   const source = read("SKILL.md");
-  assert.match(source, /^---\nname: ui-design-system\ndescription: .+\n---\n/);
+  assert.match(source, /^---\nname: fx-ui\ndescription: .+\n---\n/);
   assert.match(source, /UI 规范/);
   assert.match(source, /P4a/);
   assert.ok(source.split("\n").length < 500);

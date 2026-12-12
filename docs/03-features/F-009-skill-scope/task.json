@@ -45,7 +45,7 @@
         "harness/dist/shared-skills.mjs",
         "scripts/pstack-sync.mjs",
         "install.ps1",
-        "skills/fxcode-spec/SKILL.md"
+        "skills/fx-spec/SKILL.md"
       ],
       "case": "AC-001",
       "command": [
@@ -67,7 +67,7 @@
         "harness/dist/shared-skills.mjs",
         "scripts/pstack-sync.mjs",
         "install.ps1",
-        "skills/fxcode-spec/SKILL.md"
+        "skills/fx-spec/SKILL.md"
       ],
       "case": "AC-002",
       "command": [
@@ -95,7 +95,7 @@
         "harness/dist/shared-skills.mjs",
         "scripts/pstack-sync.mjs",
         "install.ps1",
-        "skills/fxcode-spec/SKILL.md"
+        "skills/fx-spec/SKILL.md"
       ],
       "cases": {
         "AC-001": [

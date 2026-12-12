@@ -13,7 +13,7 @@
 | `orchestrator/` | 多 Agent 终端编排（rex / tmux 窗格与派工） |
 | `center-server/` | 任务中心服务端（Node 原生 http + node:sqlite） |
 | `center-web/` | 任务中心前端（Vite + React） |
-| `skills/` | 随框架分发的技能包源文件（fxcode-spec、fxcode-team、fxcode-dispatch 等） |
+| `skills/` | 随框架分发的技能包源文件（fx-spec、fx-team、fx-dispatch、fx-ui、fx-log、fx-e2e-test 等） |
 | `tests/` | 根级单元与集成测试（在临时目录模拟目标项目安装与校验） |
 | `docs/01-product/`、`docs/03-features/` | 产品术语、待办与各功能（F-001 起）的规格、设计与验收记录 |
 

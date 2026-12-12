@@ -8,6 +8,12 @@
 
 - 规范新增 1.8 工程组织原则：归位、单一权威、简洁、边界、一致、整理、交接和收工自检。
 - 新增 `fx-log` 共用技能，覆盖结构化日志、级别、事件命名、链路关联、脱敏、审计、前端、任务、保留、测试和运维；默认随本机共用技能安装。
+- 迁入端到端测试技能 `fx-e2e-test`，包含 L0–L3 分层验收、真实浏览器检查和离线 HTML 报告脚本。
+
+### 变更
+
+- 自研技能统一使用 `fx-` 前缀：`fxcode-spec` 改为 `fx-spec`，`fxcode-team` 改为 `fx-team`，`fxcode-dispatch` 改为 `fx-dispatch`，`doc-style` 改为 `fx-write-style`，`deconstruct` 改为 `fx-deconstruct`，`user-manual` 改为 `fx-user-manual`，`ui-design-system` 改为 `fx-ui`。
+- 用户级安装器和项目升级会迁移干净受管的旧名技能；有本地修改或来源不明的副本保留原样并报告。
 
 ## [1.4.0] - 2026-11-29
 

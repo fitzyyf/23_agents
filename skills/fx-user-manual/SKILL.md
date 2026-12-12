@@ -1,5 +1,5 @@
 ---
-name: user-manual
+name: fx-user-manual
 description: 根据业务资料和实际界面编写帮助手册、操作手册或用户指南。按用户角色核对业务流程和操作步骤，为关键步骤截图，并从同一份源稿导出 Word 和 PDF。
 ---
 

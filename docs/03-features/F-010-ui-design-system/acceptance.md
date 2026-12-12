@@ -4,7 +4,7 @@
 
 | 检查 | 结果 |
 |---|---|
-| `node --test tests/ui-design-system.test.mjs` | 最终 7 项通过，0 项失败 |
+| `node --test tests/fx-ui.test.mjs` | 最终 7 项通过，0 项失败 |
 | `npm run typecheck` | 通过 |
 | `npm run build` | 通过，更新 `harness/dist/shared-skills.mjs` |
 | `node --test tests/shared-skills.test.mjs tests/project-skills.test.mjs` | 9 项通过，0 项失败 |

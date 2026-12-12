@@ -6,7 +6,7 @@
 
 对 Coding Agent 说:
 
-> 请按 https://gitee.com/fitzyyf/23_agents 的 `skills/fxcode-spec/SKILL.md` 安装 fxcode Spec 技能包,然后用 fxcode Spec 接入当前项目。
+> 请按 https://gitee.com/fitzyyf/23_agents 的 `skills/fx-spec/SKILL.md` 安装 fxcode Spec 技能包,然后用 fxcode Spec 接入当前项目。
 
 运行环境需要 Node.js 22 或更新版本。代理先检查本机共用技能，再接入当前项目。代理会报告复用的技能、项目校验结果和需要你在宿主中授权的钩子。
 
@@ -19,11 +19,11 @@
 | 有个新需求,帮我理一下 | 「我有一份需求文档,你拆一下,不清楚的地方问我」 | 留存原件 → 拆功能 → 列问题给你选 → 你定完再往下走 |
 | 需求写得比较粗 | 「就这几个功能,具体没写,你看着问」(把有的文字或文件直接给出来) | 每个功能记一条 → 找出口径缺口 → 每项给选项和推荐,一轮最多问 10 个 |
 | 只有界面截图 | 「只有这几张图,能照着理出需求吗」 | 逐页看页面、字段、状态 → 推断出来的先列出来问你 → 你确认后才算数 |
-| 想把业务逻辑聊清楚再落成设计文档 | 「用解构技能,把这个业务场景聊清楚」 | 四步:分析场景找缺口 → UML 说明设计意图 → 每轮最多 2 个事项拆解确认 → 落地设计文档。见 [解构技能](skills/deconstruct/SKILL.md) |
+| 想把业务逻辑聊清楚再落成设计文档 | 「用解构技能,把这个业务场景聊清楚」 | 四步:分析场景找缺口 → UML 说明设计意图 → 每轮最多 2 个事项拆解确认 → 落地设计文档。见 [解构技能](skills/fx-deconstruct/SKILL.md) |
 | 有 HTML 原型，想梳理需求和功能 | 「这是 HTML 原型。请梳理需求和功能，把要我确认的业务规则列出来。」 | 保留原件并盘点页面、操作、字段和状态。整理功能清单和需求草稿。将推断和缺失规则列为待确认项 |
 | 有 POC（概念验证）功能说明书 | 「这是 POC 功能说明书。请梳理功能清单，标出已验证的功能和拟纳入正式开发的功能。」 | 按原文拆分功能。根据已有证据标记验证结果。为拟开发功能起草需求。将缺少证据或规则的事项列为待确认项 |
 | 想做界面 | 「按这个原型做界面」 | 先盘点原型,和已有文档对一下,冲突列出来;后面给你交互原型看 |
-| 想编写帮助手册（操作手册） | 「请用操作手册技能。按角色梳理业务流程，在测试环境核对步骤并截图，再导出 Word 和 PDF。」 | 按 [操作手册技能](skills/user-manual/SKILL.md) 编写手册并核对交付文件 |
+| 想编写帮助手册（操作手册） | 「请用操作手册技能。按角色梳理业务流程，在测试环境核对步骤并截图，再导出 Word 和 PDF。」 | 按 [操作手册技能](skills/fx-user-manual/SKILL.md) 编写手册并核对交付文件 |
 | 有个 bug | 「点提交经常没反应」 | 按已有口径定位,用测试验证再修 |
 | 要改个规则 | 「超时时间改成 10 秒」 | 找出受影响的地方,重新核对 |
 | 文档更新了 | 「文档改了,看看哪些地方要跟着改」 | 新旧比一比,找出受影响的功能和验收条件,从最早的地方重来 |
@@ -90,7 +90,7 @@
 
 按任务选择对应的技能。
 
-### fxcode-spec(规范,必须走)
+### fx-spec(规范,必须走)
 
 | 时机 | 触发方式 |
 |---|---|
@@ -98,7 +98,7 @@
 | 日常开发 | 说目标即可;项目里有 `.fxcode/` 时 Agent 自动按规范开工,不必每次点名 |
 | 给需求文档、原型、需求描述 | 直接贴给 Agent;有 `.fxcode/` 时自动走需求接入 |
 
-### ui-design-system（界面设计系统）
+### fx-ui（界面设计系统）
 
 用户要求建立 UI 界面规范、设计系统、视觉方向、统一组件库、界面动效、界面文案或国际化规范时使用。技能建立项目级唯一界面规范，覆盖设计理念、视觉方向、关键界面试点、颜色、字体、栅格、组件、线框图、布局操作、动效、指标图表、文案、国际化和可访问性。fxcode 项目在 P4a 有界面时先建立或更新 `.fxcode/product/ui/`，再制作功能原型。预置设计规范以目录形式放在技能的 `presets/` 中，至少包含 `design.md`。项目也可使用 `.fxcode/product/ui-presets/`。技能列出方案，经用户选择后复制为项目草稿，不覆盖源文件。
 
@@ -106,19 +106,30 @@
 
 用户要求设计日志规范、统一日志格式、检查日志质量、增加审计日志或接入可观测性时使用。技能覆盖应用日志、访问日志、审计日志、任务日志和前端日志，规定结构化字段、级别、事件命名、链路关联、脱敏、保留、测试和运维。项目规范写入 `docs/02-design/logging.md`。默认随本机共用技能安装。
 
-### fxcode-team(组队)与 fxcode-dispatch(派工)
+### fx-team(组队)与 fx-dispatch(派工)
 
 | 技能 | 时机 | 触发方式 |
 |---|---|---|
-| fxcode-team | 组队、建团队、拉成员、开窗格 | 「开两个 Claude 成员，稍后派活」 |
-| fxcode-dispatch | 派工、派活、推进阶段 | 「把这张后端开发卡派给一个空闲成员」 |
+| fx-team | 组队、建团队、拉成员、开窗格 | 「开两个 Claude 成员，稍后派活」 |
+| fx-dispatch | 派工、派活、推进阶段 | 「把这张后端开发卡派给一个空闲成员」 |
 | 规则全文 | 两技能的源规则都在 [spec/dev-team.md](spec/dev-team.md) | — |
 
-### 操作手册
+### 按需技能
+
+| 技能 | 用途 | 安装 |
+|---|---|---|
+| `fx-write-style` | 中文文档语言组织规范 | 随项目接入 |
+| `fx-deconstruct` | 业务场景分析、UML 表达和设计文档落地 | `--skill fx-deconstruct` |
+| `fx-user-manual` | 编写操作手册，导出 Word 和 PDF | `--skill fx-user-manual` |
+| `fx-e2e-test` | 端到端闭环测试、分层验收和离线 HTML 报告 | `--skill fx-e2e-test` |
 
 对代理说“安装本机共用的操作手册技能，然后编写操作手册”。提供业务资料和可访问的测试环境。技能会从同一份源稿导出 Word 和 PDF。
 
 本项目自己的操作手册在 `docs/manual/`。`manual.md` 是内容源稿（流程图写 mermaid 代码块）；`manual.html` 是展示页（零依赖无脚本，流程图用纯 HTML/CSS 绘制），两者内容保持一致，改源稿后手动同步 HTML。
+
+### 技能命名
+
+自研技能统一使用 `fx-` 前缀。外部参考技能保留原名，例如 `frontend-design`、`sap-fiori-guidelines`、`web-design-guidelines`、`ui-craft-dense-dashboard` 和 pstack 子技能。
 
 ### pstack(学习辅助,按需装)
 
@@ -155,7 +166,7 @@ flowchart TB
     subgraph SPEC["规范层 · 本仓库，只读"]
         R["README / SPEC.md<br/>入口说明"]
         S["SPEC-STANDARD.md<br/>唯一规则源"]
-        K["fxcode-spec 技能包"]
+        K["fx-spec 技能包"]
     end
 
     subgraph CORE["机制层 · 四个特点"]
@@ -198,7 +209,7 @@ flowchart TB
 
 目标项目的 `gate.mjs` 判定阶段是否通过。`center-server/` 接收上报事件。`center-web/` 展示任务和事件。没有配置任务中心时，项目仍使用本地校验。
 
-细节与完整规则见 [spec/SPEC-STANDARD.md](spec/SPEC-STANDARD.md);Agent 侧入口见 [skills/fxcode-spec/SKILL.md](skills/fxcode-spec/SKILL.md)。
+细节与完整规则见 [spec/SPEC-STANDARD.md](spec/SPEC-STANDARD.md);Agent 侧入口见 [skills/fx-spec/SKILL.md](skills/fx-spec/SKILL.md)。
 
 ## 8. 项目里有什么
 
@@ -206,9 +217,11 @@ flowchart TB
 |---|---|
 | `spec/`、`templates/` | 规范源文件、模板 |
 | `harness/` | 校验器与安装工具(构建产物在 `harness/dist/`) |
-| `skills/fxcode-spec/` | Coding Agent 技能包 |
-| `skills/fxcode-team/` | 组队技能(源规则在 `spec/dev-team.md`) |
-| `skills/fxcode-dispatch/` | 派工技能(源规则在 `spec/dev-team.md`) |
+| `skills/fx-spec/` | Coding Agent 技能包 |
+| `skills/fx-team/` | 组队技能(源规则在 `spec/dev-team.md`) |
+| `skills/fx-dispatch/` | 派工技能(源规则在 `spec/dev-team.md`) |
+| `skills/fx-ui/`、`skills/fx-log/` | 界面设计系统、日志规范 |
+| `skills/fx-write-style/`、`skills/fx-deconstruct/`、`skills/fx-user-manual/`、`skills/fx-e2e-test/` | 中文文档、业务解构、操作手册、端到端测试 |
 | `skills/pstack/` | 日常助手技能(与规范无关,装到本机使用) |
 | 目标项目的 `.fxcode/` | 规范副本、任务配置、功能规格、阶段证据 |
 | 目标项目的 `docs/` | 商务文档,不放工程产物 |

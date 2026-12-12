@@ -37,7 +37,7 @@ function linkMatches(path, expected) {
 }
 // 旧版组队与派工技能装在全局目录。新版已项目级安装，提示用户删除旧副本。
 function staleGlobalHint(hints) {
-    const stale = ["fxcode-team", "fxcode-dispatch"].filter((name) => [".claude", ".codex", ".agents", ".pi", ".opencode", ".cursor", ".gemini", ".grok"]
+    const stale = ["fxcode-team", "fxcode-dispatch", "fx-team", "fx-dispatch"].filter((name) => [".claude", ".codex", ".agents", ".pi", ".opencode", ".cursor", ".gemini", ".grok"]
         .some((host) => fileInfo(join(homedir(), host, "skills", name, "SKILL.md"))?.isFile()));
     if (stale.length) {
         hints.push(`全局技能目录仍有旧版 ${stale.join("、")}。新版已装进项目并随升级覆盖。请删除全局副本，避免同名技能并存。`);
@@ -94,10 +94,10 @@ function projectFiles(project, version) {
             name: `${projectFolder}/templates/intake/${name}`, content: projectDoc(`templates/intake/${name}`),
         })),
         ...["SKILL.md", "examples.md"].map((name) => ({
-            name: `${projectFolder}/skills/doc-style/${name}`,
-            content: readFileSync(join(packageRoot, "skills/doc-style", name)),
+            name: `${projectFolder}/skills/fx-write-style/${name}`,
+            content: readFileSync(join(packageRoot, "skills/fx-write-style", name)),
         })),
-        ...["fxcode-team", "fxcode-dispatch"].flatMap((name) => linkSkill(name)),
+        ...["fx-team", "fx-dispatch"].flatMap((name) => linkSkill(name)),
         ...testProfiles(project),
     ];
 }
@@ -308,6 +308,13 @@ const legacyHost = {
     ".cursor/skills": "cursor", ".opencode/skills": "opencode", ".github/skills": "copilot",
     ".gemini/skills": "gemini", ".grok/skills": "grok",
 };
+// Project-level skill trees renamed in the fx- namespace migration. The digests are
+// immutable baselines: only an unmodified copy of the last old tree may be retired.
+const legacyProjectSkills = {
+    "doc-style": "6afbe30f287d6bca1d83b4d5287de12bf9217dc361432a8f5c3da6c80bc3b487",
+    "fxcode-team": "07d5202c8d369400fc41cddd90a3badd9edbc00a792d3148bd3e30d720c6cd66",
+    "fxcode-dispatch": "3deb10f99cdef7644e8114bd71d474d89b01e791c058f345c7c7a87004f0e2b4",
+};
 function unsafeParent(root, name) {
     for (let path = dirname(join(root, name)); path !== root; path = dirname(path)) {
         const info = fileInfo(path);
@@ -391,6 +398,71 @@ function migrateUiSkills(root, check) {
     }
     return { removed, retained };
 }
+function migrateProjectSkills(root, check) {
+    const removed = [];
+    const retained = [];
+    for (const [skill, digest] of Object.entries(legacyProjectSkills)) {
+        const bodyName = `${projectFolder}/skills/${skill}`;
+        const body = join(root, bodyName);
+        const bodyExists = Boolean(fileInfo(body));
+        const bodySafe = !unsafeParent(root, bodyName);
+        const entries = bodySafe ? legacyContents(body, digest) : undefined;
+        let keepBody = false;
+        for (const host of skillHostDirs) {
+            const name = `${host}/${skill}`;
+            if (unsafeParent(root, name)) {
+                retained.push({ name, reason: "unknown-parent" });
+                keepBody = true;
+                continue;
+            }
+            const path = join(root, name);
+            const info = fileInfo(path);
+            if (!info)
+                continue;
+            const expected = info.isSymbolicLink() && linkMatches(path, relative(dirname(path), body));
+            if (!expected) {
+                retained.push({ name, reason: "unknown-entry" });
+                keepBody = true;
+                continue;
+            }
+            if (bodyExists && !entries) {
+                retained.push({ name, reason: "changed-body" });
+                keepBody = true;
+                continue;
+            }
+            if (!check)
+                unlinkSync(path);
+            removed.push(name);
+        }
+        if (!bodyExists)
+            continue;
+        if (keepBody || !entries) {
+            retained.push({ name: bodyName, reason: !entries ? "changed-body" : "entry-retained" });
+        }
+        else {
+            if (!check) {
+                for (const name of entries.reverse()) {
+                    const path = join(body, name);
+                    if (lstatSync(path).isDirectory())
+                        rmdirSync(path);
+                    else
+                        unlinkSync(path);
+                }
+                rmdirSync(body);
+            }
+            removed.push(bodyName);
+        }
+    }
+    return { removed, retained };
+}
+function migrateSkills(root, check) {
+    const ui = migrateUiSkills(root, check);
+    const project = migrateProjectSkills(root, check);
+    return {
+        removed: [...ui.removed, ...project.removed],
+        retained: [...ui.retained, ...project.retained],
+    };
+}
 // Installer-owned files: everything this package may write except entry files and host hooks.
 // Upgrade overwrites these in place when their content differs from the package.
 function installerOwnedFiles(root, version) {
@@ -431,7 +503,7 @@ function uninstallProject(root, check) {
     const protectedPaths = [`${projectFolder}/task.json`, `${projectFolder}/center.json`, `${projectFolder}/evidence/`];
     const candidates = uninstallCandidates(root, version);
     verifyParents(root, candidates.map(({ name }) => name));
-    const skillMigration = migrateUiSkills(root, check);
+    const skillMigration = migrateSkills(root, check);
     for (const file of candidates) {
         const path = join(root, file.name);
         const info = fileInfo(path);
@@ -540,7 +612,7 @@ function upgradeProject(root, check) {
         throw new Error("项目缺少安装记录，无法升级。");
     const owned = installerOwnedFiles(root, version);
     verifyParents(root, [...owned.map(({ name }) => name), ...retiredFiles]);
-    const skillMigration = migrateUiSkills(root, check);
+    const skillMigration = migrateSkills(root, check);
     for (const file of owned) {
         const path = join(root, file.name);
         const info = fileInfo(path);

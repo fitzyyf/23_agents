@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    S[ui-design-system 技能源目录] --> G[本机共用技能安装]
+    S[fx-ui 技能源目录] --> G[本机共用技能安装]
     G --> P[P4a 界面设计]
     P --> U[项目 .fxcode/product/ui/]
     U --> F[功能 ui-design.md]
@@ -55,5 +55,5 @@ flowchart LR
 ```sh
 npm run typecheck
 npm run build
-node --test tests/ui-design-system.test.mjs tests/shared-skills.test.mjs tests/project-skills.test.mjs
+node --test tests/fx-ui.test.mjs tests/shared-skills.test.mjs tests/project-skills.test.mjs
 ```

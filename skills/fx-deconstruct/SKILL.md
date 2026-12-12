@@ -1,6 +1,6 @@
 ---
-name: deconstruct
-description: "沟通业务逻辑、业务场景、业务活动时用。四步：分析场景找缺口（MECE、议题树、假设驱动）、用 UML 说明设计意图、每轮最多 2 个事项拆解确认、落地设计文档。用 /deconstruct 调用。"
+name: fx-deconstruct
+description: "沟通业务逻辑、业务场景、业务活动时用。四步：分析场景找缺口（MECE、议题树、假设驱动）、用 UML 说明设计意图、每轮最多 2 个事项拆解确认、落地设计文档。用 /fx-deconstruct 调用。"
 disable-model-invocation: true
 ---
 
