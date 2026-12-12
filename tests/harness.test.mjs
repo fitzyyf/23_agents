@@ -589,10 +589,11 @@ async function centerServer(context) {
         '  req.on("data", (chunk) => { body += chunk; });',
         '  req.on("end", () => {',
         '    appendFileSync(capture, JSON.stringify({headers: req.headers, events: JSON.parse(body)}) + String.fromCharCode(10));',
-        '    res.writeHead(200, {"content-type": "application/json"});',
+        '    res.writeHead(200, {"content-type": "application/json", "connection": "close"});',
         '    res.end("{}");',
         '  });',
         '});',
+        'server.keepAliveTimeout = 0;',
         'server.listen(0, "127.0.0.1", () => console.log(server.address().port));',
     ].join("\n");
     writeFileSync(script, sourceCode);

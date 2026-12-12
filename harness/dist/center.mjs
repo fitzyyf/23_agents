@@ -59,22 +59,28 @@ function removeDrained(count) {
     writeFileSync(path, events.slice(count).map((event) => JSON.stringify(event)).join("\n"));
 }
 async function post(endpoint, events) {
-    try {
-        const headers = { "content-type": "application/json" };
-        const token = process.env.FXCODE_CENTER_TOKEN;
-        if (token)
-            headers.authorization = `Bearer ${token}`;
-        const response = await fetch(endpoint, {
-            method: "POST",
-            headers,
-            body: JSON.stringify(events),
-            signal: AbortSignal.timeout(3000),
-        });
-        return response.ok;
+    const headers = { "content-type": "application/json" };
+    const token = process.env.FXCODE_CENTER_TOKEN;
+    if (token)
+        headers.authorization = `Bearer ${token}`;
+    // 通道是至少一次语义：连接级偶发失败重试一次，仍失败由调用方转队列。
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(events),
+                signal: AbortSignal.timeout(3000),
+            });
+            return response.ok;
+        }
+        catch {
+            if (attempt === 1)
+                return false;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
     }
-    catch {
-        return false;
-    }
+    return false;
 }
 function taskDigest(feature, acs, roles) {
     return createHash("sha256").update(feature + JSON.stringify(acs) + JSON.stringify(roles)).digest("hex");

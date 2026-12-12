@@ -81,20 +81,25 @@ function removeDrained(count: number): void {
 }
 
 async function post(endpoint: string, events: Event[]): Promise<boolean> {
-    try {
-        const headers: Record<string, string> = { "content-type": "application/json" };
-        const token = process.env.FXCODE_CENTER_TOKEN;
-        if (token) headers.authorization = `Bearer ${token}`;
-        const response = await fetch(endpoint, {
-            method: "POST",
-            headers,
-            body: JSON.stringify(events),
-            signal: AbortSignal.timeout(3000),
-        });
-        return response.ok;
-    } catch {
-        return false;
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    const token = process.env.FXCODE_CENTER_TOKEN;
+    if (token) headers.authorization = `Bearer ${token}`;
+    // 通道是至少一次语义：连接级偶发失败重试一次，仍失败由调用方转队列。
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+            const response = await fetch(endpoint, {
+                method: "POST",
+                headers,
+                body: JSON.stringify(events),
+                signal: AbortSignal.timeout(3000),
+            });
+            return response.ok;
+        } catch {
+            if (attempt === 1) return false;
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
     }
+    return false;
 }
 
 function taskDigest(feature: string, acs: unknown, roles: unknown): string {
