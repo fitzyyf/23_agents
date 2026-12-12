@@ -35,34 +35,40 @@ test("User preview is read-only and default install is repeatable", t => {
   assert.equal(existsSync(join(dest, "fx-log/examples.md")), true);
   assert.equal(existsSync(join(dest, "fx-team")), false);
 });
-test("Legacy skill names migrate once and never move edited copies", t => {
+test("Legacy skill names are deleted before the new name is installed", t => {
   const { bundle, dest, run } = fixture(t);
   run(["fx-deconstruct"]);
   const current = join(dest, "fx-deconstruct");
   const legacy = join(dest, "deconstruct");
   renameSync(current, legacy);
-  const record = join(legacy, ".fxcode-managed.json");
-  const saved = JSON.parse(readFileSync(record, "utf8"));
-  writeFileSync(record, JSON.stringify({ ...saved, skill: "deconstruct" }));
-  const report = run([], true);
-  assert.deepEqual(report.migrated, ["fx-deconstruct"]);
-  assert.equal(existsSync(legacy), false);
-  assert.equal(existsSync(current), true);
-  assert.equal(JSON.parse(readFileSync(join(current, ".fxcode-managed.json"), "utf8")).skill, "fx-deconstruct");
-
-  renameSync(current, legacy);
-  writeFileSync(record, JSON.stringify({ ...saved, skill: "deconstruct" }));
+  // 旧名目录的内容和归属记录都不参与判断：先删除，再按新名安装。
+  writeFileSync(join(legacy, "SKILL.md"), "local edit");
+  writeFileSync(join(legacy, "notes.md"), "local notes");
   const preview = run([], true, true);
-  assert.deepEqual(preview.migrated, ["fx-deconstruct"]);
+  assert.deepEqual(preview.removed, [".agents/skills/deconstruct"]);
   assert.ok(preview.planned.includes("fx-deconstruct"));
   assert.equal(existsSync(legacy), true);
   assert.equal(existsSync(current), false);
 
-  writeFileSync(join(legacy, "SKILL.md"), "local edit");
-  const conflict = run([], true);
-  assert.equal(existsSync(legacy), true);
-  assert.equal(existsSync(current), false);
-  assert.match(conflict.conflicts.find(({ skill }) => skill === "fx-deconstruct").reason, /本地修改/);
+  const report = run([], true);
+  assert.deepEqual(report.removed, [".agents/skills/deconstruct"]);
+  assert.deepEqual(report.installed, ["fx-deconstruct"]);
+  assert.equal(existsSync(legacy), false);
+  assert.deepEqual(readFileSync(join(current, "SKILL.md")), readFileSync(join(bundle, "skills/fx-deconstruct/SKILL.md")));
+  assert.deepEqual(run([], true).removed, []);
+});
+test("User upgrade deletes old names that carry no ownership record", t => {
+  const { dest, run } = fixture(t);
+  for (const name of ["fxcode-spec", "e2e-qa", "doc-style"]) {
+    mkdirSync(join(dest, name), { recursive: true });
+    writeFileSync(join(dest, name, "SKILL.md"), "old copy");
+  }
+  const report = run([], true);
+  assert.deepEqual([...report.removed].sort(), [".agents/skills/doc-style", ".agents/skills/e2e-qa", ".agents/skills/fxcode-spec"]);
+  assert.deepEqual(report.installed, ["fx-spec", "fx-e2e-test"]);
+  for (const name of ["fxcode-spec", "e2e-qa", "doc-style"]) assert.equal(existsSync(join(dest, name)), false);
+  assert.ok(existsSync(join(dest, "fx-spec/SKILL.md")));
+  assert.throws(() => run(["fxcode-spec"]), /已改名/);
 });
 
 test("User upgrade preserves foreign and locally edited skills and updates a clean managed skill", t => {

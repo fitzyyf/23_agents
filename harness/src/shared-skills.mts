@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { cpSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codingAgents } from "./detect.mjs";
 
@@ -14,7 +14,10 @@ const renamedSkills: Record<string, string> = {
   "fx-ui": "ui-design-system",
   "fx-deconstruct": "deconstruct",
   "fx-user-manual": "user-manual",
+  "fx-e2e-test": "e2e-qa",
 };
+// 旧名没有用户级替代技能，安装时只删除。
+const retiredSkills = ["fxcode-team", "fxcode-dispatch", "doc-style"];
 const marker = ".fxcode-managed.json";
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));
 type Files = Record<string, string>;
@@ -73,36 +76,14 @@ function identical(left: Files, right: Files): boolean {
     Object.keys(left).every(key => Object.hasOwn(right, key) && left[key] === right[key]);
 }
 
-// An installed skill may still use the name shipped before the fx- namespace migration.
-// Rename only a clean managed copy or a byte-identical external copy; keep local edits in place.
-function migrateLegacyName(dest: string, skill: string, desired: Files, upgrade: boolean, check: boolean): "migrated" | undefined {
+// 旧名副本直接删除，再按新名安装。不判断归属记录和内容，避免留下静默残留的旧名技能。
+function removeLegacyCopy(dest: string, skill: string, check: boolean): string | undefined {
   const legacy = renamedSkills[skill];
   if (!legacy) return undefined;
-  const target = join(dest, skill);
-  const old = join(dest, legacy);
-  const current = stat(old);
-  if (stat(target) || !current) return undefined;
-  if (!current.isDirectory()) throw new Error(`旧名技能是外部链接或非目录项：${legacy}`);
-  if (stat(join(dest, ".fxcode-lock-" + legacy))) throw new Error(`旧名技能存在进行中或中断的写入：${legacy}`);
-  const record = join(old, marker);
-  const contentsNow = contents(old, true);
-  if (!stat(record)) {
-    if (!identical(contentsNow, desired)) throw new Error(`旧名技能与安装包不同，保留原目录：${legacy}`);
-    if (!check) renameSync(old, target);
-    return "migrated";
-  }
-  if (!stat(record)?.isFile()) throw new Error(`旧名技能归属记录无效：${legacy}`);
-  const saved = JSON.parse(readFileSync(record, "utf8"));
-  if (!saved || saved.owner !== "fxcode" || saved.skill !== legacy || !saved.files || typeof saved.files !== "object" || Array.isArray(saved.files)) {
-    throw new Error(`旧名技能归属记录无效：${legacy}`);
-  }
-  if (!identical(contentsNow, saved.files)) throw new Error(`保留旧名技能的本地修改：${legacy}`);
-  if (!upgrade && !check && !identical(contentsNow, desired)) throw new Error(`旧名技能版本较旧，请使用共用技能升级：${legacy}`);
-  if (!check) {
-    renameSync(old, target);
-    writeFileSync(join(target, marker), JSON.stringify({ owner: "fxcode", skill, files: saved.files }));
-  }
-  return "migrated";
+  const paths = [legacy, ".fxcode-lock-" + legacy].map((name) => join(dest, name)).filter((path) => stat(path));
+  if (!paths.length) return undefined;
+  if (!check) for (const path of paths) rmSync(path, { recursive: true, force: true });
+  return legacy;
 }
 
 function inspect(target: string, skill: string, desired: Files, upgrade: boolean, adopt: boolean): Outcome {
@@ -151,19 +132,32 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
   if (adopt && !selected.length) throw new Error("接管共用技能时必须指定名称");
   const dest = hostDirectory(agent, home);
   const sources = catalog(root);
-  const managed = (name: string) => {
+  const present = (name: string) => {
     const legacy = renamedSkills[name];
     return [name, ...(legacy ? [legacy] : [])].some((candidate) =>
-      Boolean(stat(join(dest, ".fxcode-lock-" + candidate))) ||
-      (stat(join(dest, candidate))?.isDirectory() && Boolean(stat(join(dest, candidate, marker)))));
+      Boolean(stat(join(dest, candidate))) || Boolean(stat(join(dest, ".fxcode-lock-" + candidate))));
   };
-  const names = [...new Set(selected.length ? selected : upgrade ? [...sources.keys()].filter(managed) : defaults)];
-  for (const name of names) if (!sources.has(name)) throw new Error(`未知或项目专用技能：${name}`);
+  const names = [...new Set(selected.length ? selected : upgrade ? [...sources.keys()].filter(present) : defaults)];
+  const renamedFrom = (name: string) => Object.entries(renamedSkills).find(([, old]) => old === name)?.[0];
+  for (const name of names) {
+    if (sources.has(name)) continue;
+    const current = renamedFrom(name);
+    throw new Error(current ? `技能已改名：${name} → ${current}。请使用新名。` : `未知或项目专用技能：${name}`);
+  }
+  const hostFolder = relative(home, dest).split(sep).join("/") + "/";
   const report = {
     scope: "global", agent, check, installed: [] as string[], updated: [] as string[], adopted: [] as string[],
-    migrated: [] as string[], reused: [] as string[], planned: [] as string[],
+    reused: [] as string[], planned: [] as string[], removed: [] as string[],
     conflicts: [] as {skill: string; reason: string}[],
   };
+  // 旧名副本一律删除。未指定技能时也清理没有用户级替代的旧名。
+  const sweep = !selected.length;
+  for (const legacy of sweep ? retiredSkills : []) {
+    const paths = [legacy, ".fxcode-lock-" + legacy].map((name) => join(dest, name)).filter((path) => stat(path));
+    if (!paths.length) continue;
+    if (!check) for (const path of paths) rmSync(path, { recursive: true, force: true });
+    report.removed.push(hostFolder + legacy);
+  }
   for (const skill of names) {
     const source = sources.get(skill)!;
     const target = join(dest, skill);
@@ -175,14 +169,17 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
       const desired = contents(source, false);
       if (!Object.hasOwn(desired, "SKILL.md")) throw new Error("安装包缺少技能正文");
       if (stat(lock)) throw new Error(`发现进行中或中断的写入，请核对 ${lock}`);
-      if (migrateLegacyName(dest, skill, desired, upgrade, check)) {
-        report.migrated.push(skill);
+      const legacy = removeLegacyCopy(dest, skill, check);
+      if (legacy) {
+        report.removed.push(hostFolder + legacy);
         if (check) {
           report.planned.push(skill);
           continue;
         }
       }
-      const outcome = inspect(target, skill, desired, upgrade, adopt);
+      // 刚删掉旧名的位置按新装处理，不走升级缺失检查。
+      const update = upgrade && !legacy;
+      const outcome = inspect(target, skill, desired, update, adopt);
       if (outcome === "reused" || check) {
         (outcome === "reused" ? report.reused : report.planned).push(skill);
         continue;
@@ -190,7 +187,7 @@ export function runSharedSkills(root: string, agent: string, selected: string[],
       mkdirSync(dest, { recursive: true });
       mkdirSync(lock);
       locked = true;
-      const current = inspect(target, skill, desired, upgrade, adopt);
+      const current = inspect(target, skill, desired, update, adopt);
       if (current === "reused") {
         report.reused.push(skill);
         continue;

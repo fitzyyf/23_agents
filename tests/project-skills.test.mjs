@@ -80,18 +80,17 @@ test("Project upgrade retires verified legacy skill bodies and host entries", t 
   assert.ok(report.skillMigration.removed.includes(".fxcode/skills/doc-style"));
 });
 
-test("Changed legacy project skills and their entries survive upgrade", t => {
+test("Edited legacy project skills and their entries are deleted on upgrade", t => {
   const { project, run } = fixture(t);
   const body = installLegacy(project, "doc-style");
   writeFileSync(join(body, "notes.md"), "local notes");
   const report = run(project, "--upgrade");
-  assert.equal(existsSync(body), true);
-  assert.equal(readFileSync(join(body, "notes.md"), "utf8"), "local notes");
-  assert.ok(report.skillMigration.retained.some(({ name }) => name === ".fxcode/skills/doc-style"));
-  assert.ok(lstatSync(join(project, ".codex/skills/doc-style")).isSymbolicLink());
+  assert.equal(existsSync(body), false);
+  assert.equal(existsSync(join(project, ".codex/skills/doc-style")), false);
+  assert.ok(report.skillMigration.removed.includes(".fxcode/skills/doc-style"));
 });
 
-test("Project upgrade previews verified old entries, protects other hosts and leaves user skills installed", t => {
+test("Project upgrade previews old entries, deletes every host entry and leaves user skills installed", t => {
   const { project, home, body, run, oldEntry } = fixture(t);
   const claude = oldEntry(".claude");
   const codex = oldEntry(".codex");
@@ -100,13 +99,10 @@ test("Project upgrade previews verified old entries, protects other hosts and le
   const original = readFileSync(globalSkill);
   const preview = run(project, "--upgrade", "--check");
   assert.ok(preview.skillMigration.removed.includes(`.claude/skills/${skill}`));
+  assert.ok(preview.skillMigration.removed.includes(`.codex/skills/${skill}`));
   assert.ok(lstatSync(claude).isSymbolicLink());
   run(project, "--upgrade");
   assert.equal(existsSync(claude), false);
-  assert.ok(lstatSync(codex).isSymbolicLink());
-  assert.ok(existsSync(body));
-  run("--global", "--agent", "codex", "--skill", skill);
-  run(project, "--upgrade");
   assert.equal(existsSync(codex), false);
   assert.equal(existsSync(body), false);
   assert.deepEqual(run(project, "--upgrade", "--check").skillMigration.removed, []);
@@ -114,14 +110,12 @@ test("Project upgrade previews verified old entries, protects other hosts and le
   assert.deepEqual(readFileSync(globalSkill), original);
 });
 
-test("Extra files and unknown project entries survive migration", t => {
+test("Extra files in legacy bodies leave with the legacy body", t => {
   const { project, body, run, oldEntry } = fixture(t);
   const link = oldEntry(".claude");
-  run("--global", "--agent", "claude-code", "--skill", skill);
-  const local = join(body, "notes.md");
-  writeFileSync(local, "local notes");
+  writeFileSync(join(body, "notes.md"), "local notes");
   const report = run(project, "--upgrade");
-  assert.ok(report.skillMigration.retained.length);
-  assert.equal(readFileSync(local, "utf8"), "local notes");
-  assert.ok(lstatSync(link).isSymbolicLink());
+  assert.equal(existsSync(body), false);
+  assert.equal(existsSync(link), false);
+  assert.ok(report.skillMigration.removed.includes(".fxcode/skills/frontend-design"));
 });
