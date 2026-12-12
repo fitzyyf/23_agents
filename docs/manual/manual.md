@@ -2,7 +2,7 @@
 title: "23Agents 操作手册"
 subtitle: "本项目 SOP 全流程与御零使确认单"
 author: "23.yyf"
-date: "2026-11-27"
+date: "2026-12-12"
 lang: zh-CN
 ---
 
@@ -148,12 +148,13 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  E["P5 歧义收敛<br/>系统架构师"] --> F["P6 开发与单元校验<br/>后端开发 / 前端开发"]
-  F --> G["P7 集成与验收<br/>端到端测试"]
-  G --> H["P8 交付验收<br/>御零使"]
+  E["P4a 界面设计<br/>前端开发"] --> F["P5 歧义收敛<br/>系统架构师"]
+  F --> G["P6 开发与单元校验<br/>后端开发 / 前端开发"]
+  G --> H["P7 集成与验收<br/>端到端测试"]
+  H --> I["P8 交付验收<br/>御零使"]
 ```
 
-阶段名用中文。`p1` 至 `p8` 只是命令与文件名里的机器参数。
+阶段名用中文。`p1` 至 `p8`（含 `p4a`）只是命令与文件名里的机器参数。
 
 | 阶段 | 阶段名 | 出口证据 |
 |---|---|---|
@@ -161,9 +162,10 @@ flowchart LR
 | p2 | 功能规格 | `check p2` |
 | p3 | 模型设计 | `check p3` |
 | p4 | 技术设计 | `check p4` |
-| p5 | 歧义收敛 | `attest p5`，`待裁决：0` 时免 |
+| p4a | 界面设计 | `check p4a`，判断结果写入 `ui-design.md` |
+| p5 | 歧义收敛 | `attest p5`，`待裁决：0` 时免；证据绑定 P4a |
 | p6 | 开发与单元校验 | `red`、`green`、`unit`、`check p6` |
-| p7 | 集成与验收 | `check p7` |
+| p7 | 集成与验收 | `check p7`；场景在 task.json 的 `checks.p7.scenarios` 登记，每场景一份 HTML 报告 |
 | p8 | 交付验收 | `check p8` + `attest p8` |
 
 常用命令：
@@ -184,9 +186,11 @@ flowchart LR
 
 # 6 组队与派工
 
-组队确定成员数量、程序和通道。用户已指定程序时，总管直接检测终端通道。用户未指定时，总管请用户选择程序或通道。只要求组队时，成员就绪后即可结束。
+组队由 `fx-team` 技能承接，用户说「组队」或输入 `23.TM` 快捷指令。指令格式 `23.TM-<项>x<项>x…`：`c` claude、`d` codex、`g` grok、`p` pi、`a` agy、`o` opencode、`sa` 子代理实例。例如 `23.TM-cxgxp` 是 claude、grok、pi 各一名，`23.TM-sa*3` 是三个子代理。子代理的模型由总管按卡难度选择，默认比总管低一档。
 
-派工从首张任务卡开始。总管按任务确定角色，选择空闲成员交卡。成员首次接卡时绑定角色。后续任务卡应使用同一角色。空闲成员不足时，先组队补充成员，再交卡。
+组队确定成员数量、程序和通道。用户已指定程序时，总管直接检测终端通道。用户未指定时，总管请用户选择程序或通道。只要求组队时，成员就绪后即可结束。派工由 `fx-dispatch` 技能承接，从首张任务卡开始。
+
+派工按卡指定角色，成员不绑定角色：同一成员可以接不同角色的卡。总管选空闲成员交卡。空闲成员不足时，先组队补充成员，再交卡。
 
 ```mermaid
 flowchart LR
@@ -202,8 +206,8 @@ node .fxcode/team-terminal.mjs detect
 node .fxcode/team-terminal.mjs start --member 成员-001 --agent claude \
   --model "$CLAUDE_MODEL" --wait
 node .fxcode/team-terminal.mjs list
-node .fxcode/team-terminal.mjs dispatch --feature F-001 --stage p6 \
-  --role 后端开发 --member 成员-001 --card .fxcode/cards/p6-AC-001-后端开发.md
+node .fxcode/team-terminal.mjs dispatch --role 后端开发 --member 成员-001 \
+  --title AC-001开发 --card .fxcode/cards/p6-AC-001-后端开发.md
 ```
 
 | 参数 | 说明 |
@@ -388,7 +392,7 @@ flowchart LR
 
 给客户交付的操作手册用 `skills/fx-user-manual/SKILL.md`：按角色核对流程、截图、导出 Word 与 PDF。
 
-本手册（本项目自己的操作手册）不走那个技能，产物只要 Markdown 与 HTML。生成命令见第 1 节。
+本手册（本项目自己的操作手册）不走那个技能，产物只要 Markdown 与 HTML。HTML 是手工同步的展示页，改源稿后按第 1 节的约定同步对应章节。
 
 # 11 异常处理
 
