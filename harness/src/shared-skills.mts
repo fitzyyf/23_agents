@@ -5,8 +5,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { codingAgents } from "./detect.mjs";
 
-export const sharedUiSkills = ["frontend-design", "sap-fiori-guidelines", "ui-craft-dense-dashboard", "web-design-guidelines"] as const;
-const defaults = ["fxcode-spec", ...sharedUiSkills];
+export const sharedUiSkills = ["frontend-design", "sap-fiori-guidelines", "ui-craft-dense-dashboard", "ui-design-system", "web-design-guidelines"] as const;
+const sharedGeneralSkills = ["fx-log"] as const;
+const defaults = ["fxcode-spec", ...sharedUiSkills, ...sharedGeneralSkills];
 const standalone = [...defaults, "deconstruct", "user-manual"];
 const marker = ".fxcode-managed.json";
 const packageRoot = fileURLToPath(new URL("../../", import.meta.url));

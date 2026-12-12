@@ -20,12 +20,19 @@ function fixture(t) {
 }
 test("User preview is read-only and default install is repeatable", t => {
   const { home, bundle, dest, run } = fixture(t);
-  assert.equal(run([], false, true).planned.length, 5);
+  assert.equal(run([], false, true).planned.length, 7);
   assert.equal(existsSync(dest), false);
-  assert.equal(run([]).installed.length, 5);
+  assert.equal(run([]).installed.length, 7);
   assert.deepEqual(run([]).installed, []);
   assert.equal(hasSharedSkill("codex", "frontend-design", bundle, home), true);
+  assert.equal(hasSharedSkill("codex", "ui-design-system", bundle, home), true);
+  assert.equal(hasSharedSkill("codex", "fx-log", bundle, home), true);
   assert.equal(existsSync(join(dest, "frontend-design/LICENSE.txt")), true);
+  assert.equal(existsSync(join(dest, "ui-design-system/reference.md")), true);
+  assert.equal(existsSync(join(dest, "ui-design-system/tokens.json")), true);
+  assert.equal(existsSync(join(dest, "ui-design-system/presets/_template/design.md")), true);
+  assert.equal(existsSync(join(dest, "fx-log/reference.md")), true);
+  assert.equal(existsSync(join(dest, "fx-log/examples.md")), true);
   assert.equal(existsSync(join(dest, "fxcode-team")), false);
 });
 test("User upgrade preserves foreign and locally edited skills and updates a clean managed skill", t => {
