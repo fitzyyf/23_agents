@@ -13,7 +13,18 @@
 ### 变更
 
 - 自研技能统一使用 `fx-` 前缀：`fxcode-spec` 改为 `fx-spec`，`fxcode-team` 改为 `fx-team`，`fxcode-dispatch` 改为 `fx-dispatch`，`doc-style` 改为 `fx-write-style`，`deconstruct` 改为 `fx-deconstruct`，`user-manual` 改为 `fx-user-manual`，`ui-design-system` 改为 `fx-ui`。
-- 用户级安装器和项目升级会迁移干净受管的旧名技能；有本地修改或来源不明的副本保留原样并报告。
+- 用户级安装器和项目安装、升级、卸载会直接删除旧名技能目录，再写入新名。删除不判断归属记录和内容，路径写入报告的 `removed`。
+- `fx-write-style` 增加写作方法：读者、目的、文体三问，审题到修改六步，八类选材积木，金字塔、问题-后果-解法、跨域类比三种结构，段落展开方式，四类文体要点和三遍修改；示例增加方案论证、操作说明、事故复盘骨架。
+
+### 修复
+
+- Hook 启动方式统一：Claude Code 改用与其他宿主相同的向上查找 `.fxcode/gate.mjs` 命令，不再依赖 `${CLAUDE_PROJECT_DIR}` 在 `args` 中展开。
+- 窗格改动硬闸覆盖全部宿主：Cursor、Gemini、GitHub Copilot、Grok、OpenCode 的 shell 工具也拦截 rex/tmux 改窗格命令。
+- 窗格硬闸匹配前还原引号、`$'...'`、反斜线续行和 `&&`、`;`、`|` 拼接，不再被这类写法绕过。
+- 补丁文本无法解析时记录告警并放行，不再拒绝所有补丁。
+- 开始和停止阶段的提示覆盖全部宿主。
+- 完成类 Hook 与 stop 同一纪律：没有 `.fxcode/task.json` 的项目不受约束；task.json 损坏时 stop 只警告放行，不再报错退出。
+- OpenCode 的 multiedit 编辑纳入阶段校验，不再漏检。
 
 ## [1.4.0] - 2026-11-29
 
